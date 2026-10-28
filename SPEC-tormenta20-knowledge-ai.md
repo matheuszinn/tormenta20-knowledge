@@ -515,14 +515,19 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 
 **Saída:** uma função de entidade consegue retornar os dados e suas fontes consistentemente, incluindo entidades de múltiplos livros. ✓
 
-### Etapa 2 — API de busca programática
+### Etapa 2 — API de busca programática — ✓ CONCLUÍDA
 
-- Implementar normalização de texto em português.
-- Implementar `searchKnowledge` com filtros por tipo e limites.
-- Implementar `getEntity` por ID/tipo.
-- Adicionar testes de SQL injection, entrada inválida, resultados vazios, acentos e duplicatas.
+- Implementar normalização de texto em português. ✓
+- Implementar `searchKnowledge` com filtros por tipo e limites. ✓
+- Implementar `getEntity` por ID/tipo. ✓
+- Adicionar testes de SQL injection, entrada inválida, resultados vazios, acentos e duplicatas. ✓
 
-**Saída:** aplicações TypeScript conseguem consultar a biblioteca sem IA.
+**Saída:** aplicações TypeScript conseguem consultar a biblioteca sem IA. ✓
+
+> **Gate do humano fechado em 2026-10-28:** `scripts/validate-etapa2.ts` executado
+> pelo maintainer (OK, 9 fixtures da §9, exit 0). Specs da etapa verificados
+> verdes pelo orquestrador — `npx vitest run spec/ts/knowledge/` → 67 passed.
+> Contrato público, decisões e pendências em `docs/knowledge-query.md` §13.
 
 ### Etapa 3 — busca de regras e índice remissivo
 
