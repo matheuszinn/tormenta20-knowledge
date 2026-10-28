@@ -529,13 +529,19 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 > verdes pelo orquestrador — `npx vitest run spec/ts/knowledge/` → 67 passed.
 > Contrato público, decisões e pendências em `docs/knowledge-query.md` §13.
 
-### Etapa 3 — busca de regras e índice remissivo
+### Etapa 3 — busca de regras e índice remissivo — ✓ CONCLUÍDA
 
-- Implementar `searchRules` sobre tabelas textuais e índice remissivo.
-- Retornar páginas e termos associados, sem confundir ocorrência com confirmação semântica.
-- Testar entidades com mais de uma fonte/página.
+- Implementar `searchRules` sobre tabelas textuais e índice remissivo. ✓
+- Retornar páginas e termos associados, sem confundir ocorrência com confirmação semântica. ✓ (`matchKind: "content" | "index"`; match só-índice nunca carrega `evidence`)
+- Testar entidades com mais de uma fonte/página. ✓ (parcial: nenhuma regra/perícia/tabela tem >1 linha no índice — limitação de dados verificada por SQL, registrada em `docs/knowledge-query.md` §14.6)
 
-**Saída:** busca rastreável de regras e localização bibliográfica.
+**Saída:** busca rastreável de regras e localização bibliográfica. ✓
+
+> **Gate do humano fechado em 2026-10-28:** `scripts/validate-etapa3.ts`
+> executado pelo maintainer (39 checks ✓, 0 ✗, exit 0) e
+> `npx vitest run spec/ts/knowledge/` → 102 passed (67 da Etapa 2 + 35 da
+> Etapa 3). Contrato, decisões e limitações de dados em
+> `docs/knowledge-query.md` §14.
 
 ### Etapa 4 — busca de efeitos
 

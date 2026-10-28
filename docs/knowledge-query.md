@@ -6,7 +6,7 @@
 > Etapa 1 (modelo de resultado e resolução de fontes) registrada em §11,
 > Etapa 2 (API de busca programática) em §13 — gate humano fechado em
 > 2026-10-28 — e Etapa 3 (busca de regras e índice remissivo) em §14,
-> aguardando validação humana.
+> gate humano fechado em 2026-10-28.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -795,11 +795,12 @@ Execução real em 2026-10-21 (`npx tsx scripts/validate-etapa2.ts`):
 ---
 ## 14. Estado da Etapa 3 — busca de regras e índice remissivo
 
-> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
-> SPEC §11/Etapa 3 estão entregues e verdes localmente. A Etapa **não** foi
-> marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md` — só o maintainer fecha
-> esse gate, depois de rodar `scripts/validate-etapa3.ts` e
-> `npx vitest run spec/ts/knowledge/`.
+> **Implementada em 2026-10-28; gate humano fechado em 2026-10-28.** Os itens do
+> SPEC §11/Etapa 3 estão entregues e verdes. `scripts/validate-etapa3.ts` foi
+> executado pelo maintainer (39 checks ✓, 0 ✗, exit 0) e os specs da etapa
+> foram verificados verdes (`npx vitest run spec/ts/knowledge/` → 102 passed,
+> sendo 67 da Etapa 2 intactas). A Etapa está marcada como ✓ no
+> `SPEC-tormenta20-knowledge-ai.md`.
 
 ### 14.1 O que foi entregue
 
