@@ -543,14 +543,25 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 > Etapa 3). Contrato, decisões e limitações de dados em
 > `docs/knowledge-query.md` §14.
 
-### Etapa 4 — busca de efeitos
+### Etapa 4 — busca de efeitos — ✓ CONCLUÍDA
 
-- Inventariar a estrutura atual de `effects`, `benefits`, melhorias, encantamentos e descrições.
-- Consultar campos estruturados antes do texto livre.
-- Implementar `searchEffects` e classificação de evidência.
-- Adicionar testes para bônus, penalidades, condições, requisitos e negações quando presentes nos dados.
+- Inventariar a estrutura atual de `effects`, `benefits`, melhorias, encantamentos e descrições. ✓ (12 tabelas / 15 colunas; payload polimórfico: objeto, array ou texto)
+- Consultar campos estruturados antes do texto livre. ✓ (alvo por regra estrutural exata; `structured` exige alvo exato **e** valor numérico)
+- Implementar `searchEffects` e classificação de evidência. ✓ (`structured` / `text_match` / `unclassified`)
+- Adicionar testes para bônus, penalidades, condições, requisitos e negações quando presentes nos dados. ✓ (62 specs; hedge `não`/`sem`/`exceto`/`apenas`/`menos`/`uma vez`; `enquanto`/`durante` são condição de duração, não hedge)
 
-**Saída:** o sistema diferencia bônus comprovados de possíveis correspondências.
+**Saída:** o sistema diferencia bônus comprovados de possíveis correspondências. ✓
+
+> **Gate do humano fechado em 2026-10-28:** `scripts/validate-etapa4.ts`
+> executado pelo maintainer (71 checks ✓, 0 ✗, exit 0) e
+> `npx vitest run spec/ts/knowledge/` → 164 passed (102 das Etapas 2–3
+> intactas + 62 da Etapa 4). Contrato, 26 decisões e limitações em
+> `docs/knowledge-query.md` §15.
+>
+> **Correção registrada na entrega:** o portão de tipo eliminou alegações
+> `+N` falsas (`set_carisma: 20` define o atributo, `cura: 200` é total,
+> `outro`/CD 10 é dificuldade) — a fixture #5 sem escopo caiu de 364 para
+> **309** entidades e o recorte de equipamento ficou em **83**.
 
 ### Etapa 5 — MCP
 

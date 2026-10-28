@@ -7,7 +7,7 @@
 > Etapa 2 (API de busca programática) em §13 — gate humano fechado em
 > 2026-10-28 —, Etapa 3 (busca de regras e índice remissivo) em §14,
 > gate humano fechado em 2026-10-28, e Etapa 4 (busca de efeitos) em §15,
-> **implementada, aguardando validação humana**.
+> gate humano fechado em 2026-10-28.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -1004,13 +1004,12 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse;
 
 ## 15. Estado da Etapa 4 — busca de efeitos
 
-> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> **Implementada em 2026-10-28; gate humano fechado em 2026-10-28.** Os itens do
 > SPEC §11/Etapa 4 estão entregues e verdes na suíte TypeScript
 > (`npx vitest run spec/ts/knowledge/` → **164 passed**, sendo 102 das
 > Etapas 2–3 intactas) e no script de validação
 > (`npx tsx scripts/validate-etapa4.ts` → **71 checks ✓, 0 ✗, exit 0**).
-> Nada foi marcado como ✓ no `SPEC-tormenta20-knowledge-ai.md`: isso é
-> decisão do maintainer depois do gate.
+> A Etapa está marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md`.
 >
 > **Revisão por emenda 3 (2026-10-28):** o portão de tipo corrigiu um bug real
 > de "+N" falso (`set_carisma: 20`, `cura: 200`, `outro`/CD 10 eram lidos como
