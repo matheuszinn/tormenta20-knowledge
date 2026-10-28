@@ -7,6 +7,8 @@ on:
       - 'src/ts/**'
       - 'typedoc.json'
       - 'README.md'
+      - 'docs/*.md'
+      - 'docs/examples/**'
       - 'docs/index.html'
       - 'docs/viewer.html'
       - 'docs/nav.js'

@@ -13,7 +13,18 @@
       "import": "./dist/knowledge/index.js",
       "types": "./dist/knowledge/index.d.ts"
     },
+    "./mcp": {
+      "import": "./dist/mcp/index.js",
+      "types": "./dist/mcp/index.d.ts"
+    },
+    "./mcp/tools": {
+      "import": "./dist/mcp/tools/index.js",
+      "types": "./dist/mcp/tools/index.d.ts"
+    },
     "./package.json": "./package.json"
+  },
+  "bin": {
+    "tormenta20-mcp": "./dist/mcp/cli.js"
   },
   "files": [
     "dist",
@@ -21,6 +32,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "postbuild": "node -e \"require('node:fs').chmodSync('dist/mcp/cli.js', 0o755)\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
@@ -46,10 +58,23 @@
     "url": "https://github.com/YggdrasilGeekNetwork/tormenta20/issues"
   },
   "homepage": "https://yggdrasilgeeknetwork.github.io/tormenta20/",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "better-sqlite3": "^12.10.0"
   },
+  "peerDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@modelcontextprotocol/server": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
     "@vitest/coverage-v8": "^4.1.8",

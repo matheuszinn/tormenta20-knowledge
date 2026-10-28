@@ -1,0 +1,94 @@
+/**
+ * `search_effects` — which entities grant or modify X (SPEC §5.4 / §7).
+ *
+ * The handler keeps the engine's epistemic distinction intact: every returned
+ * evidence item carries `classification` (`structured` / `text_match` /
+ * `unclassified`), and `value` only exists when the number is extractable from
+ * a data field. The handler never promotes a prose match to a proven modifier.
+ *
+ * This module must not import `@modelcontextprotocol/*`.
+ */
+
+import { searchEffects } from "../../knowledge/index.js"
+import type { EntityType } from "../../knowledge/index.js"
+import {
+  searchEnvelope,
+  shapeEffectResult,
+  type EffectResultPayload,
+  type SearchEnvelope,
+  type ToolResult,
+} from "../format.js"
+import {
+  asArgumentRecord,
+  EFFECT_OPERATIONS,
+  InvalidInputError,
+  optionalBookIds,
+  optionalBoolean,
+  optionalEntityTypes,
+  optionalEnum,
+  optionalLimit,
+  optionalNumber,
+  optionalText,
+} from "../validate.js"
+
+/** Arguments accepted by {@link handleSearchEffects}. */
+export interface SearchEffectsArgs {
+  target?: string
+  operation?: "bonus" | "penalty" | "any"
+  entityTypes?: EntityType[]
+  minValue?: number
+  maxValue?: number
+  limit?: number
+  bookIds?: string[]
+  verbose?: boolean
+}
+
+/** Payload of a successful `search_effects` call. */
+export type SearchEffectsPayload = SearchEnvelope<EffectResultPayload>
+
+/** Parses and validates the raw tool arguments. */
+export function parseSearchEffectsArgs(args: unknown): SearchEffectsArgs {
+  const record = asArgumentRecord(args)
+  const parsed: SearchEffectsArgs = {}
+
+  const target = optionalText(record["target"], "target")
+  if (target !== undefined) parsed.target = target
+  const operation = optionalEnum(record["operation"], "operation", EFFECT_OPERATIONS)
+  if (operation !== undefined) parsed.operation = operation
+  const entityTypes = optionalEntityTypes(record["entityTypes"], "entityTypes")
+  if (entityTypes) parsed.entityTypes = entityTypes
+  const minValue = optionalNumber(record["minValue"], "minValue")
+  if (minValue !== undefined) parsed.minValue = minValue
+  const maxValue = optionalNumber(record["maxValue"], "maxValue")
+  if (maxValue !== undefined) parsed.maxValue = maxValue
+  if (minValue !== undefined && maxValue !== undefined && minValue > maxValue) {
+    throw new InvalidInputError(
+      '"minValue" não pode ser maior que "maxValue".',
+      "Inverta os limites ou informe apenas um deles."
+    )
+  }
+  const limit = optionalLimit(record["limit"])
+  if (limit !== undefined) parsed.limit = limit
+  const bookIds = optionalBookIds(record["bookIds"])
+  if (bookIds) parsed.bookIds = bookIds
+  const verbose = optionalBoolean(record["verbose"], "verbose")
+  if (verbose !== undefined) parsed.verbose = verbose
+
+  return parsed
+}
+
+/** Runs the query and shapes the compact/verbose envelope. */
+export function runSearchEffects(args: SearchEffectsArgs): SearchEffectsPayload {
+  const response = searchEffects(args)
+  return searchEnvelope(
+    response.query,
+    response.total,
+    response.results.map((result) => shapeEffectResult(result, args.verbose === true))
+  )
+}
+
+/** Tool entry point: never throws — `callTool` handles the error envelope. */
+export function handleSearchEffects(args: unknown): ToolResult {
+  const payload = runSearchEffects(parseSearchEffectsArgs(args))
+  return { content: [{ type: "text", text: JSON.stringify(payload) }] }
+}

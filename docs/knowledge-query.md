@@ -1392,3 +1392,286 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   `PV_recovery`, `move_improvement` e as grafias compostas de `magias`).
 - **Etapa 7 — embeddings/LLM.** Fora do MVP; esta etapa é 100% dados + texto,
   sem rede e sem dependência nova.
+
+## 16. Estado da Etapa 5 — servidor MCP
+
+> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> SPEC §11/Etapa 5 estão entregues: SDK instalado como peer opcional, entry
+> point executável e documentado, as quatro ferramentas expostas, o protocolo
+> stdio testado (schema, saída JSON, erros, pureza do stdout) e exemplos de
+> configuração de cliente. Verde em `npx vitest run spec/ts/mcp/` →
+> **47 passed** e `npx tsx scripts/validate-etapa5.ts` → **76 checks ✓, 0 ✗,
+> exit 0**. **Não** marquei a Etapa como ✓ no
+> `SPEC-tormenta20-knowledge-ai.md` nem editei o SPEC.
+>
+> **Troca de SDK registrada em 2026-10-28 (decisão 1):** a entrega inicial usou
+> `@modelcontextprotocol/sdk` (linha v1, legada); a versão final usa a linha
+> atual, `@modelcontextprotocol/server` + `@modelcontextprotocol/client` (v2).
+> Isso mudou a API de transporte (`serveStdio`), o formato do `inputSchema`
+> (JSON Schema completo via `fromJsonSchema`, sem zod no nosso código), o piso
+> de Node (20+) e a contagem de dependências do peer (17 → 2).
+
+### 16.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/mcp/tools/index.ts` | **Contrato puro, sem SDK**: `TOOL_NAMES`, `TOOL_DEFINITIONS` (nome, título, descrição PT-BR, JSON Schema), `callTool(name, args)` — o despachante que a Etapa 6 vai usar no conjunto de avaliação |
+| `src/ts/mcp/tools/search-knowledge.ts` | `search_knowledge`: valida args → `searchKnowledge` → envelope |
+| `src/ts/mcp/tools/get-entity.ts` | `get_entity`: valida args → `getEntity` → entidade completa / `found: false` |
+| `src/ts/mcp/tools/search-effects.ts` | `search_effects`: valida args → `searchEffects` → envelope com `effectEvidence` |
+| `src/ts/mcp/tools/search-rules.ts` | `search_rules`: valida args → `searchRules` → envelope com `matchKind` + `indexOccurrences` |
+| `src/ts/mcp/format.ts` | Formatação compacto/verbose, caps e flags de truncamento, notas PT-BR, envelope de erro |
+| `src/ts/mcp/validate.ts` | Validação de argumentos (PT-BR), lista canônica dos 19 `EntityType`, `InvalidInputError` |
+| `src/ts/mcp/server.ts` | **Único arquivo que importa o SDK**: `createMcpServer()` registra as 4 tools com `fromJsonSchema` e anotações somente-leitura |
+| `src/ts/mcp/index.ts` | Barrel do subpath `tormenta20/mcp` (fábrica + contrato + tipos) |
+| `src/ts/mcp/cli.ts` | Binário `tormenta20-mcp`: shebang, `--db`/`--help`/`--version`, validação do banco, `serveStdio`, SIGINT/SIGTERM, log de startup em stderr |
+| `spec/ts/mcp/mcp-server.test.ts` | **47 specs**: catálogo/schemas, 4 chamadas reais, compacto × verbose, equivalência de acentos, falhas, injeção, envelope dourado, stdio real (processo filho + `StdioClientTransport`), `--db` e modo do banco |
+| `scripts/validate-etapa5.ts` | Validação end-to-end contra o DB real (**76 checks**), com payload e evidência crua impressos; CLI `tools`/`call`/`search`/`entity`/`effects`/`rules`/`stdio`/`db` |
+| `tsconfig.check.json` | Typecheck de `spec/ts/mcp/**` e `scripts/validate-etapa5.ts` (o `tsconfig.json` só cobre `src/ts/**`) |
+| `docs/mcp.md`, `docs/examples/mcp-client-config.json` | Documentação e config pronta de cliente |
+| `package.json` | `bin`, `exports["./mcp"]`, `exports["./mcp/tools"]`, peer opcional, `engines: node >= 20`, `postbuild` que dá `+x` no binário |
+| `.github/workflows/main.yml` | Passo `npx tsc --noEmit -p tsconfig.check.json` no job `test-ts` |
+| `.github/workflows/deploy-docs.yml` | `docs/*.md` e `docs/examples/**` no filtro de `paths` |
+| `README.md` | Seção "Servidor MCP" apontando para `docs/mcp.md`; pré-requisito Node 20+ |
+
+Nenhum arquivo de `src/ts/knowledge/**` mudou. As 164 specs das Etapas 2–4
+continuam passando sem edição.
+
+### 16.2 Contrato das ferramentas (nomes congelados)
+
+| Ferramenta | Entrada (JSON Schema publicada) | Núcleo |
+|---|---|---|
+| `search_knowledge` | `query` (obrigatório, ≥1) · `types?` enum(19) · `limit?` int ≥0 (default 10) · `bookIds?` string[] · `includeIndex?` bool (default true) · `verbose?` bool (default false) | `Knowledge.searchKnowledge` |
+| `get_entity` | `id` (obrigatório, ≥1) · `type?` enum(19) — **sem `verbose`** | `Knowledge.getEntity` |
+| `search_effects` | `target?` · `operation?` `bonus\|penalty\|any` · `entityTypes?` enum(19) · `minValue?` number · `maxValue?` number · `limit?` · `bookIds?` · `verbose?` | `Knowledge.searchEffects` |
+| `search_rules` | `query` (obrigatório) · `types?` enum(3: `regra\|tabela\|pericia`) · `limit?` · `bookIds?` · `includeIndex?` · `verbose?` | `Knowledge.searchRules` |
+
+Todos com `additionalProperties: false`, `annotations { readOnlyHint: true,
+destructiveHint: false, idempotentHint: true, openWorldHint: false }` e
+descrição em PT-BR que carrega a interpretação (o que é `matchKind: "index"`,
+o que cada `classification` significa, que vazio é dado, que `found: false` é
+ausência).
+
+**Envelope compacto** (as 3 buscas): `{ query, total, returned, results,
+note? }`; `search_rules` acrescenta `indexOccurrences` e
+`indexOccurrencesTruncated`. **Resultado**: `id, type, name, description?,
+sources, sourcesTruncated?, matchedBy, evidence?` (+ `matchKind`/`indexTerms`/
+`indexTermsTruncated?` nas regras; + `effectEvidence`/`effectEvidenceTruncated?`
+nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
+`{ found: false, note }`.
+
+### 16.3 Decisões registradas
+
+1. **SDK v2 (`@modelcontextprotocol/server` 2.4.0), peer OPCIONAL.** A linha v1
+   (`@modelcontextprotocol/sdk`) foi descartada: 17 dependências de runtime
+   (express 5, hono, jose, ajv, cors…), spec ≤ 2025-11-25 e manutenção. A v2
+   traz **2** dependências (`zod` + `@modelcontextprotocol/core`), a spec
+   2026-07-28 e é a linha corrente. **Custo:** o peer deixou de ser trivial de
+   instalar (é um passo explícito) e o piso de Node subiu de 18 para 20 — Node 18
+   está EOL desde abril/2025, então o custo real é baixo. `@modelcontextprotocol/client`
+   é **só** devDependency: quem consome o pacote não precisa de cliente MCP.
+2. **A camada de tools não importa o SDK.** `tools/*.ts` e `format.ts` declaram
+   localmente `ToolResult` e não tocam em `@modelcontextprotocol/*`. Ganho: o
+   contrato é testável e reutilizável **sem o peer instalado** (verificado:
+   movendo `node_modules/@modelcontextprotocol` de lado, `tormenta20`,
+   `tormenta20/mcp/tools` e `callTool` continuam funcionando), o conjunto de
+   avaliação da Etapa 6 roda fixture → tool → payload sem transporte, e um host
+   pode embutir o contrato sem MCP. `exports["./mcp/tools"]` existe exatamente
+   para isso.
+3. **O barrel principal (`src/ts/index.ts`) NÃO importa o código MCP.** Se
+   importasse, todo consumidor da biblioteca de dados passaria a precisar do SDK
+   (peer opcional) só para ler `Magia.arcanas()`. O MCP é alcançável apenas por
+   `tormenta20/mcp` e pelo binário. Verificado por grep em `dist/`: nenhum
+   `@modelcontextprotocol` no grafo de `dist/index.js`.
+4. **`fromJsonSchema` com JSON Schema escrito à mão, sem zod no nosso código.**
+   O schema publicado é exatamente o que escrevemos (controle total do contrato
+   com a IA) e a camada MCP não ganha dependência direta de zod. Sem
+   `outputSchema`: o `structuredContent` não é validado em resultados `isError`,
+   então o JSON vai no bloco `text`.
+5. **`serveStdio(factory)` no lugar de `new StdioServerTransport()` +
+   `connect()`.** É a entrada stdio da v2 (dono único do stdout, escolha de era
+   por conexão, `close()` no handle). A ligação manual com transport subsiste só
+   para os testes in-process (`InMemoryTransport`), que exercitam o handshake
+   legado — suficiente, e é o mesmo caminho que um cliente real percorre.
+6. **Compacto por padrão; `verbose` é opt-in.** Uma sessão de suporte faz
+   dezenas de buscas e lê uma entidade: pagar 3–4 KB de descrição por resultado em
+   toda busca é desperdício de contexto. O default corta descrição (200),
+   `sources` (3), `effectEvidence` (5) e índice (10); `verbose: true` abre tudo.
+7. **`get_entity` é sempre completo, sem `verbose`.** É o passo "pague o detalhe
+   só na entidade que importa": truncar ali derrotaria o próprio motivo de a
+   ferramenta existir.
+8. **Cortes nunca são silenciosos.** `sourcesTruncated`,
+   `effectEvidenceTruncated`, `indexTermsTruncated` e `indexOccurrencesTruncated`
+   aparecem quando o cap corta algo — mesma razão do
+   `indexOccurrencesTruncated` da Etapa 4: silêncio é uma mentira sobre
+   completude, e a IA diria "são todas as fontes".
+9. **Campos que a IA não pode perder, preservados verbatim:** `id`, `type`,
+   `name`, `matchedBy`, `sources`, `total`, `returned`, `matchKind`,
+   `effectEvidence[].{classification,value,operation,target,text}`, `evidence`,
+   `indexOccurrencesTruncated`. `total` separado de `returned` impede "são todos
+   esses" quando são 309 e o limite era 10; `classification` separando
+   `structured` de `text_match` impede transformar "+2 comprovado em
+   `itens.effects.bonus_intimidacao`" em "+2 talvez".
+10. **`score` nunca sai.** Não é só omitir quando ausente: o payload é montado
+    campo a campo (nunca por spread do resultado da lib), então um `score`
+    futuro na biblioteca não vaza para o contrato. Teste varre o JSON inteiro
+    atrás da chave.
+11. **Vazio é dado, não erro.** `total: 0` + `note` PT-BR. Uma IA que recebe
+    erro tende a tentar outra coisa ou a inventar; uma que recebe "a base não
+    registra isso" para de inventar. Mesma lógica para `found: false`.
+12. **Erro é `isError: true` com corpo JSON `{ error, message, hint }`.** Códigos
+    `INVALID_INPUT`, `UNKNOWN_TOOL`, `INTERNAL_ERROR`. Nunca stack trace no
+    texto destinado ao modelo: o detalhe vai para stderr. O JSON (em vez de texto
+    solto) dá ao host algo parseável e ao modelo uma dica acionável.
+13. **Validação em duas camadas.** O JSON Schema publicado recusa o óbvio
+    (query vazia, tipo fora do enum, `limit` negativo) — mensagem do validador do
+    SDK, em inglês, sem stack. A validação semântica é nossa e em PT-BR (tipo
+    desconhecido, `minValue > maxValue`, `limit` fracionário, listas vazias),
+    rodando também no `callTool` puro, que não tem schema por perto. Custo
+    registrado: algumas mensagens de schema vêm em inglês.
+14. **Nenhuma lógica de negócio no handler.** Cada tool chama **uma** função
+    `Knowledge.*` e formata. Não há SQL, ranking, deduplicação nem filtro
+    duplicado. É o que mantém "o mesmo núcleo" (SPEC §13) verdadeiro e permite
+    REST/in-process depois sem reimplementar nada.
+15. **Filtros só por `EntityType` e id de livro.** `criatura` e `npc` são
+    recusados com mensagem clara (não existem na base). Nenhum argumento aceita
+    nome de tabela, SQL ou caminho de arquivo; `additionalProperties: false` no
+    schema e um `asArgumentRecord` que ignora chaves desconhecidas.
+16. **Caminho do banco só pelo servidor.** `--db <path>` (ou
+    `TORMENTA20_DB_MODE=path` + `TORMENTA20_DB_PATH`) validado **antes** da
+    primeira consulta: existe, é arquivo regular, é legível e começa com
+    `SQLite format 3\0`. Erro → stderr + `exit 1`, nunca stack trace. Depois
+    disso, `TORMENTA20_DB_MODE=path` **e** `TORMENTA20_DB_PATH` são aplicados
+    juntos (só a variável de caminho não basta: `database.ts` resolve o padrão
+    relativo à raiz do pacote) e a biblioteca é importada dinamicamente depois.
+17. **Modo gravável é recusado.** `TORMENTA20_DB_MODE=create_on_build` abre o
+    banco para escrita; o servidor é somente leitura por definição e sai com
+    erro em vez de abrir um handle gravável (amendment 4 §6).
+18. **Valores de ambiente vazios são tratados como ausentes.** Hosts costumam
+    repassar o bloco `env` inteiro com strings vazias; sem isso,
+    `TORMENTA20_DB_MODE=""` viraria um modo inválido (`database.mode` usa
+    checagem de nulo). Bug encontrado na validação e corrigido no CLI.
+19. **stdout é protocolo, exclusivamente.** Todo log vai para stderr, inclusive
+    o relatório de startup. Teste com processo filho real afirma, linha a linha,
+    que cada linha de stdout é JSON-RPC 2.0, que não há `[tormenta20-mcp]` nem
+    banner ali, e que stderr pode conter logs.
+20. **Log de startup (stderr, uma linha) + aviso de banco velho.** Versão do
+    pacote, modo e caminho resolvido do banco; e um aviso quando o arquivo do
+    banco é mais antigo que o `package.json` do pacote. O banco é artefato
+    gerado e um host MCP mantém o processo vivo — dado velho continua servindo
+    até o cliente reiniciar, então isso precisa ser divulgável, não silencioso.
+    Não há hot-swap.
+21. **Envelope dourado.** Um teste afirma o **conjunto exato de chaves** do
+    envelope e de um resultado (nas quatro ferramentas). Qualquer campo
+    novo/renomeado quebra o teste e força uma decisão explícita — mudar o output
+    em silêncio quebraria todo prompt já construído em cima dele.
+22. **Binário com shebang e `+x`.** `tsc` preserva o shebang; o bit de execução
+    vem de um `postbuild` (`node -e chmodSync(...)`, portátil) porque `tsc` não
+    mexe em modo de arquivo. Verificado: `dist/mcp/cli.js` → `-rwxr-xr-x`,
+    primeira linha `#!/usr/bin/env node`.
+23. **Peer ausente falha com instrução, não com stack.** O import do
+    `@modelcontextprotocol/server/stdio` é dinâmico e cercado: se o pacote não
+    existir, o CLI imprime "instale `@modelcontextprotocol/server`" e sai 1.
+24. **`engines: node >= 20`.** Exigência da v2; CI usa Node 22 no `test-ts`.
+    O README foi ajustado (antes dizia 18).
+
+### 16.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck (biblioteca) | `npx tsc --noEmit` | **clean** |
+| Typecheck (specs MCP + script) | `npx tsc --noEmit -p tsconfig.check.json` | **clean** |
+| Specs do MCP | `npx vitest run spec/ts/mcp/` | **47 passed** (1 arquivo) |
+| Specs de knowledge intactas | `npx vitest run spec/ts/knowledge/` | **164 passed** (7 arquivos, sem edição) |
+| Baseline TS | `npm test` | **389 passed** (34 arquivos; 342 antes da Etapa) |
+| Script de validação | `npx tsx scripts/validate-etapa5.ts` | **76 checks ✓, 0 ✗, exit 0** |
+| Build | `npm run build` | **clean**; `dist/mcp/cli.js` com shebang e `-rwxr-xr-x` |
+| Binário compilado | `printf '…initialize…tools/list…' \| ./dist/mcp/cli.js` | responde `tools/list` (4 tools) e `tools/call`; stdout puro, exit 0 |
+| Sem o peer instalado | `node dist/mcp/cli.js` com `node_modules/@modelcontextprotocol` movido | **exit 1** + mensagem de instalação em stderr; stdout vazio. `import("tormenta20")` e `callTool` continuam funcionando |
+| Ruby/Python | — | **não executado** por não haver alteração Ruby/Python (`git status` lista só TS, docs, workflows e `package.json`) |
+
+### 16.5 Cobertura do script de validação
+
+- **Catálogo**: as 4 ferramentas na ordem canônica, JSON Schema de objeto com
+  `additionalProperties: false`, `required` correto por ferramenta, enum de 19
+  `EntityType` (sem `criatura`/`npc`), enum de 3 em `search_rules`, enum de
+  `operation`, ausência de `verbose` em `get_entity`, anotações somente-leitura.
+  O schema de `search_effects` é impresso como o cliente o vê.
+- **`search_knowledge`**: `query: "intimidacao"` → **total 36**, 5 exibidos,
+  primeiro `pericia:intimidacao` em T20 - EJA p. 126; todo resultado com
+  `id/type/name/matchedBy/sources`, descrição ≤200, ≤3 fontes com
+  `bookId`+`page`+`formatted`, nenhum `score`.
+- **Compacto × verbose**: `adaga` compacto corta em 200 caracteres e o verbose
+  devolve a descrição inteira (idêntica a `Knowledge.getEntity`) com `bookName` e
+  `bookAbbreviation`; em `search_effects({ target: "dano" })` o compacto mostra
+  ≤5 evidências com `effectEvidenceTruncated: true` exatamente nos resultados
+  cortados, e o verbose ≤10.
+- **`get_entity`**: `adaga` → `found: true`, T20 - EJA p. 152, descrição não
+  truncada, `matchedBy: []`; `xyzzy123` → `found: false` com nota PT-BR e **sem**
+  `isError`.
+- **`search_effects`**: `target: "Intimidação"` → **21 entidades**, primeiro
+  `melhoria:macabra` (`structured`, `value 2`, `operation bonus`,
+  `target intimidacao`, `source melhorias.effects.intimidacao_bonus`);
+  `minValue: 2` → todo item devolvido tem `value ≥ 2` (itens sem valor não são
+  apresentados); toda evidência tem `classification` e `source` na forma
+  `tabela.coluna.caminho`.
+- **`search_rules`**: `intimidacao` → 2 resultados com `matchKind: "content"` e
+  índice p. 126; resultado `index`-only não carrega `evidence`;
+  `indexOccurrences ≤ 10` com flag no compacto; `condicao` → **10 no compacto
+  (truncado=true) × 14 no verbose**, provando que o corte é anunciado.
+- **Semântica de falha**: vazio (`xyzzy-inexistente`) → `total 0` + nota, sem
+  erro; injeção `'; DROP TABLE itens; --` → sem exceção, `total 0` e a base
+  íntegra depois; 7 entradas inválidas (query vazia, `limit -1`, tipo
+  `criatura`, id vazio, `minValue > maxValue`, `operation "talvez"`, tipo `arma`
+  em regras) → `INVALID_INPUT` com mensagem PT-BR e **sem** stack trace; tool
+  desconhecida → `UNKNOWN_TOOL`.
+- **Mesmo núcleo**: as 4 ferramentas comparadas com `Knowledge.*` (ids, ordem,
+  `matchKind`, `total`, descrição de `adaga`); acentos/caixa não mudam ids nem
+  ordem.
+- **stdio real**: processo filho (`node --import tsx src/ts/mcp/cli.ts`),
+  4 mensagens, **3 linhas de stdout todas JSON-RPC**, nenhum `[tormenta20-mcp]`
+  em stdout, relatório de startup com modo e caminho no stderr, `tools/list` com
+  4 tools, `tools/call` devolvendo `adaga`, **exit 0** ao fechar o stdin.
+- **`--db` e modo**: banco real serve e sai 0 com o caminho no stderr;
+  caminho inexistente → exit 1 + "banco de dados não encontrado" + sem stack +
+  stdout vazio; arquivo não-SQLite → recusado pelos magic bytes;
+  `create_on_build` → recusado como gravável; `path` sem `TORMENTA20_DB_PATH` →
+  recusado.
+
+### 16.6 Coberto vs. parcial
+
+- **Coberto:** as 4 ferramentas com contrato congelado; envelope compacto e
+  verbose com caps e flags; `get_entity` sempre completo; semântica de falha
+  (vazio/ausente = dado, inválido = erro `isError` sem stack); stdio por
+  processo real com pureza de stdout; `--db` validado; recusa do modo gravável;
+  log de startup e aviso de banco antigo; ausência do SDK no barrel principal e
+  na camada de tools; reuso por `tormenta20/mcp` e `tormenta20/mcp/tools`.
+- **Parcial — mensagens do validador de schema vêm do SDK, em inglês.** A
+  fronteira é explícita: `minLength`/`enum`/`minimum` violados são recusados
+  antes do handler, com texto do validador ("Input validation error: …"); a
+  validação semântica é PT-BR. Nenhuma das duas vaza stack trace.
+- **Parcial — `get_entity` devolve o contrato de `SearchResult`.** Colunas
+  mecânicas cruas (dano, preço, espaços, alcance) não estão nesse contrato; a
+  descrição as traz em texto quando o livro traz. Expor o payload estruturado
+  exigiria uma função nova em `Knowledge` (que esta Etapa não podia tocar).
+- **Parcial — `source` da evidência é o caminho interno do dado**
+  (`itens.effects.bonus_intimidacao`). É ótimo para auditoria e para a IA
+  justificar a afirmação, mas acopla o output ao formato do JSON de origem; se o
+  seeder renomear uma coluna, o caminho muda.
+- **Fora:** `criatura`/`npc` (Etapa 0.5 cancelada); transporte HTTP (Etapa 7);
+  interpretação de linguagem natural (Etapa 7); escrita no banco (não existe por
+  decisão de produto).
+
+### 16.7 O que fica para as Etapas 6–7
+
+- **Etapa 6 — avaliação e release.** Usar `tormenta20/mcp/tools` +
+  `callTool` para o conjunto versionado de perguntas (§12, fixtures 1–10) sem
+  transporte MCP; congelar os envelopes dourados como baseline; revisar o
+  vocabulário de `type` do portão da Etapa 4; **alargar o typecheck de CI para o
+  resto de `spec/**` e `scripts/**`** — nesta Etapa o `tsconfig.check.json` só
+  cobre `spec/ts/mcp/**` e `scripts/validate-etapa5.ts` (escopo deliberado; as
+  outras specs e scripts continuam fora do `tsc --noEmit`); revisar tamanho do
+  pacote e processo de publicação (o `bin` agora é parte da entrega).
+- **Etapa 7 — REST/LLM.** O mesmo `callTool` é o ponto de delegação natural para
+  um REST fino: o contrato de entrada/saída já está congelado e não depende de
+  MCP.

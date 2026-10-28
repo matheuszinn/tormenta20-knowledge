@@ -73,7 +73,19 @@ Poder.poderesConcedidos().all()
 Raca.find('anao')?.bookReference()  // => { formatted: "T20 - EJA, p. 20", ... }
 ```
 
+## Servidor MCP
+
+O pacote traz um servidor [MCP](https://modelcontextprotocol.io) pronto para uso — as ferramentas `search_knowledge`, `get_entity`, `search_effects` e `search_rules` sobre a mesma base SQLite, com livro e página em cada resultado. Nenhuma API key de LLM é necessária.
+
+```bash
+npm install tormenta20 @modelcontextprotocol/server
+npx tormenta20-mcp
+```
+
+O SDK do MCP é uma **peer dependency opcional**: `tormenta20` (a biblioteca de dados) instala e funciona sem ele; só o servidor MCP precisa do pacote extra. Configuração de cliente, contrato das ferramentas, formato das respostas e limitações: [docs/mcp.md](docs/mcp.md). Exemplo pronto: [docs/examples/mcp-client-config.json](docs/examples/mcp-client-config.json).
+
 ## Modelos
+
 
 | Model | Descrição | Qtd | Ruby | TypeScript |
 |-------|-----------|-----|------|------------|
@@ -99,7 +111,7 @@ Raca.find('anao')?.bookReference()  // => { formatted: "T20 - EJA, p. 20", ... }
 ### Pré-requisitos
 
 - Ruby >= 3.0.0
-- Node.js >= 18
+- Node.js >= 20
 - Bundler
 
 ### Setup

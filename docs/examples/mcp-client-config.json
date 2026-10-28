@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "tormenta20": {
+      "command": "npx",
+      "args": ["-y", "tormenta20-mcp"],
+      "env": {
+        "TORMENTA20_DB_MODE": "built_in"
+      }
+    },
+    "tormenta20-banco-local": {
+      "command": "node",
+      "args": ["/caminho/absoluto/node_modules/tormenta20/dist/mcp/cli.js"],
+      "env": {
+        "TORMENTA20_DB_MODE": "path",
+        "TORMENTA20_DB_PATH": "/caminho/absoluto/db/tormenta20.sqlite3"
+      }
+    }
+  }
+}

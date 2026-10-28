@@ -73,6 +73,9 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      - name: Type check (specs MCP + script de validação)
+        run: npx tsc --noEmit -p tsconfig.check.json
+
       - name: Build
         run: npm run build
 
