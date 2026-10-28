@@ -35,6 +35,8 @@ import { Pericia } from "../models/pericia.js"
 import { Tabela } from "../models/tabela.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
 import { normalize, toIdCandidate } from "./normalize.js"
+import { CHANNEL_ORDER, collectKeys, textsFor } from "./text.js"
+import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
 import type {
   EntityType,
   GetEntityOptions,
@@ -44,11 +46,9 @@ import type {
   SearchResult,
 } from "./types.js"
 
-/** Default number of results when `limit` is omitted (SPEC §5.2). */
-export const DEFAULT_LIMIT = 10
-
-/** Hard upper bound applied silently to larger limits (SPEC §5.2). */
-export const MAX_LIMIT = 50
+// Etapa 3: validation lives in `validation.ts`, text extraction in `text.ts`.
+// The constants keep being exported from this module for compatibility.
+export { DEFAULT_LIMIT, MAX_LIMIT } from "./validation.js"
 
 /** Minimum shape a model must expose to be searched. */
 interface SearchableModel extends KnowledgeModelLike {
@@ -102,87 +102,6 @@ const ENTITY_TYPE_TO_TABLES: ReadonlyMap<EntityType, readonly string[]> = (() =>
   return map
 })()
 
-/**
- * Structured scalar/list fields used by the `structured` channel: type,
- * category, school, skill lists and similar columns that describe the entity
- * rather than its prose.
- */
-const STRUCTURED_KEYS: ReadonlySet<string> = new Set([
-  "type",
-  "category",
-  "categoria",
-  "school",
-  "subtype",
-  "circle",
-  "condition_type",
-  "atributo",
-  "energy",
-  "size",
-  "vision",
-  "damage_type",
-  "execution",
-  "range",
-  "duration",
-  "trained_only",
-  "armor_penalty",
-  "resistance_skill",
-  "escudo_only",
-  "conta_como_dois",
-  "escalates_to",
-  "skills",
-  "proficiencies",
-  "applicable_to",
-  "longevidade",
-  "devotos",
-])
-
-/**
- * Structured mechanical fields used by the `effect` channel. These are JSON
- * blobs exposed by the model getters (`effects`, `efeito`, `benefits`, …).
- */
-const EFFECT_KEYS: ReadonlySet<string> = new Set([
-  "effects",
-  "efeito",
-  "properties",
-  "enhancements",
-  "benefits",
-  "uses",
-  "abilities",
-  "powers",
-  "prerequisites",
-  "costs",
-  "items",
-  "deities",
-  "data",
-  "headers",
-  "rows",
-  "spellcasting",
-  "progression",
-  "attribute_bonuses",
-  "skill_bonuses",
-  "racial_abilities",
-  "available_chosen_abilities",
-  "beliefs_objectives",
-  "granted_powers",
-  "devotees",
-  "obligations_restrictions",
-  "holy_symbol",
-  "title",
-  "preferred_weapon",
-  "target",
-  "resistance",
-  "extra_costs",
-])
-
-/** Order used when emitting `matchedBy` (stable and documented). */
-const CHANNEL_ORDER: readonly MatchChannel[] = [
-  "name",
-  "description",
-  "effect",
-  "structured",
-  "index",
-]
-
 interface Candidate {
   table: string
   type: EntityType
@@ -191,96 +110,10 @@ interface Candidate {
   channels: Set<MatchChannel>
 }
 
-interface ModelTexts {
-  name: string
-  description: string
-  structured: string
-  effects: string
-}
-
-// ── Validation ────────────────────────────────────────────────────────────────
-
-function validateQuery(query: unknown): string {
-  if (typeof query !== "string" || query.trim().length === 0) {
-    throw new RangeError(
-      "query não pode ser vazia ou conter apenas espaços (searchKnowledge)."
-    )
-  }
-  return query
-}
-
-function resolveLimit(limit: unknown): number {
-  if (limit === undefined) return DEFAULT_LIMIT
-  if (typeof limit !== "number" || !Number.isInteger(limit)) {
-    throw new RangeError("limit deve ser um número inteiro não negativo.")
-  }
-  if (limit < 0) {
-    throw new RangeError("limit deve ser um número inteiro não negativo.")
-  }
-  // SPEC §5.2: validate and cap the maximum rather than failing the request.
-  return Math.min(limit, MAX_LIMIT)
-}
-
 function tablesForTypes(types?: EntityType[]): string[] {
   if (!types || types.length === 0) return [...TABLE_ORDER]
   const wanted = new Set(types)
   return TABLE_ORDER.filter((table) => wanted.has(TABLE_TO_ENTITY_TYPE[table] as EntityType))
-}
-
-// ── Text extraction (model layer) ────────────────────────────────────────────
-
-function collectText(value: unknown, out: string[], collectObjectKeys = false): void {
-  if (value === null || value === undefined) return
-  if (typeof value === "string") {
-    out.push(value)
-    return
-  }
-  if (typeof value === "number" || typeof value === "boolean") {
-    out.push(String(value))
-    return
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) collectText(item, out, collectObjectKeys)
-    return
-  }
-  if (typeof value === "object") {
-    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-      // JSON effect blobs encode meaning in their keys as well as their values
-      // (e.g. `{ "bonus_intimidacao": 1 }`), so effect extraction must include
-      // object keys. Description/structured extraction does not need them.
-      if (collectObjectKeys) out.push(key)
-      collectText(nested, out, collectObjectKeys)
-    }
-  }
-}
-
-function collectKeys(
-  source: Record<string, unknown>,
-  keys: ReadonlySet<string>,
-  out: string[],
-  collectObjectKeys = false
-): void {
-  for (const key of keys) {
-    if (!(key in source)) continue
-    collectText(source[key], out, collectObjectKeys)
-  }
-}
-
-function textsFor(model: SearchableModel): ModelTexts {
-  const plain = model.toH()
-  const structuredParts: string[] = []
-  const effectParts: string[] = []
-  collectKeys(plain, STRUCTURED_KEYS, structuredParts)
-  collectKeys(plain, EFFECT_KEYS, effectParts, true)
-
-  const description = typeof model.description === "string" ? model.description : ""
-
-  return {
-    name: normalize(model.name),
-    description: normalize(description),
-    structured: normalize(structuredParts.join(" ")),
-    effects: normalize(effectParts.join(" ")),
-  }
 }
 
 // ── Candidate bookkeeping ────────────────────────────────────────────────────
@@ -335,7 +168,7 @@ function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean 
  *   negative or not an integer.
  */
 export function searchKnowledge(options: SearchOptions): SearchResponse {
-  const query = validateQuery(options?.query)
+  const query = validateQuery(options?.query, "searchKnowledge")
   const limit = resolveLimit(options?.limit)
   const types = options?.types
   const bookIds = options?.bookIds

@@ -3,8 +3,10 @@
 > Documento vivo. **Status:** linha de base verde após Etapa 0 (inspeção, correção
 > do gap `livros` em `db/seeds.rb`, criação de fixtures de avaliação) **e**
 > limpeza do drift conhecido (9 lanes em 3 rounds, ver §0.1 abaixo);
-> Etapa 1 (modelo de resultado e resolução de fontes) implementada e registrada
-> em §11.
+> Etapa 1 (modelo de resultado e resolução de fontes) registrada em §11,
+> Etapa 2 (API de busca programática) em §13 — gate humano fechado em
+> 2026-10-28 — e Etapa 3 (busca de regras e índice remissivo) em §14,
+> aguardando validação humana.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -653,11 +655,11 @@ Etapas 3+.*
 
 ## 13. Estado da Etapa 2 — API de busca programática
 
-> **Implementada em 2026-10-21; aguardando validação humana.** Os itens do
-> SPEC §11/Etapa 2 estão entregues e verdes localmente. A Etapa **não** foi
-> marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md` — só o maintainer fecha
-> esse gate, depois de rodar `scripts/validate-etapa2.ts` e
-> `npx vitest run spec/ts/knowledge/`.
+> **Implementada em 2026-10-21; gate humano fechado em 2026-10-28.** Os itens do
+> SPEC §11/Etapa 2 estão entregues e verdes. `scripts/validate-etapa2.ts` foi
+> executado pelo maintainer (9 fixtures da §9, exit 0) e os specs da etapa
+> foram verificados verdes (`npx vitest run spec/ts/knowledge/` → 67 passed).
+> A Etapa está marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md`.
 
 ### 13.1 O que foi entregue
 
@@ -791,3 +793,207 @@ Execução real em 2026-10-21 (`npx tsx scripts/validate-etapa2.ts`):
   código é necessária.
 
 ---
+## 14. Estado da Etapa 3 — busca de regras e índice remissivo
+
+> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> SPEC §11/Etapa 3 estão entregues e verdes localmente. A Etapa **não** foi
+> marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md` — só o maintainer fecha
+> esse gate, depois de rodar `scripts/validate-etapa3.ts` e
+> `npx vitest run spec/ts/knowledge/`.
+
+### 14.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/knowledge/rules.ts` | `searchRules` sobre `regras`, `pericias` e `tabelas` + índice remissivo; `RuleMatchKind`, `RuleIndexTerm`, `RuleSearchResult`, `RuleSearchOptions`, `RuleSearchResponse` |
+| `src/ts/knowledge/validation.ts` | `DEFAULT_LIMIT`, `MAX_LIMIT`, `validateQuery(query, fnName)`, `resolveLimit` — extraídos de `search.ts` sem mudança de comportamento |
+| `src/ts/knowledge/text.ts` | `CHANNEL_ORDER`, `STRUCTURED_KEYS`, `EFFECT_KEYS`, `collectText`, `collectKeys`, `textsFor`, `ModelTexts` — extraídos de `search.ts` sem mudança de comportamento |
+| `src/ts/knowledge/search.ts` | Passa a importar `validation.ts`/`text.ts`; continua exportando `DEFAULT_LIMIT`/`MAX_LIMIT` do mesmo caminho |
+| `src/ts/knowledge/index.ts` | Reexporta `searchRules` e os tipos novos (`RuleEntityType` incluído) |
+| `src/ts/index.ts` | Nenhuma alteração necessária: `export * as Knowledge` já expõe `Knowledge.searchRules` |
+| `spec/ts/knowledge/rules.test.ts` | **35 specs** — validação, conteúdo, ranking de 7 tiers, acentos, índice, filtros, multi-página (fallback), determinismo, injeção, dedupe e invariantes do contrato |
+| `scripts/validate-etapa3.ts` | Validação end-to-end contra o DB real; 9 blocos de fixtures + CLI `search`/`occurrences`/`get` |
+
+Nenhum tipo da Etapa 2 mudou de assinatura. `SearchResponse.total` continua
+opcional; `RuleSearchResponse.total` é obrigatório (ver decisão 12).
+
+### 14.2 Contrato público implementado
+
+```ts
+export type RuleMatchKind = "content" | "index";
+export type RuleEntityType = Extract<EntityType, "regra" | "tabela" | "pericia">;
+
+export interface RuleIndexTerm extends SourceReference {
+  term: string;
+  page: number;
+  table?: string;
+  recordId?: string;
+  entityType?: EntityType;
+}
+
+export interface RuleSearchResult extends SearchResult {
+  type: RuleEntityType;
+  matchKind: RuleMatchKind;
+  indexTerms: RuleIndexTerm[];
+}
+
+export interface RuleSearchOptions {
+  query: string;
+  types?: RuleEntityType[];
+  limit?: number;
+  bookIds?: string[];
+  includeIndex?: boolean;
+}
+
+export interface RuleSearchResponse {
+  query: string;
+  results: RuleSearchResult[];
+  total: number;
+  indexOccurrences: RuleIndexTerm[];
+  indexOccurrencesTruncated: boolean;
+}
+
+export function searchRules(options: RuleSearchOptions): RuleSearchResponse;
+```
+
+### 14.3 Decisões registradas
+
+1. **Sem `pages` no resultado.** A lista de páginas soltas era lossy (perdia o
+   livro em entidades multi-livro, ex.: `espinhosa` em Ameaças p401 + EJA
+   p171) e redundante com `sources`. A atribuição de livro fica em
+   `sources[]` (`bookId`, `page`, `formatted`) e em `indexTerms[]`. Não foi
+   substituída por `Array<{bookId, page}>`: `sources` já cobre esse caso.
+2. **`matchKind` vale `"content" | "index"`, não `"text"`.** "text" seria
+   incorreto: o tier 0 é match de ID e o tier 5 casa chaves de `data`, `rows`
+   e `headers` de tabela. Invariante documentado e testado:
+   `matchKind === "index"` ⇔ `matchedBy` é exatamente `["index"]`.
+3. **`RuleIndexTerm` estende `SourceReference`.** Herda `bookId`, `bookName`,
+   `bookAbbreviation`, `formatted`; `page` é estreitado para obrigatório e
+   `formatted` é preenchido (`"T20 - EJA, p. 152"`) — é o que um consumidor de
+   citação precisa. `bookName`/`bookAbbreviation` são sempre populados a partir
+   de `Livro.find(entry.livroId)` (`livro_id` é NOT NULL/FK para `livros`); o
+   teste fixa isso.
+4. **`entityType` nos termos de índice.** Quando a entrada é associada,
+   `entityType = entityTypeFor(tabela)`, permitindo
+   `getEntity({ id: recordId, type: entityType })` sem o consumidor conhecer
+   nomes de tabela. `table` e `recordId` continuam expostos.
+5. **`pericias` está no escopo; `condicoes` não.** A fixture #4 do SPEC §9
+   ("onde a regra de Intimidação é explicada?") e a query de vitrine do §7
+   ("como funciona intimidar") não são respondíveis só com `regras`+`tabelas`.
+   `searchRules` cobre `regras`, `pericias` e `tabelas`; `condicoes` fica para
+   a Etapa 4 (`searchEffects`). `types?: Array<"regra" | "tabela" | "pericia">`
+   filtra como `SearchOptions.types`.
+6. **Ranking de 7 tiers, idêntico ao `searchKnowledge`.** `0` ID exato
+   (inclui query slugificada), `1` nome normalizado inteiro, `2` nome como
+   substring, `3` estruturado, `4` descrição, `5` `data`/`headers`/`rows`
+   (canal `effect`), `6` índice-only. Empates: ordem canônica das tabelas
+   (`regras`, `pericias`, `tabelas`) e depois `id` com comparação crua — nunca
+   `localeCompare`.
+7. **Canais reutilizados, não reinventados.** `name`/`description`/`effect`/
+   `structured`/`index` e a ordem `matchedBy` vêm de `text.ts` +
+   `CHANNEL_ORDER`, os mesmos usados por `searchKnowledge`. `data`, `headers`
+   e `rows` caem em `effect` porque já estão em `EFFECT_KEYS`.
+8. **`indexOccurrences` é superset.** Contém **toda** entrada de índice que
+   casa a query, incluindo órfãs (`table`/`recordId` ausentes) e entradas de
+   entidades excluídas por `types`, `bookIds` ou `limit`. Por isso
+   `results[].indexTerms ⊆ indexOccurrences`, e o response expõe
+   `indexOccurrencesTruncated` para sinalizar quando o teto de 50 cortou.
+   Ordem determinística do corte: `(bookId, page, term, table, recordId)`.
+9. **`indexTerms` é o subconjunto que casa a query.** Não é o índice completo da
+   entidade: entrada cujo `termo` não casa a query não entra. Teste fixa o caso
+   em que a entidade casou pelo texto mas seu termo de índice não casou
+   (`critico` para a query `"dano"` → `indexTerms: []`).
+10. **Índice é descoberta, não confirmação (SPEC §6.3).** Entidade index-only
+    (quando existir) vem com `matchKind: "index"`, sem `evidence` — citar o
+    índice como prova fabricaria confirmação semântica.
+11. **`evidence` com grafia original.** Até 5 trechos; o matcher compara sobre
+    haystacks normalizados, mas o recorte é sempre feito na string **original**
+    (janelas de palavras), nunca no texto normalizado. Formato de citação do
+    índice: `"<bookAbbreviation>, p. <page> — <termo>"`. Quando nenhum trecho
+    pode ser isolado, `evidence` é omitido (nunca inventado).
+12. **`includeIndex: false` desliga o canal por completo.** Sem entidades
+    index-only (e fora do `total`), `indexTerms: []`, `indexOccurrences: []`,
+    `indexOccurrencesTruncated: false`.
+13. **`bookIds` filtra resultados, `indexTerms` e `indexOccurrences`.** Os três
+    são filtrados por `bookId`; `sources` continua com todas as referências da
+    entidade que passou no filtro.
+14. **Paridade de erros com `searchKnowledge`.** `RangeError` para query
+    vazia/só espaços (mensagem nomeia `searchRules`) e para `limit`
+    negativo/não inteiro; `limit > 50` é capado silenciosamente; query só de
+    pontuação normaliza para `""` e devolve tudo vazio sem lançar.
+15. **`SearchResponse.total` intocado.** A divergência (`total` opcional na
+    Etapa 2, obrigatório na Etapa 3) fica registrada como tarefa nomeada de
+    alinhamento na **Etapa 6**; nenhuma assinatura da Etapa 2 foi alterada.
+16. **Refactor sem mudança de comportamento.** `validation.ts` e `text.ts`
+    foram extraídos mecanicamente; `search.ts` reexporta `DEFAULT_LIMIT`/
+    `MAX_LIMIT` do mesmo caminho e as 67 specs da Etapa 2 continuam verdes,
+    sem edição.
+17. **Sem `score`, sem embeddings, sem rede.** A Etapa 3 é 100% lexical +
+    índice; nenhuma dependência nova.
+
+### 14.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck | `npx tsc --noEmit` | **clean** |
+| Specs de knowledge | `npx vitest run spec/ts/knowledge/` | **102 passed** (6 arquivos; 35 novas em `rules.test.ts`, 67 da Etapa 2 intactas) |
+| Script de validação | `npx tsx scripts/validate-etapa3.ts` | **39 checks ✓, 0 ✗, exit 0** |
+| Baseline TS | `npm test` | **280 passed** (32 arquivos) |
+| Build | `npm run build` | **clean** (`dist/` gerado, gitignored) |
+
+### 14.5 Cobertura do script de validação
+
+- `#4` Intimidação: `pericia:intimidacao` p. 126, `matchKind: "content"`,
+  canais `name,description,effect,structured,index`; a ocorrência órfã
+  `"Intimidação (perícia)"` p. 120 aparece em `indexOccurrences` sem virar
+  entidade.
+- Regra real: `regra:critico` ("Acerto Crítico") p. 148, invariante
+  `matchKind ⇔ matchedBy` verificada em todos os resultados.
+- Tabela real: `tabela:jogatina_resultados` casada por `rows` (canal `effect`);
+  `sources` vazio porque a tabela não tem linha no índice.
+- Ocorrência de índice sem confirmação: `"acertos críticos"` p. 230 (órfã) —
+  aparece em `indexOccurrences`, não fabrica entidade.
+- Multi-página (fallback documentado): termo `"dano"` da regra `tipos_dano`
+  em p. 143, 149, 229, 230 e 236; `sources` de `tipos_dano` segue apenas
+  p. 236.
+- Acentos/caixa: `"acerto critico"` e `"ACERTO CRÍTICO"` com mesmos ids/ordem
+  e grafia original preservada.
+- Filtros: `types` restringe entidades sem esvaziar `indexOccurrences`;
+  `bookIds` filtra resultado, `indexTerms` e `indexOccurrences`.
+- `xyzzy123` → `results: []`, `total: 0`, `indexOccurrences: []`.
+- Injeção `"'; DROP TABLE regras; --"` → sem exceção, `[]`, `regras` com 27
+  linhas depois.
+
+### 14.6 Coberto vs. parcial (limitações de dados, não de contrato)
+
+- **Coberto:** busca textual em `regras`/`pericias`/`tabelas`, ranking de 7
+  tiers, fusão de termos de índice nas entidades associadas, ocorrências
+  órfãs, `indexOccurrencesTruncated`, filtros de tipo/livro, evidência,
+  determinismo, validação e injeção de SQL.
+- **Parcial — `matchKind: "index"` não é alcançável nesta base.** Todos os
+  termos associados em `regras`, `pericias` e `tabelas` são idênticos ao
+  `name` do registro (verificado por SQL), então toda entidade indexada casa
+  primeiro pelo próprio nome. O caminho existe, está documentado e coberto
+  pelo teste de invariante; nenhum dado foi fabricado para forçá-lo.
+- **Parcial — `sources.length > 1` não é alcançável para essas tabelas.**
+  Nenhum registro de `regras`/`pericias`/`tabelas` tem mais de uma linha em
+  `indice_remissivo`. A asserção multi-página usa o fallback previsto no
+  briefing (termo da regra em várias páginas) e o formato de `sources` é
+  testado com a entidade de uma página só.
+- **Fixture #4 respondida por `pericias`.** O SPEC fala em "regra"; na base
+  atual a explicação de Intimidação está em `pericias/intimidacao` p. 126, não
+  em uma tabela `regras`.
+
+### 14.7 O que fica para as Etapas 4+
+
+- **Etapa 4 — `searchEffects` e `condicoes`.** Classificação
+  `structured`/`text_match`/`unclassified`, operação `bonus`/`penalty`,
+  `minValue`/`maxValue` e evidência de efeito por alvo. `condicoes` fica fora
+  de `searchRules` de propósito.
+- **Etapa 5 — MCP.** `searchRules` já é função pura reutilizável pelo handler
+  `search_rules`, incluindo `indexOccurrences` e `indexOccurrencesTruncated`.
+- **Etapa 6 — alinhamento de tipos e avaliação.** Tornar
+  `SearchResponse.total` obrigatório (ou documentar a assimetria de vez),
+  montar o conjunto versionado de perguntas e revisar a cobertura das
+  fixtures.
+- **Etapa 7 — embeddings/LLM.** Fora do MVP; nada aqui depende de rede.

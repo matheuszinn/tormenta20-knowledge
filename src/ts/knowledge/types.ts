@@ -82,8 +82,8 @@ export type MatchChannel = "name" | "description" | "effect" | "index" | "struct
  *   (adapters) always leaves it empty; Etapa 2 (search) populates it.
  * - `score` is an internal ordering signal, **not** a probability of truth.
  *   Do not present it to users as such.
- * - `evidence` carries text snippets justifying each match. Etapa 2 populates
- *   it; it is unset by the adapters produced in Etapa 1.
+ * - `evidence` carries text snippets justifying each match. Etapa 2 leaves it
+ *   unset; Etapa 3 (`searchRules`) is the first API to populate it.
  * - `description` is omitted entirely (not stored as an empty string) when the
  *   entity has no description.
  */

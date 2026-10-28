@@ -49,3 +49,13 @@ export {
   DEFAULT_LIMIT,
   MAX_LIMIT,
 } from "./search.js";
+
+export {
+  searchRules,
+  type RuleMatchKind,
+  type RuleEntityType,
+  type RuleIndexTerm,
+  type RuleSearchResult,
+  type RuleSearchOptions,
+  type RuleSearchResponse,
+} from "./rules.js";
