@@ -72,13 +72,24 @@ versionamento é semântico.
 
 ### Corrigido
 
+- **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois
+  seeders divergiam: o artefato npm era construído lendo chaves que o JSON
+  não tem (`category` em vez de `categoria`, `penalidade` em vez de
+  `penalidade_armadura`), e saía **mais pobre** que o banco do gem — sem
+  categoria dos itens, sem penalidade e propriedades de armadura, sem campos
+  de efeito de magia, com `applicable_to` vazio em melhorias e `devotos` `[]`
+  em raças. Corrigido item a item (o seeder Ruby é a referência) e **trancado
+  por um verificador de paridade no CI**, que compara todas as linhas de todas
+  as tabelas dos dois bancos.
 - **Alvos de atributo passaram a ser simétricos.** O dado grava atributos em
   duas formas (nome completo: `carisma`; abreviatura: `car`), mas a comparação
   era estrita: `target: "Carisma"` não encontrava os itens com `attribute:
   "car"`. Agora as duas grafias funcionam, e nenhum outro par se confunde.
-- **Preço não aparece mais como modificador.** `custo_adaptacao: 200` (preço de
-  adaptação em T$) era reportado com `value: 200`; agora é descartado como
-  campo de contabilidade, como os demais preços e custos.
+- **Preço, custo e duração não aparecem mais como modificador.**
+  `custo_adaptacao: 200` (preço de adaptação em T$) e `duracao_rodadas: 3`
+  (duração) eram reportados com valor; agora são descartados como campos de
+  contabilidade, como os demais preços e custos. O texto cru continua na
+  evidência — some o número, não a informação.
 
 ### Limitações conhecidas (honestamente registradas)
 

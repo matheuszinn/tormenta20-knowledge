@@ -11,9 +11,9 @@ module Tormenta20
     # random loot tables, encounter tables, progression charts, etc.
     #
     # @example
-    #   t = Tabela.find_by(id: "tesouros_por_nd")
-    #   t.headers   # => ["ND", "Tibares", ...]
-    #   t.rows      # => [["1", "50", ...], ...]
+    #   t = Tabela.find_by(id: "jogatina_resultados")
+    #   t.headers   # => ["Teste", "Ganho"]
+    #   t.rows      # => [{ "Teste" => "9 ou menos", "Ganho" => "Nenhum" }, ...]
     #
     # @!attribute [rw] id
     #   @return [String] Unique identifier
@@ -24,7 +24,8 @@ module Tormenta20
     # @!attribute [rw] headers
     #   @return [Array<String>] Column header labels
     # @!attribute [rw] rows
-    #   @return [Array<Array>] Table rows, each an array of string values
+    #   @return [Array<Hash>] One hash per row, keyed by the header labels
+    #     (e.g. +{ "Teste" => "9 ou menos", "Ganho" => "Nenhum" }+)
     class Tabela < Base
       self.table_name = "tabelas"
 

@@ -8,7 +8,8 @@
 > 2026-10-28 —, Etapa 3 (busca de regras e índice remissivo) em §14,
 > gate humano fechado em 2026-10-28, Etapa 4 (busca de efeitos) em §15 e
 > Etapa 5 (servidor MCP) em §16, ambas com gate humano fechado em
-> 2026-10-28.
+> 2026-10-28, e Etapa 6 (qualidade, avaliação e release) em §17 —
+> implementada, aguardando validação humana.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -1676,3 +1677,199 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 - **Etapa 7 — REST/LLM.** O mesmo `callTool` é o ponto de delegação natural para
   um REST fino: o contrato de entrada/saída já está congelado e não depende de
   MCP.
+
+---
+
+## 17. Estado da Etapa 6 — qualidade, avaliação e release
+
+> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> SPEC §11/Etapa 6 estão entregues: conjunto versionado de perguntas e
+> resultados esperados, avaliação de precisão/recall, revisão de documentação,
+> compatibilidade, tamanho da dependência e processo de publicação, e
+> changelog. A Etapa **não** foi marcada como ✓ no
+> `SPEC-tormenta20-knowledge-ai.md`: só o maintainer fecha esse gate.
+>
+> **Achado de release que mudou o escopo:** a revisão de publicação descobriu
+> que **os dois seeders divergiam** — o artefato npm (construído pelo seeder TS)
+> era mais pobre que o do gem (seeder Ruby). Isso é um defeito de dados
+> publicado, não de documentação, e consumiu a maior parte desta etapa.
+
+### 17.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `eval/cases/knowledge-eval.json` | Conjunto versionado (v2) com 22 casos de referência, derivados das fixtures do SPEC §9 e das superfícies públicas |
+| `eval/README.md` | Como rodar, como revisar, como adicionar caso; definição das métricas e das lacunas conhecidas |
+| `scripts/eval-knowledge.ts` | Runner + relatório (precisão/recall por caso e agregado; `--json`, `--case`, `--only-pending`, `--only-reviewed`, `--verbose`) |
+| `spec/ts/eval/knowledge-eval.test.ts` | Gate de regressão em CI: 30 testes, um `it()` por caso |
+| `scripts/check-seeder-parity.ts` | Constrói os dois bancos e compara **todas** linhas de todas as tabelas |
+| `spec/ts/seeder_parity.test.ts` | 28 testes unitários dos contratos de mapeamento (sem construir banco) |
+| `src/ts/seeder.ts` | Mappers alinhados ao seeder Ruby (referência) |
+| `bin/build_db` | Ganhou `TORMENTA20_DB_PATH` (override do caminho de saída); comportamento padrão intacto |
+| `.github/workflows/main.yml` | Job `seeder-parity`; passo de typecheck de `spec/`+`scripts/` |
+| `tsconfig.check.json` | Passa a cobrir `src/ts/**`, `spec/ts/**` e `scripts/**` |
+| `src/ts/knowledge/effects.ts` | Alvos de atributo simétricos; chaves de contabilidade nunca viram valor |
+| `README.md`, `docs/nav.js`, `docs/mcp.md`, `docs/examples/` | Contagens reais, navegação, invocação `npx` correta, ESM-only e Node 20+ |
+| `docs/ts/*.md`, `docs/ruby/*.md` | 10 referências por modelo novas (5 modelos × 2 linguagens) |
+| `CHANGELOG.md`, `docs/release.md` | Histórico, limitações, política de versão e checklist de release |
+
+### 17.2 O conjunto de avaliação
+
+- **22 casos**, `version: 2`, todos derivados do **contrato que um agente usa**
+  (`callTool` do servidor MCP — não atalhos internos). Um caso prova a paridade
+  entre a resposta da tool e `Knowledge.*` direto.
+- Cada caso declara `mustInclude` / `mustExclude` / `minCount` / `fields`
+  (caminhos como `sources[0].page`), além de `exhaustive` e `reviewed`.
+- **Precisão só onde é provável:** com `exhaustive: true` (conjunto esperado
+  fechado), a precisão sai como número. Sem ele, `precision: null` e o runner
+  lista os **extras** para revisão humana — uma lista não-exaustiva não
+  sustenta um número de precisão, e medir assim seria teatro.
+- **Todo caso nasce `reviewed: false`.** O runner informa quantos estão
+  pendentes (hoje: 22 de 22) e o `eval/README.md` diz que só depois do aval do
+  maintainer o caso vira gate de release. Um golden set não revisado é uma
+  tautologia.
+- Cobertura: as fixtures #1, #2, #3, #4, #5, #6, #7, #9 e #10 do SPEC §9; as 4
+  tools; entidade multi-livro (`espinhosa` — Ameaças p401 + T20 EJA p171);
+  as distinções epistêmicas (`matchKind`, `classification`); o portão de valor
+  da Etapa 4 (total e valor absoluto **não** viram modificador); semântica de
+  ausência e de erro; equivalência de acento/caixa; e a paridade tool ×
+  biblioteca. A #8 é um gap de contrato (requisitos não estão no contrato
+  público) e as #11–#14 estão fora de escopo — as duas coisas estão
+  documentadas, não disfarçadas de caso.
+
+### 17.3 Decisões registradas
+
+1. **O defeito de paridade dos seeders foi corrigido antes do release.** O
+   artefato npm era construído por um seeder que lia chaves inexistentes no
+   JSON (`category` em vez de `categoria`, `penalidade` em vez de
+   `penalidade_armadura`) e produzia 3.668 linhas com conteúdo divergente do
+   banco do gem: itens sem categoria, armaduras sem penalidade, magias sem
+   campos de efeito, melhorias com `applicable_to` vazio, raças com `devotos`
+   `[]` em vez de `null`. **O seeder Ruby é a referência** (é o que o CI
+   `test-ruby` constrói e o que o gem publica) e o JSON é a verdade; quando os
+   dois divergiam, o TS lia a chave errada. Corrigido item a item: 0 divergências
+   em 21 tabelas.
+2. **A paridade virou gate permanente, não correção pontual.**
+   `scripts/check-seeder-parity.ts` constrói os dois bancos e compara todas as
+   linhas; `null`, `[]`, `0` e `""` são valores **distintos** (não há
+   normalização que esconda diferença). Job novo no CI.
+3. **Ordem de inserção e ordem de diretório importam.** 33 ids de `poderes` são
+   duplicados e a linha vencedora depende da ordem de leitura do diretório — o
+   seeder TS passou a usar a mesma ordem do Ruby (`opendirSync`, sem
+   ordenação) para que os dois concordem. Limitação registrada em 17.6.
+4. **Números em colunas TEXT são gravados sem o `.0` do better-sqlite3.** O
+   driver Ruby grava `Integer` (`"1"`); o better-sqlite3 gravava `REAL`
+   (`"1.0"`). A diferença era invisível no SQL e real no arquivo.
+5. **O conjunto de avaliação só vira gate de release com aval humano**
+   (`reviewed: true`). O runner reporta o balanço de pendentes.
+6. **Precisão só em casos exaustivos** (ver 17.2); nos demais, extras para
+   revisão.
+7. **O banco publicado sai em modo rollback-journal.** O artefato em WAL não
+   abria em diretório somente-leitura (`attempt to write a readonly
+   database`); o caminho do gem já era rollback. Agora os dois coincidem, com
+   spec que prova `journal_mode = delete` e a ausência de `-wal`/`-shm`.
+8. **`seed` saiu da exportação pública.** Ele resolve `src/json/**` e
+   `db/schema.sql`, que não são publicados — era inútil (e quebrado) para o
+   consumidor. `database.schemaPath` agora falha com mensagem explícita.
+9. **`SearchResponse.total` passou a ser obrigatório**, alinhando com
+   `RuleSearchResponse.total` e `EffectSearchResponse.total`. A assimetria
+   existia desde a Etapa 2 e estava registrada como pendência da Etapa 6; nada
+   publicado dependia dela.
+10. **O typecheck passou a cobrir `spec/` e `scripts/`.** O `tsconfig.json`
+    inclui só `src/ts/**`, então o CI nunca checou tipos fora do código de
+    produção — e foi exatamente ali que apareceram 4 erros de tipo
+    pré-existentes (corrigidos, sem `any` e sem afrouxar a config).
+11. **Alvos de atributo passaram a ser grupos de equivalência.** O dado grava
+    atributo em duas formas (nome completo `carisma`, abreviatura `car`) e a
+    comparação era estrita: `target: "Carisma"` não encontrava nada. Agora
+    `"Carisma" == "car"`, por token exato — `"intel"` não casa
+    `"inteligencia"`. O `target` reportado continua sendo a grafia **do dado**.
+12. **Preço, custo e duração nunca são modificadores.** `custo_adaptacao: 200`
+    (preço) e `duracao_rodadas: 3` (duração) saíram como valor; o texto cru
+    continua na evidência, sem o número. A auditoria do dado confirmou que
+    nenhum `duracao_*` é modificador real — não havia bônus por duração para
+    perder. A fixture #5 caiu 309 → 307 → **302** entidades com `minValue: 2`:
+    cada queda era uma alegação falsa que saía.
+13. **O changelog documenta o que existe, inclusive o que falta.** As versões
+    entre `0.1.0` e `1.0.1` (7 no npm, 24 no gem) nunca tiveram changelog; em
+    vez de inventar entradas, o registro diz isso explicitamente e recomeça
+    limpo.
+14. **O release precisa ser nomeado em semver.** O CI usa o **nome** do GitHub
+    Release, não a tag; a convenção de tags do repositório
+    (`v20261020-071700`) **não é publicável** (o npm aborta; o gem viraria
+    `20261020.pre.071700`). O procedimento está em `docs/release.md`.
+15. **A revisão de publicação mediu o pacote de verdade:** tarball 0,59 MiB,
+    descompactado 2,30 MiB (151 arquivos), banco 1,91 MiB; instalação do
+    consumidor ~12,9 MiB sem o MCP e ~26,8 MiB com o peer opcional.
+
+### 17.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck (produção) | `npx tsc --noEmit` | **clean** |
+| Typecheck (specs + scripts) | `npx tsc --noEmit -p tsconfig.check.json` | **clean** |
+| Paridade dos seeders | `npx tsx scripts/check-seeder-parity.ts` | **0 divergente(s)** em 3.668 linhas / 21 tabelas, exit 0 |
+| Conjunto de avaliação | `npx tsx scripts/eval-knowledge.ts` | **22/22 ok**, recall 1.000, precisão 1.000 (4 casos exaustivos), exit 0 |
+| Gate do conjunto | `npx vitest run spec/ts/eval/` | **30 passed** |
+| Specs de conhecimento | `npx vitest run spec/ts/knowledge/` | **174 passed** |
+| Specs de MCP | `npx vitest run spec/ts/mcp/` | **47 passed** |
+| Suíte TS completa | `npm test` | **463 passed** (38 arquivos) |
+| Suíte Ruby | `bundle exec rake` | **328 examples, 0 failures**; rubocop 71 arquivos, sem offenses |
+| Build | `npm run build` | **clean** (`dist/mcp/cli.js` com shebang e 0755) |
+| Modo do banco | `sqlite3 db/tormenta20.sqlite3 "PRAGMA journal_mode;"` | **delete** (sem `-wal`/`-shm`) |
+
+### 17.5 Métricas do conjunto de avaliação
+
+- 22 casos, **22 ok**, recall médio **1.000**, precisão média **1.000** sobre os
+  4 casos exaustivos (`get_entity` de `adaga`, de `allihanna`, multi-fonte de
+  `espinhosa` e o portão de valor de `cura: 200`).
+- 0 casos revisados / 22 pendentes — o conjunto ainda **não** é gate de release.
+- Distribuição da fixture #5 (`minValue: 2`, 302 entidades): `poder` 137,
+  `raca` 36, `item` 27, `material_especial` 24, `acessorio_magico` 22, `magia`
+  16, `melhoria` 14, `encantamento` 14, `arma` 9, `armadura` 2, `condicao` 1.
+  A resposta crua é dominada por bônus raciais e de poder — para "equipamento",
+  o recorte é `[item, melhoria, encantamento, acessorio_magico]`.
+
+### 17.6 Coberto vs. parcial (limitações reais, não de contrato)
+
+- **A numeração de páginas do livro básico é o número do PDF**, 6 acima do
+  folio impresso (`adaga` sai como p. 152; o impresso é 146). O `AGENTS.md`
+  descreve isso como "convert on touch" e nunca foi convertido. Os PDFs de
+  origem estão em `books/`, então a conversão é verificável — mas toca ~1.000
+  arquivos JSON e é tarefa própria, revisada.
+- **`classes.spellcasting` é vazio nas 14 linhas** — o JSON de `classes` não tem
+  a chave. `conjuradores()` devolve zero por **falta de dato**, não por bug.
+- **`matchKind: "index"` é inalcançável** com os dados atuais: nenhuma das 43
+  entradas de índice ligadas a `regras`/`pericias`/`tabelas` tem termo diferente
+  do nome do registro. O caso alcançável é a ocorrência órfã (44% do índice).
+- **`sources.length > 1` é inalcançável** para `regras`/`pericias`/`tabelas`.
+- **33 ids de `poderes` são duplicados** e a linha vencedora depende da ordem
+  de leitura do diretório. Os dois seeders concordam porque leem a mesma
+  ordem; um checkout com outra ordem pode produzir um banco diferente.
+- **7 JSONs de `poderes` têm `page` divergente do índice remissivo** (ex.:
+  `devoto` 133 no JSON × 130 no índice; `mordida` 115 × 141). Inconsistência
+  de dado na fonte — quem citar a página de um poder precisa saber qual das
+  duas numerações vale.
+- **`poderes.costs` e `escudos.especial`/`ataque` são descartados pelo
+  seeder Ruby** (e portanto agora também pelo TS). Decisão de produto/dado.
+- **O gem não publica `exe/**`** (o executável `tormenta20` não vai no
+  pacote) — pré-existente, fora do escopo.
+- **O pacote é ESM-only** (`require("tormenta20")` lança
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`) e exige **Node 20+**.
+- **Base desatualizada em host de longa duração:** um cliente MCP que mantém o
+  processo vivo continua servindo a base antiga até reiniciar. O servidor avisa
+  no log de startup — é divulgação, não hot-swap.
+
+### 17.7 O que fica para a Etapa 7 / pós-release
+
+- **Etapa 7 — REST/LLM.** O `callTool` é o ponto de delegação natural: um
+  shell HTTP fino sobre o mesmo contrato, sem duplicar lógica.
+- **Pós-release, priorizado:** (1) converter a numeração de páginas do livro
+  básico para o folio impresso (verificável contra `books/`); (2) decidir os
+  33 ids duplicados de `poderes` de forma determinística e independente da
+  ordem de disco; (3) revisar `poderes.costs` e `escudos.especial`/`ataque`;
+  (4) resolver o gap de `classes.spellcasting` a partir do PDF, se valer a
+  pena.
+- **Para o próximo incremento:** a avaliação da Etapa 6 dá a base para medir a
+  qualidade de um agente sobre a base: as fixtures do SPEC §9 são o golden set,
+  e o `callTool` puro é o ponto de chamada sem cliente MCP.

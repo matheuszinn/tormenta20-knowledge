@@ -11,13 +11,13 @@ const TABLE = "livros"
  * @example
  * ```ts
  * Livro.all()
- * Livro.find("t20jaf")
+ * Livro.find("t20_eja")
  * ```
  */
 export class Livro extends BaseModel {
   // livros uses `nome` column, not `name`
   override get name(): string { return this._row.nome as string }
-  /** Short name used in formatted references (e.g. `"T20JAF"`). */
+  /** Short name used in formatted references (e.g. `"T20 - EJA"`). */
   get nomeCurto(): string { return this._row.nome_curto as string }
 
   toH() {

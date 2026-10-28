@@ -14,11 +14,18 @@ const TABLE = "acessorios_magicos"
  * AcessorioMagico.all()
  * AcessorioMagico.menores().all()
  * AcessorioMagico.maiores().all()
- * AcessorioMagico.find("anel_de_protecao")
+ * AcessorioMagico.find("anel_da_protecao")
  * ```
  */
 export class AcessorioMagico extends BaseModel {
-  /** Type of accessory (e.g. `"anel"`, `"amuleto"`, `"capa"`). */
+  /**
+   * Power tier of the accessory: `"menor"`, `"medio"`, `"maior"` or `"artefato"`.
+   *
+   * This is the loot tier, not the item's physical kind (ring, amulet, cloak). The
+   * tier drives the price and the random-loot roll range (`rollMin`/`rollMax`).
+   * `menores()`, `medios()` and `maiores()` filter by tier; there is no `artefatos()`
+   * scope — use `all()` and filter on `categoria` for that one.
+   */
   get categoria(): string { return this._row.categoria as string }
   /** Price in tibares. */
   get preco(): number { return (this._row.preco as number) ?? 0 }

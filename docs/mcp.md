@@ -349,6 +349,15 @@ o servidor — não há hot-swap.
 - **`get_entity` devolve o contrato de `SearchResult`** (id, tipo, nome, descrição completa,
   fontes). Colunas mecânicas cruas (dano de arma, preço, espaços) não fazem parte deste
   contrato — a descrição costuma trazê-las em texto.
+- **Páginas do livro básico são páginas de PDF, não do fólio impresso.** Em `t20_eja`, o
+  número em `sources[].page` (o mesmo que `bookReference()` devolve) é a página do PDF,
+  **6 acima** da página impressa no livro: `get_entity { "id": "adaga", "type": "arma" }`
+  devolve p. 152, e a adaga está na página 146 do impresso. O índice remissivo e o JSON de
+  origem carregam o mesmo número, então o desvio atinge os dois de uma vez.
+  `ameacas_de_arton` já usa o fólio impresso. Os PDFs de origem estão em `books/`, então a
+  conversão é verificável — mas ela **não** foi aplicada: converter em massa os 1.130 JSONs
+  que têm `page` exige revisar caso a caso, porque parte dos arquivos pode já estar no fólio
+  impresso. É tarefa separada e revisada.
 - **`criatura`/`npc` não existem** (extração de Ameaças de Arton cancelada): perguntas sobre
   stat blocks ficam fora de escopo.
 - **Busca é lexical, não vetorial.** Sem acentos/caixa é resolvido por normalização; não há

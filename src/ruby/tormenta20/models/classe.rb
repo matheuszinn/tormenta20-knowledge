@@ -10,6 +10,8 @@ module Tormenta20
     # Classes define the character's abilities, proficiencies, and progression.
     #
     # @example Find all spellcasting classes
+    #   # Currently returns NO rows: `spellcasting` is NULL in every row
+    #   # because the source JSON has no such key — a data gap, not a code bug.
     #   Classe.conjuradores
     #
     # @example Get class HP information

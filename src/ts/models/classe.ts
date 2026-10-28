@@ -10,7 +10,10 @@ const TABLE = "classes"
  * @example
  * ```ts
  * Classe.all()                    // all classes
- * Classe.conjuradores().all()     // spellcasting classes only
+ * // `conjuradores()` matches classes whose `spellcasting` flag is set. It
+ * // currently returns NO rows: `spellcasting` is NULL in every row because
+ * // the source JSON has no such key — a data gap, not a code bug.
+ * Classe.conjuradores().all()
  * Classe.find("guerreiro")
  *
  * const guerreiro = Classe.find("guerreiro")!

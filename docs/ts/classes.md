@@ -29,10 +29,16 @@ import { Classe } from 'tormenta20'
 
 ```ts
 Classe.all()
-Classe.conjuradores().all()   // apenas classes com magia
+Classe.conjuradores().all()   // ver nota abaixo: hoje devolve 0 linhas
 Classe.find("guerreiro")
 Classe.count()
 ```
+
+> **Lacuna de dado:** `classes.spellcasting` é `NULL` nas 14 classes, porque
+> os JSONs em `src/json/classes/` não têm essa chave. Por isso
+> `Classe.conjuradores()` **não devolve nenhuma linha** — é falta de dado na
+> fonte, não bug de código. `mana_points` não serve de substituto, porque toda
+> classe ganha PM por nível.
 
 ## Exemplos
 
@@ -43,6 +49,7 @@ guerreiro.hpPerLevel         // 5
 guerreiro.isConjurador       // false
 
 // Classes conjuradoras com PM/nível
+// (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
 Classe.conjuradores().all().forEach(c => {
   console.log(`${c.name}: ${c.mpPerLevel} PM/nível`)
 })

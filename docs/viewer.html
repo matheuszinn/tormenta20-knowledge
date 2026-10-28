@@ -267,21 +267,43 @@
   }
 
   const MODEL_NAMES = {
-    armas: "Armas", armaduras: "Armaduras", classes: "Classes",
-    condicoes: "Condições", divindades: "Divindades", escudos: "Escudos",
+    acessorios_magicos: "Acessórios Mágicos", armas: "Armas",
+    armaduras: "Armaduras", classes: "Classes", condicoes: "Condições",
+    divindades: "Divindades", encantamentos: "Encantamentos", escudos: "Escudos",
     indice_remissivo: "Índice Remissivo", itens: "Itens", livros: "Livros",
     magias: "Magias", materiais_especiais: "Materiais Especiais",
-    melhorias: "Melhorias", origens: "Origens", poderes: "Poderes",
-    racas: "Raças", regras: "Regras",
+    melhorias: "Melhorias", origens: "Origens", pericias: "Perícias",
+    pocoes: "Poções", poderes: "Poderes", racas: "Raças", regras: "Regras",
+    tabelas: "Tabelas",
+  }
+
+  // Documentos na raiz de docs/ (src sem prefixo de linguagem).
+  const ROOT_DOCS = {
+    "mcp.md": "Servidor MCP",
+    "knowledge-query.md": "Knowledge Engine",
+    "release.md": "Release",
   }
 
   function renderBreadcrumb(src) {
-    const [prefix, file] = src.split("/")
-    const model = file ? file.replace(".md", "") : ""
+    const bc = document.getElementById("breadcrumb")
+
+    // Raiz de docs/: "Docs › <documento>" — sem prefixo de linguagem nem separador solto.
+    if (!src.includes("/")) {
+      const name = ROOT_DOCS[src] || src.replace(".md", "")
+      bc.innerHTML = `
+        <a href="index.html">Docs</a>
+        <span class="sep">›</span>
+        <span class="current">${name}</span>
+      `
+      document.title = `${name} — tormenta20`
+      return
+    }
+
+    const [prefix, file = ""] = src.split("/")
+    const model = file.replace(".md", "")
     const lang = LABELS[prefix] || prefix
     const name = MODEL_NAMES[model] || model
 
-    const bc = document.getElementById("breadcrumb")
     bc.innerHTML = `
       <a href="index.html">Docs</a>
       <span class="sep">›</span>

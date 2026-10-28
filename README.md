@@ -63,7 +63,7 @@ O pacote é **ESM-only**: `require("tormenta20")` lança `ERR_PACKAGE_PATH_NOT_E
 require 'tormenta20'
 
 Tormenta20.magias.arcanas.by_circle("3")
-Tormenta20.classes.conjuradores.all
+Tormenta20.classes.find('arcanista').mp_per_level  # => 6
 Tormenta20.poderes.poderes_concedidos.all
 Tormenta20.racas.find('anao').book_reference  # => "T20 - EJA, p. 26"
 ```
@@ -74,10 +74,12 @@ Tormenta20.racas.find('anao').book_reference  # => "T20 - EJA, p. 26"
 import { Magia, Classe, Poder, Raca } from 'tormenta20'
 
 Magia.arcanas().all()
-Classe.conjuradores().all()
+Classe.find('arcanista')?.mpPerLevel  // => 6
 Poder.poderesConcedidos().all()
 Raca.find('anao')?.bookReference()  // => { formatted: "T20 - EJA, p. 26", ... }
 ```
+
+> **Lacuna de dados:** `classes.spellcasting` é `NULL` nas 14 classes, porque os JSONs em `src/json/classes/` não têm a chave `spellcasting` (as chaves existentes são `id`, `name`, `hit_points`, `mana_points`, `skills`, `proficiencies`, `abilities`, `powers`, `progression`, `page`). Por isso `Classe.conjuradores()` / `Tormenta20.classes.conjuradores` **não retorna nenhuma linha** — é falta de dado na fonte, não bug de código. A correção é acrescentar a chave aos JSONs e re-gerar o banco; `mana_points` não serve de substituto, porque toda classe ganha PM por nível.
 
 ## Knowledge Engine (busca)
 

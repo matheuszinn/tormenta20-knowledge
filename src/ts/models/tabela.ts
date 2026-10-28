@@ -13,18 +13,28 @@ const TABLE = "tabelas"
  * @example
  * ```ts
  * Tabela.all()
- * Tabela.find("tesouros_por_nd")
+ * Tabela.find("jogatina_resultados")
  *
- * const t = Tabela.find("tesouros_por_nd")!
- * t.headers   // ["ND", "Tibares", "Itens"]
- * t.rows      // [["1", "50", "—"], ...]
+ * const t = Tabela.find("jogatina_resultados")!
+ * t.headers   // ["Teste", "Ganho"]
+ * t.rows      // [{ "Teste": "9 ou menos", "Ganho": "Nenhum" }, ...]
  * ```
  */
 export class Tabela extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
   /** Column header labels. */
   get headers(): string[] { return BaseModel.json(this._row.headers, []) }
-  /** Array of row arrays, each containing string values in header order. */
+  /**
+   * One object per row, keyed by the header labels: `Record<string, string>[]`.
+   *
+   * @example
+   * ```ts
+   * [{ "Teste": "9 ou menos", "Ganho": "Nenhum" }, ...]
+   * ```
+   *
+   * The declared type stays `unknown[][]` for backwards compatibility with consumers
+   * of the already published package; the stored data is **always** a list of objects.
+   */
   get rows(): unknown[][] { return BaseModel.json(this._row.rows, []) }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */

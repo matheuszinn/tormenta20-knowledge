@@ -21,6 +21,7 @@ Acesso: `Tormenta20.classes`
 
 ```ruby
 # Classes que podem conjurar magias
+# (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
 Tormenta20.classes.conjuradores
 ```
 
@@ -88,6 +89,7 @@ Tormenta20.classes.all.each do |c|
 end
 
 # Classes conjuradoras
+# (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
 Tormenta20.classes.conjuradores.each do |c|
   puts "#{c.name} - PM/nivel: #{c.mp_per_level}"
 end

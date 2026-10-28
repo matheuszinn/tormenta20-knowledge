@@ -8,14 +8,14 @@ module Tormenta20
     #
     # @example
     #   AcessorioMagico.menores.all
-    #   AcessorioMagico.find_by(id: "anel_de_protecao").efeito
+    #   AcessorioMagico.find_by(id: "anel_da_protecao").efeito
     #
     # @!attribute [rw] id
     #   @return [String] Unique identifier
     # @!attribute [rw] name
     #   @return [String] Item name
     # @!attribute [rw] categoria
-    #   @return [String] Power tier: +"menor"+, +"medio"+, or +"maior"+
+    #   @return [String] Power tier: +"menor"+, +"medio"+, +"maior"+ or +"artefato"+
     # @!attribute [rw] preco
     #   @return [Integer, nil] Price in tibares
     # @!attribute [rw] roll_min
