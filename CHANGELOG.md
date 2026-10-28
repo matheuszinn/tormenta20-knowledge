@@ -1,4 +1,120 @@
-## [Unreleased]
+# Changelog
+
+Todas as mudanças relevantes deste projeto são registradas aqui.
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
+versionamento é semântico.
+
+> **Como publicar:** o nome do GitHub Release **precisa** ser semver
+> (`X.Y.Z`, opcionalmente com `v` na frente) — é ele, e não a tag, que o CI
+> converte em versão (`npm version`/`GEM_VERSION`). Tags no formato de data
+> (`v20261020-071700`) **não são publicáveis**: o npm aborta e o gem geraria
+> `20261020.pre.071700`. O procedimento completo está em
+> [docs/release.md](docs/release.md).
+
+## [Não publicado]
+
+### Adicionado
+
+- **Knowledge Engine** (`import { Knowledge } from "tormenta20"`, também em
+  `tormenta20/knowledge`): API pública de consulta à base, 100% lexical e
+  determinística, sem credenciais de IA e sem rede.
+  - `searchKnowledge` — busca geral nas 19 tabelas de entidades, com ranking
+    determinístico de 7 níveis, filtros por tipo/livro e normalização de
+    acentos e caixa.
+  - `getEntity` — lookup por ID (e opcionalmente por tipo), sem ranking.
+  - `searchRules` — regras, tabelas de referência e perícias, com o índice
+    remissivo como fonte de descoberta. Separa **ocorrência** de
+    **confirmação**: `matchKind: "content" | "index"`.
+  - `searchEffects` — busca por modificador, com classificação de evidência
+    (`structured` / `text_match` / `unclassified`). Um `+N` só é reportado
+    quando o número é extraível de um campo de dado; o `type` do item decide
+    se o número é modificador ou total.
+- **Servidor MCP** (`npx tormenta20-mcp`, sobre stdio): expõe
+  `search_knowledge`, `get_entity`, `search_effects` e `search_rules` para
+  qualquer cliente MCP, sem API key de LLM. O SDK do MCP é **peer dependency
+  opcional** — a biblioteca de dados continua instalando sem ele. Documentação
+  em [docs/mcp.md](docs/mcp.md) e exemplo de configuração em
+  `docs/examples/mcp-client-config.json`.
+- **Conjunto de avaliação versionado** (`eval/cases/knowledge-eval.json`): 22
+  casos de referência derivados das fixtures do SPEC §9, executados pelo mesmo
+  contrato que um agente usa (`callTool`), com relatório de precisão e recall
+  (`scripts/eval-knowledge.ts`) e gate de regressão em CI.
+- **Livro "Ameaças de Arton"** registrado como fonte: 47 raças, magias,
+  acessórios e regras adicionais, mais 2.085 entradas de índice remissivo.
+- Referência por modelo para `pericia`, `tabela`, `pocao`, `acessorio_magico` e
+  `encantamento` em `docs/ts/` e `docs/ruby/`.
+
+### Alterado
+
+- **O banco distribuído agora é publicado em modo rollback-journal.** O
+  artefato npm antes saía em modo WAL, o que impedia a abertura em diretórios
+  somente-leitura (`attempt to write a readonly database`). O caminho do gem já
+  era rollback; os dois agora coincidem.
+- **`SearchResponse.total` passou a ser obrigatório**, aligning-se com
+  `RuleSearchResponse.total` e `EffectSearchResponse.total`. A assimetria
+  existia desde a Etapa 2 e estava registrada como pendência da Etapa 6.
+- **Piso de Node.js 20** (`engines.node: ">=20"`). A linha 18 está EOL desde
+  abril de 2025 e o SDK MCP v2 exige 20+.
+- **Modelos TS**: getters e colunas alinhados com o JSON e o schema
+  (drift cleanup em 3 rounds — `propriedades`→`properties`, `efeito`→`effects`,
+  `bookReference` por tabela, FK `racas.livro_id`). Quem usava os modelos
+  diretamente deve revisar a seção "Modelos" do README.
+- `matchKind` passou a ser `"content" | "index"` (antes `"text"`), e o envelope
+  das tools MCP ganhou flags de truncamento (`sourcesTruncated`,
+  `effectEvidenceTruncated`, `indexOccurrencesTruncated`).
+
+### Removido
+
+- **`seed` saiu da exportação pública do pacote.** Ele resolve `src/json/**` e
+  `db/schema.sql`, que não são publicados — logo, era inútil (e quebrado) para
+  quem instalou o pacote. Continua disponível como ferramenta de build via
+  `npm run seed`.
+
+### Corrigido
+
+- **Alvos de atributo passaram a ser simétricos.** O dado grava atributos em
+  duas formas (nome completo: `carisma`; abreviatura: `car`), mas a comparação
+  era estrita: `target: "Carisma"` não encontrava os itens com `attribute:
+  "car"`. Agora as duas grafias funcionam, e nenhum outro par se confunde.
+- **Preço não aparece mais como modificador.** `custo_adaptacao: 200` (preço de
+  adaptação em T$) era reportado com `value: 200`; agora é descartado como
+  campo de contabilidade, como os demais preços e custos.
+
+### Limitações conhecidas (honestamente registradas)
+
+- `matchKind: "index"` é **inalcançável com os dados atuais**: nenhuma das
+  43 entradas de índice ligadas a `regras`/`pericias`/`tabelas` tem termo
+  diferente do nome do registro (verificado por SQL). O caminho está
+  implementado e testado; o caso alcançável é a ocorrência órfã, que aparece
+  em `indexOccurrences` sem fabricar entidade.
+- `sources.length > 1` é **inalcançável para `regras`/`pericias`/`tabelas`**
+  (nenhum registro dessas tabelas tem mais de uma linha no índice remissivo).
+- A fixture #3 do SPEC §9 ("magias que mencionam Intimidação") tem **resultado
+  vazio** na base atual — é ausência de dado, não falha da API.
+- `get_entity` devolve o contrato `SearchResult` (id, tipo, nome, descrição,
+  fontes). Colunas mecânicas (dano, preço, peso, alcance) não são expostas:
+  isso exige uma nova função pública.
+- O pacote é **ESM-only**: `require("tormenta20")` lança
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- 918 das 2.085 entradas do índice remissivo (44%) são **órfãs** (sem registro
+  vinculado) — são elas que `search_rules` expõe como `indexOccurrences`.
+- A base é um **artefato gerado** (`src/json/**` é a verdade): um host MCP que
+  mantém o processo vivo continua servindo a base antiga até reiniciar. O
+  servidor avisa isso no log de startup.
+
+### Notas de processo
+
+- O SDK do MCP adotado é a **linha v2** (`@modelcontextprotocol/server`), não o
+  `@modelcontextprotocol/sdk` v1 — a v1 virou linha de manutenção, tem 17
+  dependências de runtime e não suporta a spec MCP 2026-07-28. A v2 traz 2
+  dependências e serve também os clientes 2025.
+
+## [1.0.1] e anteriores
+
+Não há registro detalhado das versões publicadas entre `0.1.0` e `1.0.1`
+(npm: `0.2.22`–`1.0.1`; gem: `0.2.1`–`1.0.1`; 20 tags de data no git): elas
+publicaram atualizações de dados e correções pontuais, e o changelog não era
+mantido. A partir desta versão o changelog volta a ser alimentado.
 
 ## [0.1.0] - 2024-12-05
 

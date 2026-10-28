@@ -43,7 +43,10 @@ export { Pocao } from "./models/pocao.js"
 export { AcessorioMagico } from "./models/acessorio_magico.js"
 
 export { PmCap } from "./rules/pm_cap.js"
-export { seed } from "./seeder.js"
+// NOTE: `seed()` is intentionally NOT exported. `src/ts/seeder.ts` resolves
+// `src/json/` and `db/schema.sql` relative to its own file, and neither is
+// shipped in the npm package (`files` = ["dist", "db/tormenta20.sqlite3"]).
+// It is a build-time tool only — run it with `npm run seed`.
 
 export type { BookReference } from "./models/concerns/book_referenceable.js"
 export type { PoderType } from "./models/poder.js"

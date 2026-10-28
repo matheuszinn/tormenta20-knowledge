@@ -140,6 +140,17 @@ export function seed(): void {
   seedIndiceRemissivo()
 
   db.pragma("foreign_keys = ON")
+
+  // The npm tarball ships only `db/tormenta20.sqlite3` (`files` excludes
+  // `-wal`/`-shm`). A WAL-mode database cannot be opened read-only without
+  // creating the `-shm` file, which fails with "attempt to write a readonly
+  // database" when the package is unpacked into a read-only directory. WAL is
+  // kept *during* the build (faster writes); the artifact is converted back to
+  // a plain rollback journal before closing so the shipped file opens read-only
+  // anywhere. The Ruby seeder never enables WAL, so this also keeps both build
+  // paths at `journal_mode = delete`.
+  db.pragma("wal_checkpoint(TRUNCATE)")
+  db.pragma("journal_mode = DELETE")
   db.close()
   console.log("✓ Tormenta 20 database seeded successfully")
 }

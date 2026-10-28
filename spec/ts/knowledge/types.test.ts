@@ -103,6 +103,15 @@ describe("knowledge/types", () => {
     const response: SearchResponse = { query: options.query, results: [], total: 0 }
     const get: GetEntityOptions = { id: "adaga", type: "arma" }
     expect(response.results).toEqual([])
+    expect(response.total).toBe(0)
     expect(get.id).toBe("adaga")
+  })
+
+  it("requires SearchResponse.total (aligned with the rule/effect responses)", () => {
+    // `total` is always populated by `searchKnowledge`, so it is required —
+    // omitting it must be a compile-time error.
+    // @ts-expect-error `total` is required in SearchResponse
+    const withoutTotal: SearchResponse = { query: "adaga", results: [] }
+    expect(withoutTotal.results).toEqual([])
   })
 })

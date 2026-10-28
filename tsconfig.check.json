@@ -4,5 +4,5 @@
     "noEmit": true,
     "rootDir": "."
   },
-  "include": ["src/ts/**/*", "spec/ts/mcp/**/*", "scripts/validate-etapa5.ts"]
+  "include": ["src/ts/**/*", "spec/ts/**/*", "scripts/**/*"]
 }

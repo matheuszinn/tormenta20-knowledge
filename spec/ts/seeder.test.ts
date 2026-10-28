@@ -64,8 +64,9 @@ describe("seeder mappers", () => {
         efeito: { nota: "x" },
         parceiro: { tipo: ["montaria"] },
       })
-      expect(row.effects.parceiro).toEqual({ tipo: ["montaria"] })
-      expect(row.effects.nota).toBe("x")
+      const effects = row.effects as Record<string, unknown>
+      expect(effects.parceiro).toEqual({ tipo: ["montaria"] })
+      expect(effects.nota).toBe("x")
     })
   })
 

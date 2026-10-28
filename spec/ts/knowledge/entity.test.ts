@@ -71,8 +71,11 @@ describe("knowledge/entity", () => {
       expect(ref.bookAbbreviation).toBe("T20 - EJA")
       expect(ref.page).toBe(152)
       expect(ref.formatted).toMatch(/^T20.*p\. \d+$/)
-      expect(ref.livro).toBeUndefined()
-      expect(ref.pagina).toBeUndefined()
+      // `SourceReference` exposes English keys only; the legacy Portuguese
+      // keys must never leak into the public shape.
+      const rawRef = ref as unknown as Record<string, unknown>
+      expect(rawRef.livro).toBeUndefined()
+      expect(rawRef.pagina).toBeUndefined()
     })
 
     it("maps a Divindade (Allihanna, p. 103)", () => {

@@ -107,11 +107,17 @@ export interface SearchOptions {
   includeIndex?: boolean;
 }
 
-/** Response envelope for a general knowledge query. */
+/**
+ * Response envelope for a general knowledge query.
+ *
+ * `total` is the number of matches before `limit` is applied (always populated,
+ * even for empty results). It is required, matching `RuleSearchResponse` and
+ * `EffectSearchResponse`.
+ */
 export interface SearchResponse {
   query: string;
   results: SearchResult[];
-  total?: number;
+  total: number;
 }
 
 /** Options for looking up a single entity by ID. */

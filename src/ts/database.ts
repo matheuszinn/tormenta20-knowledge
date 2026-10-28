@@ -18,8 +18,10 @@ function findPackageRoot(): string {
 /**
  * Controls which SQLite database file is used.
  *
- * - `built_in` — ships inside the gem package (default)
- * - `create_on_build` — creates/seeds a new DB at build time (used by the seeder)
+ * - `built_in` — ships inside the package (default)
+ * - `create_on_build` — **build-time only**: opens the DB read-write, used to
+ *   build/seed the database. Requires `db/schema.sql`, which is *not* shipped in
+ *   the published package.
  * - `path` — reads from `TORMENTA20_DB_PATH` env var
  */
 export type DbMode = "built_in" | "create_on_build" | "path"
@@ -49,8 +51,24 @@ class Tormenta20Database {
     return join(findPackageRoot(), "db", "tormenta20.sqlite3")
   }
 
+  /**
+   * Path to `db/schema.sql`.
+   *
+   * Build-time only: the schema is **not** shipped in the published package
+   * (only the pre-built database is), so this throws a clear error instead of
+   * letting a missing file surface as a bare ENOENT deep inside
+   * better-sqlite3 when `create_on_build` mode is misused at runtime.
+   */
   get schemaPath(): string {
-    return join(findPackageRoot(), "db", "schema.sql")
+    const schemaPath = join(findPackageRoot(), "db", "schema.sql")
+    if (!existsSync(schemaPath)) {
+      throw new Error(
+        `Database schema not found at ${schemaPath}. \`db/schema.sql\` is a build-time ` +
+          "artifact and is not shipped in the published package. Run `npm run seed` " +
+          "from a repository checkout to build the database.",
+      )
+    }
+    return schemaPath
   }
 
   get dbPath(): string {
