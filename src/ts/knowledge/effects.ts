@@ -1,0 +1,1196 @@
+/**
+ * Effect/modifier search for the Knowledge Engine (SPEC §5.4, §9 fixture #5).
+ *
+ * Answers "which entities grant or modify X, and can the number be proven?".
+ * Effect payloads in this database are polymorphic — a column may hold an
+ * object, an array, a bare string or a boolean — so every payload is walked
+ * into a flat list of `(path, key, value, text)` items and each item is
+ * classified on its own:
+ *
+ * - `structured` — the target and the numeric modifier can both be shown from
+ *   the data (exact structural match + numeric value);
+ * - `text_match` — the target is mentioned, but the link is not exact (a
+ *   qualified key such as `bonus_sobrevivencia_acampar`, a prose sentence, a
+ *   multi-target list);
+ * - `unclassified` — a possible relation with no trustworthy classification
+ *   (hedged data, non-polar fields).
+ *
+ * `operation` is a **polarity** answer ("does this help or harm the
+ * character?"), not "which word appeared in the key": `reducao_*`,
+ * `evita_*`, `ignore_*`, `imune*` are benefits (`bonus`), `penalidade_*` and
+ * `aumento_penalidade_*` are harms (`penalty`), and `dano`/`outro`/… are
+ * `neutral`. See `detectOperation` for the ordered rules.
+ *
+ * Nothing here is inferred across entities: provenance is the entity itself
+ * (`sources` from `bookReferences()`), the payload path (`source`) and the
+ * original spelling of the datum (`text`). A value is only ever reported when
+ * it was read from a data field — never computed, never guessed from
+ * similarity.
+ */
+
+import { AcessorioMagico } from "../models/acessorio_magico.js"
+import { Arma } from "../models/arma.js"
+import { Armadura } from "../models/armadura.js"
+import { Condicao } from "../models/condicao.js"
+import { Encantamento } from "../models/encantamento.js"
+import { Escudo } from "../models/escudo.js"
+import { IndiceRemissivo } from "../models/indice_remissivo.js"
+import { Item } from "../models/item.js"
+import { Magia } from "../models/magia.js"
+import { MaterialEspecial } from "../models/material_especial.js"
+import { Melhoria } from "../models/melhoria.js"
+import { Pericia } from "../models/pericia.js"
+import { Poder } from "../models/poder.js"
+import { Raca } from "../models/raca.js"
+import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
+import { normalize, stripAccents } from "./normalize.js"
+import { CHANNEL_ORDER, textsFor } from "./text.js"
+import { resolveLimit } from "./validation.js"
+import type { EntityType, MatchChannel, SearchResult } from "./types.js"
+
+// ── Public contract (SPEC §5.4) ──────────────────────────────────────────────
+
+/** How far an evidence item can be proven from the data. */
+export type EffectClassification = "structured" | "text_match" | "unclassified"
+
+/**
+ * Polarity of an effect for the character.
+ *
+ * - `bonus` — the entity helps the character (a bonus, or the removal of a
+ *   drawback such as `reducao_penalidade_armadura`);
+ * - `penalty` — the entity harms the character (a penalty, including
+ *   `aumento_penalidade_armadura`);
+ * - `neutral` — a modifier that is neither help nor harm (`dano`, `outro`,
+ *   `controle`, `condição`, `truque`, `muda`).
+ */
+export type EffectOperation = "bonus" | "penalty" | "neutral"
+
+/** One item of proof that an entity grants or modifies something. */
+export interface EffectEvidence {
+  /** Fragment in ORIGINAL spelling (never normalized). */
+  text: string
+  /** Numeric modifier — present ONLY when extractable from a data field. */
+  value?: number
+  operation?: EffectOperation
+  /** Slug of the resolved target, e.g. `"intimidacao"`. */
+  target?: string
+  classification: EffectClassification
+  /** Where the datum came from, e.g. `"itens.effects.bonus_intimidacao"`. */
+  source?: string
+}
+
+/** A search result carrying the effect evidence that justified it. */
+export interface EffectSearchResult extends SearchResult {
+  effectEvidence: EffectEvidence[]
+}
+
+/** Options for {@link searchEffects}. */
+export interface EffectSearchOptions {
+  /** Target to look for (`"Intimidação"`, `"Percepção"`, `"Destreza"`, …). */
+  target?: string
+  /** Polarity filter. `any` (default) does not filter. */
+  operation?: "bonus" | "penalty" | "any"
+  /** Restrict to these entity types. Default: all in-scope tables. */
+  entityTypes?: EntityType[]
+  /** Only items whose numeric value is `>= minValue` (value-less items are dropped). */
+  minValue?: number
+  /** Only items whose numeric value is `<= maxValue` (value-less items are dropped). */
+  maxValue?: number
+  /** Default 10, silently capped at 50. */
+  limit?: number
+  bookIds?: string[]
+}
+
+/**
+ * Response envelope for {@link searchEffects}.
+ *
+ * SPEC §5.4 literally returns `EffectSearchResult[]`; this package returns an
+ * envelope so the Etapa 5 MCP handler can see `total` and truncation, exactly
+ * like `searchKnowledge` / `searchRules` (SPEC §5 allows adapting the shape).
+ */
+export interface EffectSearchResponse {
+  /** The requested `target` in original spelling; `""` when none was given. */
+  query: string
+  results: EffectSearchResult[]
+  /** Entities after every filter, BEFORE `limit`. */
+  total: number
+}
+
+// ── Scope ────────────────────────────────────────────────────────────────────
+
+/** Minimum shape an effect-bearing model must expose. */
+interface EffectModel extends KnowledgeModelLike {
+  toH(): Record<string, unknown>
+}
+
+interface EffectModelCtor {
+  all(): EffectModel[]
+}
+
+/**
+ * Canonical table order for this API (subset of `TABLE_TO_ENTITY_TYPE`).
+ * Also the deterministic tie-breaker between entities on the same tier.
+ */
+const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter((table) =>
+  [
+    "armas",
+    "armaduras",
+    "escudos",
+    "itens",
+    "melhorias",
+    "encantamentos",
+    "materiais_especiais",
+    "acessorios_magicos",
+    "magias",
+    "poderes",
+    "racas",
+    "condicoes",
+  ].includes(table)
+)
+
+/**
+ * In-scope effect payloads, addressed by **model** key (the DB column name),
+ * not by the JSON source key (`efeito` in the JSON becomes `effects` in the
+ * DB for items/melhorias, and stays `efeito` for encantamentos/acessórios).
+ *
+ * Out of scope on purpose:
+ * - `classes.abilities` / `classes.skills` — flat slug array and skill
+ *   *choices*: no modifier value can be proven from either.
+ * - `origens.benefits` — always `{ skills: [...], powers: [...] }`, i.e. NAMES
+ *   without values.
+ * - `pericias.uses` — describes when a skill is used, not a modifier.
+ * - `poderes.prerequisites` — requirements, not modifiers.
+ * - `pocoes`, `divindades`, `regras`, `tabelas` — no effect payload.
+ */
+const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  armas: ["properties"],
+  armaduras: ["properties"],
+  escudos: ["properties"],
+  itens: ["effects"],
+  melhorias: ["effects"],
+  encantamentos: ["efeito"],
+  materiais_especiais: ["effects"],
+  acessorios_magicos: ["efeito"],
+  magias: ["effects", "enhancements"],
+  poderes: ["effects"],
+  racas: ["attribute_bonuses", "skill_bonuses"],
+  condicoes: ["effects"],
+})
+
+const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
+  armas: Arma as unknown as EffectModelCtor,
+  armaduras: Armadura as unknown as EffectModelCtor,
+  escudos: Escudo as unknown as EffectModelCtor,
+  itens: Item as unknown as EffectModelCtor,
+  melhorias: Melhoria as unknown as EffectModelCtor,
+  encantamentos: Encantamento as unknown as EffectModelCtor,
+  materiais_especiais: MaterialEspecial as unknown as EffectModelCtor,
+  acessorios_magicos: AcessorioMagico as unknown as EffectModelCtor,
+  magias: Magia as unknown as EffectModelCtor,
+  poderes: Poder as unknown as EffectModelCtor,
+  racas: Raca as unknown as EffectModelCtor,
+  condicoes: Condicao as unknown as EffectModelCtor,
+})
+
+// ── Vocabulary (built at runtime from `pericias`) ────────────────────────────
+
+/**
+ * Attribute/stat aliases accepted as targets. Full names, the short forms used
+ * by `effects[].attr`, the three core stats and the collective
+ * `todos_os_testes`. The typo `cos` is deliberately NOT included.
+ */
+const ATTRIBUTE_ALIASES: ReadonlySet<string> = new Set([
+  "forca",
+  "destreza",
+  "constituicao",
+  "inteligencia",
+  "sabedoria",
+  "carisma",
+  "for",
+  "des",
+  "con",
+  "int",
+  "sab",
+  "car",
+  "pv",
+  "pm",
+  "def",
+  "todos_os_testes",
+])
+
+/** Target vocabulary: skill ids/names (from the DB) + attribute aliases. */
+interface Vocabulary {
+  skills: ReadonlySet<string>
+  aliases: ReadonlySet<string>
+}
+
+/**
+ * Builds the skill vocabulary from `Pericia.all()` — never a hardcoded list.
+ * Ids and display names are both accepted (`"luta"`, `"Luta"`), which also
+ * normalizes the accented names (`"Percepção"` → `"percepcao"`).
+ */
+function loadVocabulary(): Vocabulary {
+  const skills = new Set<string>()
+  for (const pericia of Pericia.all()) {
+    const id = normalizeKey(pericia.id)
+    if (id.length > 0) skills.add(id)
+    const name = normalizeKey(pericia.name)
+    if (name.length > 0) skills.add(name)
+  }
+  return { skills, aliases: ATTRIBUTE_ALIASES }
+}
+
+/**
+ * Comparison form that KEEPS underscores (unlike {@link normalize}, which
+ * turns them into spaces, and would split `todos_os_testes`).
+ */
+function normalizeKey(input: string): string {
+  return stripAccents(input).toLowerCase().trim().replace(/\s+/g, " ")
+}
+
+/** Padded token stream: `"luta_des"` → `" luta des "`. */
+function tokenStream(input: string, separator: RegExp = /[^a-z0-9]+/): string {
+  const tokens = stripAccents(input)
+    .toLowerCase()
+    .split(separator)
+    .filter((token) => token.length > 0)
+  return tokens.length === 0 ? "" : ` ${tokens.join(" ")} `
+}
+
+/** `true` when `needle` (already normalized) appears as a whole token run. */
+function mentions(text: string, needle: string): boolean {
+  if (needle.length === 0) return false
+  const haystack = tokenStream(text)
+  return haystack.length > 0 && haystack.includes(` ${needle} `)
+}
+
+// ── Hedges ───────────────────────────────────────────────────────────────────
+
+/**
+ * Words that make polarity/applicability untrustworthy: the data may describe
+ * an exception, a condition or a negation. Hedged items are `unclassified` and
+ * their numeric value is CLEARED (we must not claim "+N" from a negated rule).
+ *
+ * `enquanto`/`durante` are NOT hedges: a duration condition does not flip
+ * polarity, it only conditions it, and the condition stays visible in `text`.
+ */
+const HEDGE_PHRASES: readonly string[] = [
+  "nao",
+  "sem",
+  "exceto",
+  "salvo",
+  "apenas",
+  "menos",
+  "uma vez",
+]
+
+function isHedged(text: string): boolean {
+  const stream = tokenStream(text)
+  if (stream.length === 0) return false
+  return HEDGE_PHRASES.some((phrase) => stream.includes(` ${phrase} `))
+}
+
+// ── Item extraction ──────────────────────────────────────────────────────────
+
+/** One leaf of an effect payload, before classification. */
+interface ExtractedItem {
+  /** Path inside the payload, e.g. `skill_bonus[0].value` or `bonus_intimidacao`. */
+  path: string
+  /** Last path segment (`value`, `intimidacao`, `amount`, …); `""` for array strings. */
+  ownKey: string
+  /** Original spelling of the value, rendered for citation (see {@link renderText}). */
+  text: string
+  /** Raw value string, used for hedge/mention detection (never rendered). */
+  rawText: string
+  /** Numeric value, only when the data really carries one. */
+  value?: number
+  /** `true` for JSON booleans — booleans never get an operation. */
+  isBoolean: boolean
+  /** Polarity implied by the enclosing array element's `type`. */
+  elementOperation?: EffectOperation
+  /** Target implied by the enclosing array element's `skill`/`attribute`. */
+  elementTarget?: string
+  /**
+   * Value gate implied by the enclosing array element's `type`: `"modifier"`
+   * means the numeric `value`/`amount` is a modifier magnitude and may be
+   * extracted; `"non_modifier"` means it is a total/CD/target count and must
+   * NOT be reported as `+N`. `undefined` = no gate (object payloads and array
+   * elements without a `type`).
+   */
+  valueGate?: "modifier" | "non_modifier"
+}
+
+/** Context inherited from the enclosing array element (its `type`/`skill`/`attribute`). */
+interface ElementContext {
+  operation?: EffectOperation
+  target?: string
+  valueGate?: "modifier" | "non_modifier"
+}
+
+/** Dice tokens (`1d6`, `2d8`, `d20`), including inside compound words like `+2d8`. */
+const DICE_TOKEN = /(?:^|[^a-z])d(?:[1-9]|1[0-9]|20)\b|(?:^|[^a-z])dados?\b/
+const PER_UNIT = /(por nivel|por uso|por rodada)/
+
+/**
+ * Extracts a numeric value from a string ONLY when the string starts with a
+ * signed integer and the number is not a roll or a per-unit rate.
+ *
+ * `"-5 em testes de Inteligência"` → `-5`; `"+10"` → `10`;
+ * `"+1d6"`, `"1d6 perfuração"`, `"+1 por nível"`, `"5,1"`, `"pv,pm"` → none.
+ */
+function valueFromString(raw: string): number | undefined {
+  const text = raw.trim()
+  if (text.length === 0) return undefined
+  const match = /^[+-]?\d+(?=\s|$)/.exec(text)
+  if (!match) return undefined
+  const normalizedForGuards = stripAccents(text).toLowerCase()
+  if (DICE_TOKEN.test(normalizedForGuards)) return undefined
+  if (PER_UNIT.test(normalizedForGuards)) return undefined
+  const parsed = Number.parseInt(match[0], 10)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/**
+ * Citations are rendered from the original datum: prose keeps its exact
+ * spelling, numeric/boolean leaves are rendered as `key: value` so the
+ * citation is readable (`bonus_intimidacao: 1`).
+ */
+function renderText(ownKey: string, raw: string, isProse: boolean): string {
+  if (isProse) return raw
+  return ownKey.length > 0 ? `${ownKey}: ${raw}` : raw
+}
+
+function pushItem(
+  out: ExtractedItem[],
+  path: string,
+  ownKey: string,
+  raw: string,
+  value: number | undefined,
+  isBoolean: boolean,
+  isProse: boolean,
+  context: ElementContext | undefined
+): void {
+  const item: ExtractedItem = {
+    path,
+    ownKey,
+    text: renderText(ownKey, raw, isProse),
+    rawText: raw,
+    value,
+    isBoolean,
+  }
+  if (context?.operation !== undefined) item.elementOperation = context.operation
+  if (context?.target !== undefined) item.elementTarget = context.target
+  if (context?.valueGate !== undefined) item.valueGate = context.valueGate
+  out.push(item)
+}
+
+/**
+ * Walks a polymorphic payload into leaf items.
+ *
+ * - object → one item per `(key, value)`; nested objects/arrays recurse;
+ * - array → one item per element key (`[i].k`), strings at `[i]`;
+ * - string/number/boolean → a single item.
+ *
+ * Array elements that are objects also contribute their `type`/`skill`/
+ * `attribute` to every sibling leaf through {@link ElementContext}, because
+ * `{"skill":"misticismo","value":2}` only means "+2 Misticismo" as a whole.
+ */
+function collectItems(payload: unknown, vocabulary: Vocabulary): ExtractedItem[] {
+  const out: ExtractedItem[] = []
+  walkValue(payload, "", "", undefined, vocabulary, out)
+  return out
+}
+
+function walkValue(
+  value: unknown,
+  path: string,
+  ownKey: string,
+  context: ElementContext | undefined,
+  vocabulary: Vocabulary,
+  out: ExtractedItem[]
+): void {
+  if (value === null || value === undefined) return
+
+  if (typeof value === "string") {
+    pushItem(out, path, ownKey, value, valueFromString(value), false, true, context)
+    return
+  }
+  if (typeof value === "number") {
+    const numeric = Number.isFinite(value) ? value : undefined
+    pushItem(out, path, ownKey, String(value), numeric, false, false, context)
+    return
+  }
+  if (typeof value === "boolean") {
+    pushItem(out, path, ownKey, value ? "true" : "false", undefined, true, false, context)
+    return
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach((element, index) => {
+      const elementPath = path.length > 0 ? `${path}[${index}]` : `[${index}]`
+      if (element !== null && typeof element === "object" && !Array.isArray(element)) {
+        const record = element as Record<string, unknown>
+        const merged = mergeContext(context, elementContext(record, vocabulary))
+        for (const [key, nested] of Object.entries(record)) {
+          walkValue(nested, `${elementPath}.${key}`, key, merged, vocabulary, out)
+        }
+        return
+      }
+      walkValue(element, elementPath, "", context, vocabulary, out)
+    })
+    return
+  }
+
+  if (typeof value === "object") {
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      walkValue(nested, path.length > 0 ? `${path}.${key}` : key, key, context, vocabulary, out)
+    }
+  }
+}
+
+function mergeContext(
+  outer: ElementContext | undefined,
+  inner: ElementContext
+): ElementContext | undefined {
+  if (!outer) return inner
+  return {
+    operation: inner.operation ?? outer.operation,
+    target: inner.target ?? outer.target,
+    valueGate: inner.valueGate ?? outer.valueGate,
+  }
+}
+
+/**
+ * Array-item `type`s whose numeric `value`/`amount` IS a modifier magnitude,
+ * so the number may be reported as `+N`. Normalized with {@link normalizeKey}
+ * (accents stripped, lowercased), hence `bonus` covers `bônus`,
+ * `pm_improvement` covers `PM_improvement`, `cd_improvement` covers
+ * `CD_improvement` and `reduce_pm_cost` covers `reduce_PM_cost`. The typo
+ * `skill_improvment` exists in the data and is listed on purpose.
+ */
+const MODIFIER_TYPES: ReadonlySet<string> = new Set([
+  // magias
+  "bonus",
+  "aumenta",
+  "penalidade",
+  "penalidade_cumulativa",
+  "penalidade_culmulative", // spelling listed in the amendment
+  "penalidade_culmulativa", // spelling actually found in the DB (`requiem`)
+  // poderes
+  "damage_improvement",
+  "skill_improvement",
+  "skill_improvment", // typo found in the data
+  "defense_improvement",
+  "attack_improvement",
+  "critical_improvement",
+  "pm_improvement",
+  "pv_improvement",
+  "cd_improvement",
+  "manouver_improvement",
+  "range_improvement",
+  "displacement_improvement",
+  "bonus_improvement",
+  "reduce_pm_cost",
+  "attack_penalty",
+])
+
+/**
+ * Array-item `type`s whose numeric field is NOT a modifier magnitude: it is a
+ * total (`cura: 200`), an absolute set (`set_carisma: 20`), a CD
+ * (`outro` with `attribute: cd`), a number of targets (`amount_targets`) or
+ * another non-polar count. Those items keep their evidence but lose `value`.
+ *
+ * This set is documentation + precedence, not an allow-list: the `type`
+ * vocabulary in the data is open-ended (100+ spellings, including typos), so
+ * {@link isModifierType} treats anything unrecognised as a NON-modifier too —
+ * an unknown type must never become a number.
+ */
+const NON_MODIFIER_TYPES: ReadonlySet<string> = new Set([
+  // magias
+  "outro",
+  "dano",
+  "cura",
+  "regenera",
+  "set_carisma",
+  "controle",
+  "condicao",
+  "veja_texto",
+  "protecao",
+  "convoca",
+  "bloqueio",
+  "agarrar",
+  "transfere",
+  "terreno",
+  "status",
+  "posicao",
+  "ouro",
+  "muda",
+  "resistencia",
+  // poderes
+  "amount_targets",
+  "extra_attack",
+  "condition",
+  "create_item",
+  "learn_magic",
+  "switch_skill_attr",
+  "add_damage_attr",
+  "use_damage_attr",
+  "extra_action",
+  "use_defense_attr",
+])
+
+/**
+ * Does an array element's `type` allow reporting its numeric field as a
+ * modifier magnitude?
+ *
+ * `acc_*` is an accumulation (`acc_carisma: 4` → "+4 Carisma") and counts as a
+ * modifier; `set_*` is an absolute assignment (`set_carisma: 20`) and does not.
+ * Everything else is decided by the two vocabularies above, with unknown
+ * types falling on the safe side (no value).
+ */
+function isModifierType(raw: string): boolean {
+  const type = normalizeKey(raw)
+  if (type.length === 0) return false
+  if (type.startsWith("acc_")) return true
+  if (type.startsWith("set_")) return false
+  if (NON_MODIFIER_TYPES.has(type)) return false
+  return MODIFIER_TYPES.has(type)
+}
+
+/** Operation implied by an array element's `type` field (rule 5). */
+function operationForType(type: string): EffectOperation | undefined {
+  // `normalizeKey` strips accents, so `bônus`/`condição` arrive as
+  // `bonus`/`condicao` — compare against the stripped forms only.
+  const value = normalizeKey(type)
+  if (value === "penalidade" || value === "penalty" || value === "attack_penalty") return "penalty"
+  if (value === "bonus" || value === "aumenta") return "bonus"
+  if (
+    value === "dano" ||
+    value === "outro" ||
+    value === "controle" ||
+    value === "condicao" ||
+    value === "truque" ||
+    value === "muda"
+  ) {
+    return "neutral"
+  }
+  return undefined
+}
+
+/** Resolves a skill id/name or attribute alias used as a field VALUE. */
+function resolveTargetValue(raw: string, vocabulary: Vocabulary): string | undefined {
+  const key = normalizeKey(raw)
+  if (key.length === 0) return undefined
+  if (vocabulary.skills.has(key)) return key
+  if (vocabulary.aliases.has(key)) return key
+  return undefined
+}
+
+/** Target implied by an array element's `skill`/`attribute` fields (rules 3–4). */
+function elementContext(
+  element: Record<string, unknown>,
+  vocabulary: Vocabulary
+): ElementContext {
+  const context: ElementContext = {}
+
+  const type = element["type"]
+  if (typeof type === "string") {
+    const operation = operationForType(type)
+    if (operation) context.operation = operation
+    // The item's `type` governs whether the numeric field is a modifier or a
+    // total (SPEC §5.4). Only elements that actually declare a `type` are
+    // gated: `armas.properties`/`armaduras.properties` elements and
+    // `skill_bonuses` records carry no `type` and stay key-driven.
+    if (normalizeKey(type).length > 0) {
+      context.valueGate = isModifierType(type) ? "modifier" : "non_modifier"
+    }
+  }
+
+  const skill = element["skill"]
+  if (typeof skill === "string") {
+    const resolved = resolveTargetValue(skill, vocabulary)
+    if (resolved) context.target = resolved
+  }
+
+  if (context.target === undefined) {
+    const attribute = element["attribute"]
+    if (typeof attribute === "string") {
+      for (const token of attribute.split(/[,\s]+/)) {
+        if (token.length === 0) continue
+        const resolved = resolveTargetValue(token, vocabulary)
+        if (resolved) {
+          context.target = resolved
+          break
+        }
+      }
+    }
+  }
+
+  return context
+}
+
+// ── Operations (polarity) ────────────────────────────────────────────────────
+
+/**
+ * Ordered polarity rules, first match wins (see the module docs).
+ *
+ * `key` is the item's own (last) path segment; `path` is the full payload
+ * path. "Starts with" checks use `key` so nested leaves work
+ * (`armadura_leve.reducao_dano`).
+ */
+function detectOperation(item: ExtractedItem): EffectOperation | undefined {
+  // A boolean flag never gets a polarity: `true` cannot become "+N".
+  if (item.isBoolean) return undefined
+
+  const key = stripAccents(item.ownKey).toLowerCase()
+  const path = stripAccents(item.path).toLowerCase()
+
+  // 1. Removing a drawback is a benefit.
+  if (/^(reducao_|evita_|ignore_|ignora_|imune|removes_)/.test(key)) return "bonus"
+  if (path.includes("damage_reduction")) return "bonus"
+
+  // 2. Increasing something is a benefit — unless the thing increased is a penalty.
+  if (key.startsWith("aumento_") || key.startsWith("aumenta")) {
+    const remainder = key.replace(/^aumento?_?/, "")
+    return /(penalidade|penalty)/.test(remainder) ? "penalty" : "bonus"
+  }
+
+  // 3. A penalty is a harm.
+  if (path.includes("penalidade_") || path.includes("penalty")) return "penalty"
+
+  // 4. A bonus is a benefit (`bonus_*`, `*_bonus`, bare `bonus`/`bônus`).
+  if (path.includes("bonus")) return "bonus"
+
+  // 5. The array element's own `type`.
+  if (item.elementOperation) return item.elementOperation
+
+  // 6. Sign of the numeric value.
+  if (item.value !== undefined) {
+    if (item.value < 0) return "penalty"
+    if (item.value > 0) return "bonus"
+  }
+
+  // 7. Non-polar field (`vision`, `movement_override`, `trigger`, …).
+  return undefined
+}
+
+// ── Targets ──────────────────────────────────────────────────────────────────
+
+/** Key prefixes that name a skill: `bonus_<skill>`, `penalidade_<skill>`, … */
+const TARGET_PREFIXES: readonly string[] = [
+  "bonus_de_",
+  "bonus_",
+  "penalidade_",
+  "resistencia_",
+  "aumento_",
+]
+
+/**
+ * Resolves an item's target using ONLY exact structural rules:
+ *
+ * 1. `bonus_<skill>` / `penalidade_<skill>` / `resistencia_<skill>` /
+ *    `aumento_<skill>` / `bonus_de_<skill>` / `<skill>_bonus`;
+ * 2. the item's own key being exactly a skill id/name or an attribute alias
+ *    (`skill_bonus.diplomacia`, `bonus_atributo.destreza`,
+ *    `attribute_bonuses.sabedoria`);
+ * 3. the enclosing array element's `skill` field (exact);
+ * 4. the enclosing array element's `attribute` field (comma/space tokens).
+ *
+ * Anything else yields NO target: `bonus_cura_por_dado` is a healing-dice
+ * bonus, not the Cura skill, and is a `text_match` at best.
+ *
+ * Rules 3–4 are only inherited by modifier-bearing leaves (`value`, `amount`,
+ * `bonus`, …). Otherwise every sibling of a `{"skill": …, "value": …}` element
+ * would claim the skill — `resistance_requirement: "vontade"` is a saving
+ * throw, not a "+10 Vontade".
+ */
+function resolveTarget(
+  item: ExtractedItem,
+  vocabulary: Vocabulary,
+  inheritsElementTarget: boolean
+): string | undefined {
+  const key = normalizeKey(item.ownKey)
+
+  if (key.length > 0) {
+    for (const prefix of TARGET_PREFIXES) {
+      if (!key.startsWith(prefix)) continue
+      const remainder = key.slice(prefix.length)
+      if (vocabulary.skills.has(remainder)) return remainder
+    }
+    if (key.endsWith("_bonus")) {
+      const remainder = key.slice(0, -"_bonus".length)
+      if (vocabulary.skills.has(remainder)) return remainder
+    }
+    if (vocabulary.skills.has(key) || vocabulary.aliases.has(key)) return key
+  }
+
+  return inheritsElementTarget ? item.elementTarget : undefined
+}
+
+// ── Classification ───────────────────────────────────────────────────────────
+
+/** Relevance weight of a classification, best first. */
+const CLASSIFICATION_RANK: Readonly<Record<EffectClassification, number>> = Object.freeze({
+  structured: 0,
+  text_match: 1,
+  unclassified: 2,
+})
+
+/**
+ * Classifies one extracted item.
+ *
+ * - the enclosing array item's `type` says the number is not a modifier
+ *   (`set_carisma`, `cura`, `outro`, unknown types, …) → `unclassified`, NO
+ *   value and operation `neutral`: the raw text stays as evidence, but no
+ *   `+N` is claimed (SPEC §5.4);
+ * - hedge → `unclassified`, value cleared;
+ * - exact target + numeric value → `structured`;
+ * - exact target, or the requested target mentioned as a whole token run →
+ *   `text_match` (the value, when the data had one, is kept);
+ * - otherwise `unclassified`.
+ */
+function classifyItem(
+  item: ExtractedItem,
+  vocabulary: Vocabulary,
+  requestedTarget: string | undefined,
+  table: string,
+  column: string
+): EffectEvidence {
+  const gatedOut = item.valueGate === "non_modifier"
+  const hedged = isHedged(item.rawText)
+  const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value))
+  const operation = gatedOut ? "neutral" : detectOperation(item)
+  const value = gatedOut || hedged ? undefined : item.value
+
+  let classification: EffectClassification
+  if (gatedOut || hedged) {
+    classification = "unclassified"
+  } else if (target !== undefined && value !== undefined) {
+    classification = "structured"
+  } else if (
+    target !== undefined ||
+    (requestedTarget !== undefined &&
+      (mentions(item.path, requestedTarget) || mentions(item.rawText, requestedTarget)))
+  ) {
+    classification = "text_match"
+  } else {
+    classification = "unclassified"
+  }
+
+  const evidence: EffectEvidence = {
+    text: item.text,
+    classification,
+    source: sourcePath(table, column, item.path),
+  }
+  if (value !== undefined) evidence.value = value
+  if (operation !== undefined) evidence.operation = operation
+  if (target !== undefined) evidence.target = target
+  return evidence
+}
+
+function sourcePath(table: string, column: string, path: string): string {
+  const base = `${table}.${column}`
+  if (path.length === 0) return base
+  return path.startsWith("[") ? `${base}${path}` : `${base}.${path}`
+}
+
+// ── Modifier heuristic (target-less queries) ─────────────────────────────────
+
+/**
+ * "Modifier-ish" key segments, used to decide (a) which leaves inherit their
+ * array element's target and (b) what a target-less query may return: such a
+ * query must never return every JSON leaf as evidence.
+ */
+const MODIFIER_SEGMENT =
+  /(bonus|bonific|penalidad|penalty|aument|increase|reduc|ignore|ignora|imune|evita|discount|improvement|modifier|^value$|^valor$|^amount$|^base$|^dano$|^damage$|^efeito$|^extra$)/
+
+/**
+ * Bookkeeping fields that are numbers but not modifiers: a page number, a
+ * price, a PM cost, a weight or a movement rate must never be reported as
+ * "+N". Checked against the item's own segment and its parent (so
+ * `movement[0].value` is rejected too).
+ */
+const NON_MODIFIER_SEGMENT =
+  /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|target|id|created_at|updated_at)$/
+
+/** Own segment plus the nearest non-index parent segment. */
+function segmentContext(path: string): { own: string; parent: string } {
+  const segments = path.split(/[.[\]]+/).filter((segment) => segment.length > 0)
+  let index = segments.length - 1
+  const own = segments[index] ?? ""
+  index -= 1
+  while (index >= 0 && /^\d+$/.test(segments[index])) index -= 1
+  return { own, parent: index >= 0 ? segments[index] : "" }
+}
+
+function isModifierLeaf(path: string, value: number | undefined): boolean {
+  const { own } = segmentContext(path)
+  return value !== undefined || MODIFIER_SEGMENT.test(stripAccents(own).toLowerCase())
+}
+
+function isModifierItem(item: ExtractedItem): boolean {
+  const { own, parent } = segmentContext(item.path)
+  const ownKey = stripAccents(own).toLowerCase()
+  const parentKey = stripAccents(parent).toLowerCase()
+  if (NON_MODIFIER_SEGMENT.test(ownKey) || NON_MODIFIER_SEGMENT.test(parentKey)) return false
+  return isModifierLeaf(item.path, item.value)
+}
+
+// ── Prose channel ────────────────────────────────────────────────────────────
+
+/** Splits prose into sentences, preserving the original spelling. */
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?;:])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 0)
+}
+
+/**
+ * Sentences of `description` that mention the requested target.
+ *
+ * Prose is discovery, not proof: the evidence is `text_match` (or
+ * `unclassified` when the sentence is hedged) and never carries a `target`
+ * field — no structural resolution happened.
+ */
+function collectProseEvidence(
+  model: EffectModel,
+  table: string,
+  requestedTarget: string
+): EffectEvidence[] {
+  const description = typeof model.description === "string" ? model.description : ""
+  if (description.length === 0) return []
+
+  const out: EffectEvidence[] = []
+  for (const sentence of splitSentences(description)) {
+    if (!mentions(sentence, requestedTarget)) continue
+    const hedged = isHedged(sentence)
+    const evidence: EffectEvidence = {
+      text: sentence,
+      classification: hedged ? "unclassified" : "text_match",
+      source: `${table}.description`,
+    }
+    const value = hedged ? undefined : valueFromString(sentence)
+    if (value !== undefined) evidence.value = value
+    out.push(evidence)
+    if (out.length >= 3) break
+  }
+  return out
+}
+
+// ── Candidate assembly ───────────────────────────────────────────────────────
+
+interface Candidate {
+  table: string
+  model: EffectModel
+  effectEvidence: EffectEvidence[]
+  bestRank: number
+  hasValue: boolean
+  bestAbs: number
+}
+
+/** Deterministic evidence ordering: classification, then `source`. */
+function compareEvidence(a: EffectEvidence, b: EffectEvidence): number {
+  const rankDiff = CLASSIFICATION_RANK[a.classification] - CLASSIFICATION_RANK[b.classification]
+  if (rankDiff !== 0) return rankDiff
+  const aSource = a.source ?? ""
+  const bSource = b.source ?? ""
+  if (aSource !== bSource) return aSource < bSource ? -1 : 1
+  if (a.text === b.text) return 0
+  return a.text < b.text ? -1 : 1
+}
+
+/** Maximum number of evidence items kept per result. */
+const MAX_EFFECT_EVIDENCE = 10
+
+/** Maximum number of `SearchResult.evidence` snippets (same cap as `searchRules`). */
+const MAX_RESULT_EVIDENCE = 5
+
+function summarise(evidence: EffectEvidence[]): {
+  bestRank: number
+  hasValue: boolean
+  bestAbs: number
+} {
+  let bestRank = CLASSIFICATION_RANK.unclassified
+  let hasValue = false
+  let bestAbs = 0
+  for (const item of evidence) {
+    const rank = CLASSIFICATION_RANK[item.classification]
+    if (rank < bestRank) bestRank = rank
+    if (item.value !== undefined) {
+      hasValue = true
+      const magnitude = Math.abs(item.value)
+      if (magnitude > bestAbs) bestAbs = magnitude
+    }
+  }
+  return { bestRank, hasValue, bestAbs }
+}
+
+/**
+ * Index channel: normalized `termo`s per `(tabela, registro_id)`, built once
+ * per call. The remissive index is a discovery hint (SPEC §6.3), never proof,
+ * so it only ever contributes a `matchedBy` channel.
+ */
+type IndexMap = Map<string, string[]>
+
+function buildIndexMap(): IndexMap {
+  const map: IndexMap = new Map()
+  for (const entry of IndiceRemissivo.all()) {
+    const table = entry.tabela
+    const recordId = entry.registroId
+    if (!table || !recordId) continue
+    const key = `${table}\u0000${recordId}`
+    const terms = map.get(key) ?? []
+    terms.push(normalize(entry.termo))
+    map.set(key, terms)
+  }
+  return map
+}
+
+function buildResult(
+  candidate: Candidate,
+  requestedTarget: string | undefined,
+  indexMap: IndexMap | null
+): EffectSearchResult {
+  const base = toSearchResult(candidate.model, candidate.table)
+  const channels = new Set<MatchChannel>()
+
+  const hasEffectEvidence = candidate.effectEvidence.some(
+    (item) => item.classification === "structured" || item.classification === "text_match"
+  )
+  const hasProse = candidate.effectEvidence.some(
+    (item) => item.source === `${candidate.table}.description`
+  )
+
+  if (hasEffectEvidence) channels.add("effect")
+  if (hasProse) channels.add("description")
+
+  if (requestedTarget !== undefined && requestedTarget.length > 0) {
+    const texts = textsFor(candidate.model)
+    if (texts.name.includes(requestedTarget)) channels.add("name")
+    if (texts.structured.includes(requestedTarget)) channels.add("structured")
+    const terms = indexMap?.get(`${candidate.table}\u0000${candidate.model.id}`)
+    if (terms?.some((term) => term.includes(requestedTarget))) channels.add("index")
+  }
+
+  const result: EffectSearchResult = {
+    ...base,
+    matchedBy: CHANNEL_ORDER.filter((channel) => channels.has(channel)),
+    effectEvidence: candidate.effectEvidence,
+  }
+
+  const evidence = candidate.effectEvidence
+    .map((item) => item.text)
+    .filter((text, position, all) => all.indexOf(text) === position)
+    .slice(0, MAX_RESULT_EVIDENCE)
+  if (evidence.length > 0) result.evidence = evidence
+
+  return result
+}
+
+// ── Validation ───────────────────────────────────────────────────────────────
+
+function validateTarget(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new RangeError("target não pode ser vazio ou conter apenas espaços (searchEffects).")
+  }
+  return value
+}
+
+function validateOperation(value: unknown): "bonus" | "penalty" | "any" {
+  if (value === undefined) return "any"
+  if (value === "bonus" || value === "penalty" || value === "any") return value
+  throw new RangeError('operation deve ser "bonus", "penalty" ou "any" (searchEffects).')
+}
+
+function validateBound(value: unknown, name: string): number | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new RangeError(`${name} deve ser um número finito (searchEffects).`)
+  }
+  return value
+}
+
+function validateBounds(
+  minValue: unknown,
+  maxValue: unknown
+): { minValue?: number; maxValue?: number } {
+  const min = validateBound(minValue, "minValue")
+  const max = validateBound(maxValue, "maxValue")
+  if (min !== undefined && max !== undefined && min > max) {
+    throw new RangeError("minValue não pode ser maior que maxValue (searchEffects).")
+  }
+  const bounds: { minValue?: number; maxValue?: number } = {}
+  if (min !== undefined) bounds.minValue = min
+  if (max !== undefined) bounds.maxValue = max
+  return bounds
+}
+
+function tablesForTypes(types?: EntityType[]): string[] {
+  if (!types || types.length === 0) return [...TABLE_ORDER]
+  const wanted = new Set(types)
+  return TABLE_ORDER.filter((table) => wanted.has(TABLE_TO_ENTITY_TYPE[table] as EntityType))
+}
+
+// ── Public API ───────────────────────────────────────────────────────────────
+
+/**
+ * Searches entities that grant or modify a target, keeping "proven" and
+ * "possible" matches apart.
+ *
+ * Ordering is deterministic: best classification (`structured` >
+ * `text_match` > `unclassified`), entities with a numeric value first, then
+ * ABSOLUTE value descending (`|−5|` outranks `|−2|`), then canonical table
+ * order, then `id` (raw string comparison — never `localeCompare`).
+ *
+ * `effectEvidence` lists at most 10 items (structured first, then
+ * `text_match`, then `unclassified`; `source` ascending inside a group) and
+ * `SearchResult.evidence` mirrors up to 5 of their `text`s, like
+ * `searchRules`. `score` is never set: it is an internal signal that must not
+ * be read as a probability of truth.
+ *
+ * @throws {RangeError} when `target` is empty/whitespace, when `operation` is
+ *   not `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
+ *   not a finite number, or when `limit` is negative/non-integer.
+ */
+export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse {
+  const rawTarget = validateTarget(options?.target)
+  const operation = validateOperation(options?.operation)
+  const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
+  const limit = resolveLimit(options?.limit)
+  const requestedTarget = rawTarget === undefined ? undefined : normalizeKey(rawTarget)
+  const bookIds = options?.bookIds
+  const tables = tablesForTypes(options?.entityTypes)
+
+  const vocabulary = loadVocabulary()
+  const candidates = collectCandidates(tables, vocabulary, requestedTarget, operation, minValue, maxValue)
+  const ordered = candidates.sort(compareCandidates)
+  const indexMap = requestedTarget !== undefined ? buildIndexMap() : null
+
+  if (!bookIds || bookIds.length === 0) {
+    return {
+      query: rawTarget ?? "",
+      results: ordered
+        .slice(0, limit)
+        .map((candidate) => buildResult(candidate, requestedTarget, indexMap)),
+      total: ordered.length,
+    }
+  }
+
+  const wanted = new Set(bookIds)
+  const built = ordered
+    .map((candidate) => buildResult(candidate, requestedTarget, indexMap))
+    .filter((result) =>
+      result.sources.some((source) => source.bookId !== undefined && wanted.has(source.bookId))
+    )
+
+  return {
+    query: rawTarget ?? "",
+    results: built.slice(0, limit),
+    total: built.length,
+  }
+}
+
+function collectCandidates(
+  tables: readonly string[],
+  vocabulary: Vocabulary,
+  requestedTarget: string | undefined,
+  operation: "bonus" | "penalty" | "any",
+  minValue: number | undefined,
+  maxValue: number | undefined
+): Candidate[] {
+  const candidates: Candidate[] = []
+
+  for (const table of tables) {
+    const ctor = TABLE_TO_MODEL[table]
+    if (!ctor) continue
+    const columns = SOURCE_COLUMNS[table] ?? []
+
+    for (const model of ctor.all()) {
+      const plain = model.toH()
+      const collected: EffectEvidence[] = []
+
+      for (const column of columns) {
+        const payload = plain[column]
+        if (payload === undefined || payload === null) continue
+        for (const item of collectItems(payload, vocabulary)) {
+          const evidence = classifyItem(item, vocabulary, requestedTarget, table, column)
+          if (!isRelevant(item, evidence, requestedTarget)) continue
+          if (!passesFilters(evidence, operation, minValue, maxValue)) continue
+          collected.push(evidence)
+        }
+      }
+
+      if (requestedTarget !== undefined && requestedTarget.length > 0) {
+        for (const evidence of collectProseEvidence(model, table, requestedTarget)) {
+          if (!passesFilters(evidence, operation, minValue, maxValue)) continue
+          collected.push(evidence)
+        }
+      }
+
+      if (collected.length === 0) continue
+      const limited = collected.sort(compareEvidence).slice(0, MAX_EFFECT_EVIDENCE)
+      candidates.push({
+        table,
+        model,
+        effectEvidence: limited,
+        ...summarise(limited),
+      })
+    }
+  }
+
+  return candidates
+}
+
+/**
+ * Keeps only the evidence relevant to the query.
+ *
+ * With a `target`, an item must resolve to that target or mention it. Without
+ * a target there is nothing to match, so the item must carry a modifier (a
+ * numeric value or a modifier-ish key) — otherwise every JSON leaf would
+ * become evidence.
+ */
+function isRelevant(
+  item: ExtractedItem,
+  evidence: EffectEvidence,
+  requestedTarget: string | undefined
+): boolean {
+  if (requestedTarget === undefined) return isModifierItem(item)
+  if (evidence.target === requestedTarget) return true
+  return mentions(item.path, requestedTarget) || mentions(item.rawText, requestedTarget)
+}
+
+/**
+ * Applies the `operation`/`minValue`/`maxValue` filters item by item.
+ *
+ * An item with NO resolved operation is dropped when a specific operation is
+ * requested (we cannot claim it is a bonus). An item with NO numeric value is
+ * dropped when a bound is given (we must not claim "+N" we cannot prove).
+ */
+function passesFilters(
+  evidence: EffectEvidence,
+  operation: "bonus" | "penalty" | "any",
+  minValue: number | undefined,
+  maxValue: number | undefined
+): boolean {
+  if (operation !== "any" && evidence.operation !== operation) return false
+  if (minValue !== undefined || maxValue !== undefined) {
+    if (evidence.value === undefined) return false
+    if (minValue !== undefined && evidence.value < minValue) return false
+    if (maxValue !== undefined && evidence.value > maxValue) return false
+  }
+  return true
+}
+
+/** Deterministic result ordering (magnitude of the largest proven value). */
+function compareCandidates(a: Candidate, b: Candidate): number {
+  if (a.bestRank !== b.bestRank) return a.bestRank - b.bestRank
+  if (a.hasValue !== b.hasValue) return a.hasValue ? -1 : 1
+  if (a.bestAbs !== b.bestAbs) return b.bestAbs - a.bestAbs
+  const tableDiff = TABLE_ORDER.indexOf(a.table) - TABLE_ORDER.indexOf(b.table)
+  if (tableDiff !== 0) return tableDiff
+  if (a.model.id < b.model.id) return -1
+  if (a.model.id > b.model.id) return 1
+  return 0
+}

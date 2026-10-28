@@ -6,8 +6,9 @@
  *
  * Etapa 1 delivered the result model and source resolution. Etapa 2 adds
  * Portuguese normalization plus `searchKnowledge` / `getEntity` (lexical
- * ranking, no LLM/embeddings). `score` and `evidence` remain reserved for
- * later Etapas.
+ * ranking, no LLM/embeddings); Etapa 3 adds `searchRules`, Etapa 4 adds
+ * `searchEffects` (structured vs. textual effect evidence). `score` is never
+ * populated.
  *
  * @example
  * ```ts
@@ -15,6 +16,7 @@
  *
  * Knowledge.searchKnowledge({ query: "intimidacao", types: ["item"] })
  * Knowledge.getEntity({ id: "adaga", type: "arma" })
+ * Knowledge.searchEffects({ target: "Intimidação", operation: "bonus" })
  * ```
  */
 export type {
@@ -59,3 +61,13 @@ export {
   type RuleSearchOptions,
   type RuleSearchResponse,
 } from "./rules.js";
+
+export {
+  searchEffects,
+  type EffectClassification,
+  type EffectOperation,
+  type EffectEvidence,
+  type EffectSearchResult,
+  type EffectSearchOptions,
+  type EffectSearchResponse,
+} from "./effects.js";

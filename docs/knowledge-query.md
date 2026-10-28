@@ -5,8 +5,9 @@
 > limpeza do drift conhecido (9 lanes em 3 rounds, ver §0.1 abaixo);
 > Etapa 1 (modelo de resultado e resolução de fontes) registrada em §11,
 > Etapa 2 (API de busca programática) em §13 — gate humano fechado em
-> 2026-10-28 — e Etapa 3 (busca de regras e índice remissivo) em §14,
-> gate humano fechado em 2026-10-28.
+> 2026-10-28 —, Etapa 3 (busca de regras e índice remissivo) em §14,
+> gate humano fechado em 2026-10-28, e Etapa 4 (busca de efeitos) em §15,
+> **implementada, aguardando validação humana**.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -998,3 +999,397 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse;
   montar o conjunto versionado de perguntas e revisar a cobertura das
   fixtures.
 - **Etapa 7 — embeddings/LLM.** Fora do MVP; nada aqui depende de rede.
+
+---
+
+## 15. Estado da Etapa 4 — busca de efeitos
+
+> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> SPEC §11/Etapa 4 estão entregues e verdes na suíte TypeScript
+> (`npx vitest run spec/ts/knowledge/` → **164 passed**, sendo 102 das
+> Etapas 2–3 intactas) e no script de validação
+> (`npx tsx scripts/validate-etapa4.ts` → **71 checks ✓, 0 ✗, exit 0**).
+> Nada foi marcado como ✓ no `SPEC-tormenta20-knowledge-ai.md`: isso é
+> decisão do maintainer depois do gate.
+>
+> **Revisão por emenda 3 (2026-10-28):** o portão de tipo corrigiu um bug real
+> de "+N" falso (`set_carisma: 20`, `cura: 200`, `outro`/CD 10 eram lidos como
+> modificadores). As contagens de fixture #5 **caíram** em relação à entrega
+> inicial (que estava inflada por esses casos): hoje são **309** sem escopo e
+> **83** no recorte de equipamento; specs 55→**62** e checks 60→**71**.
+> Detalhes na decisão 15 e em 15.6.
+
+### 15.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/knowledge/effects.ts` | `searchEffects` (SPEC §5.4): caminhada dos payloads polimórficos, resolução de alvo, **portão de tipo do item de array** (modificador vs. total/CD/contagem), classificação `structured`/`text_match`/`unclassified`, polaridade (`bonus`/`penalty`/`neutral`), filtros e ordenação determinística |
+| `src/ts/knowledge/index.ts` | Reexporta `searchEffects` + `EffectClassification`, `EffectOperation`, `EffectEvidence`, `EffectSearchResult`, `EffectSearchOptions`, `EffectSearchResponse` |
+| `src/ts/index.ts` | Nenhuma alteração necessária: `export * as Knowledge` já expõe `Knowledge.searchEffects` |
+| `spec/ts/knowledge/effects.test.ts` | **62 specs** — validação de entrada, extração estruturada, guardas de valor (dado/taxa/`en dash`), polaridade, resolução de alvo (incluindo near-miss), **portão de tipo (7 specs, incl. `set_carisma`/`cura`/`outro`/`amount_targets` e a regressão de `skill_improvement`)**, hedge, montagem do resultado, ordenação, filtros, determinismo, injeção de SQL |
+| `scripts/validate-etapa4.ts` | Validação end-to-end contra o DB real (71 checks), com payload cru impresso ao lado de cada evidência; CLI `search`/`values`/`payload` |
+
+Nenhum tipo das Etapas 1–3 mudou de assinatura. `SearchResult.evidence` passa a
+ser preenchido (como já acontecia em `searchRules`); `SearchResult.score`
+continua ausente.
+
+### 15.2 Contrato público implementado
+
+> Inalterado pela emenda 3: o portão de tipo muda **o que é preenchido**
+> (`value` de itens não-modificadores), não a forma do contrato.
+
+```ts
+export type EffectClassification = "structured" | "text_match" | "unclassified";
+export type EffectOperation = "bonus" | "penalty" | "neutral";
+
+export interface EffectEvidence {
+  text: string;            // grafia ORIGINAL, nunca normalizada
+  value?: number;          // só quando extraído de um campo de dado
+  operation?: EffectOperation;
+  target?: string;         // slug resolvido, ex.: "intimidacao"
+  classification: EffectClassification;
+  source?: string;         // ex.: "itens.effects.bonus_intimidacao" (campo aditivo)
+}
+
+export interface EffectSearchResult extends SearchResult {
+  effectEvidence: EffectEvidence[];
+}
+
+export interface EffectSearchOptions {
+  target?: string;
+  operation?: "bonus" | "penalty" | "any";
+  entityTypes?: EntityType[];
+  minValue?: number;
+  maxValue?: number;
+  limit?: number;
+  bookIds?: string[];
+}
+
+export interface EffectSearchResponse {
+  query: string;           // o `target` pedido, na grafia original; "" sem target
+  results: EffectSearchResult[];
+  total: number;           // depois dos filtros, ANTES do limit
+}
+
+export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse;
+```
+
+### 15.3 Decisões registradas
+
+1. **Envelope, não array (desvio deliberado do SPEC §5.4).** O SPEC devolve
+   `EffectSearchResult[]`; devolvemos `{ query, results, total }` porque o
+   handler MCP da Etapa 5 precisa enxergar truncamento (`total` vs
+   `results.length`), exatamente como `searchKnowledge`/`searchRules`. O SPEC
+   §5 autoriza ajustar a proposta às convenções do pacote. Todos os nomes do
+   SPEC foram mantidos (`effectEvidence`, `classification`, `operation`,
+   `target`, `value`, `text`); `source` é aditivo.
+2. **`query` = o `target` pedido.** Sem `target`, `query: ""` — não inventamos
+   uma string de consulta.
+3. **Payload polimórfico, um único caminhador.** Cada coluna pode ser objeto,
+   array, texto ou booleano (`poderes.effects`: 312 objeto / 317 array / 69
+   texto; `armas.properties`: array misto). Todo payload é achatado em folhas
+   `{ path, chave, valor, texto }` e cada folha é classificada sozinha. O
+   `path` vira `source` (`melhorias.effects.intimidacao_bonus`,
+   `magias.effects[0].amount`, `itens.effects.parceiro.patamares.iniciante.skill_bonus[1].value`).
+4. **Chaves do MODELO, não do JSON.** `Encantamento.efeito` e
+   `AcessorioMagico.efeito` continuam `efeito`; `Item`/`Melhoria` são `effects`.
+   Ler o JSON por engano perderia 105 itens/53 encantamentos/48 acessórios.
+5. **Escopo: 12 tabelas, 15 colunas.** `itens`, `melhorias`, `encantamentos`,
+   `materiais_especiais`, `acessorios_magicos`, `magias` (`effects` +
+   `enhancements`), `poderes`, `condicoes`, `armas`/`armaduras`/`escudos`
+   (`properties`) e `racas` (`attribute_bonuses` + `skill_bonuses`).
+   **Fora, com motivo:** `classes.abilities` é array plano de slugs e
+   `classes.skills` é lista de escolhas — nenhum valor de modificador pode ser
+   provado; `origens.benefits` é sempre `{skills:[...], powers:[...]}`, nomes
+   sem valor; `pericias.uses` descreve *quando* a perícia é usada;
+   `poderes.prerequisites` são requisitos, não modificadores; `pocoes`,
+   `divindades`, `regras` e `tabelas` não têm payload de efeito.
+   `racas.skill_bonuses` está vazio neste DB: o mapeamento existe e não
+   produz nada (registrado, não removido).
+6. **Vocabulário de alvo em runtime.** `Pericia.all()` fornece os 29 ids e
+   nomes; nada é hardcoded. Comparações usam `normalizeKey` (sem acento,
+   minúsculas, **preservando `_`**), porque `normalize()` transforma `_` em
+   espaço e quebraria `todos_os_testes` e `bonus_de_<perícia>`. Aliases de
+   atributo: `forca/destreza/constituicao/inteligencia/sabedoria/carisma`,
+   `for/des/con/int/sab/car`, `pv`, `pm`, `def`, `todos_os_testes` (sem o typo
+   `cos`).
+7. **Alvo só por regra estrutural exata.** `bonus_<perícia>`,
+   `penalidade_<perícia>`, `resistencia_<perícia>`, `aumento_<perícia>`,
+   `bonus_de_<perícia>`, `<perícia>_bonus`, chave exatamente igual a
+   perícia/alias (`skill_bonus.diplomacia`, `bonus_atributo.destreza`,
+   `attribute_bonuses.sabedoria`) e, em elementos de array, os campos `skill`
+   e `attribute` (tokens separados por vírgula/espaço). Sem fuzzy matching,
+   sem correção de typo (`nobraza`, `resintencia` ficam sem alvo de propósito).
+8. **Guarda de near-miss.** `bonus_cura_por_dado` **não** é a perícia Cura: o
+   resto da chave não é exatamente um id de perícia. Fica `text_match` com o
+   valor real (1), sem `target`. Mesmo raciocínio para
+   `bonus_sobrevivencia_acampar` (`text_match`, valor 2 preservado),
+   `isento_restricao_cavalgar_combate` e `furtividade_em_terreno`.
+9. **Contexto de elemento de array.** `type`/`skill`/`attribute` de um
+   elemento (`{"skill":"misticismo","value":2}`) valem para as folhas **que
+   carregam modificador** (`value`, `amount`, `bonus`, chaves de modificador).
+   Sem esse limite, `resistance_requirement: "vontade"` seria apresentado como
+   "+2 Vontade", o que seria falso.
+10. **O alvo é resolvido sem consulta (desvio do briefing).** O briefing dizia
+   "sem `target` pedido, o alvo é indefinido para todo item". Resolvemos
+   estruturalmente sempre e emitimos `target` quando há resolução, porque
+   (a) o SPEC §5.4 define `structured` como "alvo e modificador podem ser
+   demonstrados pelos campos de dados" — independe da consulta — e (b) a
+   fixture #5 (`minValue: 2`, sem target) precisa mostrar alvo+valor para ser
+   auditável. O `target` pedido filtra, não habilita a resolução.
+11. **`operation` é polaridade (ajuda/prejudica), não a palavra da chave.**
+   Regras ordenadas, primeira que casa: (1) `reducao_`/`evita_`/`ignore_`/
+   `ignora_`/`imune`/`removes_`/`damage_reduction` → `bonus` (reduzir uma
+   desvantagem é benefício); (2) `aumento_`/`aumenta` → `bonus`, **exceto** se
+   o resto nomeia penalidade (`aumento_penalidade_armadura` → `penalty`);
+   (3) `penalidade_`/`penalty` → `penalty`; (4) `bonus` (inclui `bonus_`,
+   `_bonus`, `bônus` e a chave nua `bonus`) → `bonus`; (5) `type` do elemento
+   de array (`penalty`/`attack_penalty` → `penalty`; `bonus`/`bônus`/`aumenta`
+   → `bonus`; `dano`/`outro`/`controle`/`condiçao`/`truque`/`muda` →
+   `neutral`); (6) sinal do valor (`<0` → `penalty`, `>0` → `bonus`);
+   (7) omitido. **Pressuposto registrado:** neste DB `reducao_*` sempre reduz
+   uma desvantagem; se aparecer um `reducao_*` que reduza um bônus, a regra
+   precisa ser revisitada.
+12. **Booleano nunca recebe operação.** `ignore_armor_movement_penalty: true`
+   não é "bônus" nem "penalidade" — é uma bandeira. `operation` fica omitido.
+13. **`neutral` é valor real.** Significa "modifica, mas nem ajuda nem
+   prejudica" (`dano`, `outro`, `controle`, `truque`). Filtros
+   `operation: "bonus"|"penalty"` descartam `neutral` **e** os itens sem
+   operação: não podemos afirmar que são bônus.
+14. **Extração de valor tem limites explícitos.** Vira número: valor JSON
+   numérico, string que é inteiro com sinal (`"+10"`, `"-2"`, `"5"`) e — por
+   emenda — string que **começa** com inteiro com sinal seguido de espaço/fim
+   (`"-5 em testes de perícia"`). **Nunca** viram número: dados (`d1`–`d20`,
+   inclusive dentro de `+2d8`, e `dado`/`dados`), taxas por unidade
+   (`por nível`, `por uso`, `por rodada`), listas com vírgula (`"5,1"`,
+   `"4,18,5"`, `"pv,pm"`), intervalos (`"+2-2"`), unidades (`"+3m"`) e
+   booleanos. O `en dash` (`–2`, U+2013) das descrições também não é sinal
+   aceito: essas frases ficam sem valor numérico (limitação de dado,
+   registrada em 15.6).
+15. **O `type` do item governa se o número é um modificador ou um total
+    (emenda 3).** Em payload de **array** (magias e poderes), o `type` do
+    elemento é a semântica do número: o mesmo inteiro pode significar coisas
+    opostas. Três contra-exemplos reais do DB, todos já corrigidos:
+    `magia.aparencia_perfeita` → `{"type":"set_carisma","attribute":"car",
+    "value":"20"}` define Carisma **como** 20 (não é "+20 Carisma");
+    `magia.segunda_chance` → `{"type":"cura","attribute":"pv","amount":"200"}`
+    traz o **total** curado (não é "+200 PV"); `magia.area_escorregadia` →
+    `{"type":"outro","attribute":"cd","skill":"acrobacia","amount":"10"}` traz
+    a **CD** do efeito (não é um modificador concedido a Acrobacia).
+    Regra: `MODIFIER_TYPES` libera a extração — magias
+    `bônus`/`bonus`/`aumenta`/`penalidade`/`penalidade_cumulativa` (mais a
+    grafia `penalidade_culmulativa`, que é a que o DB usa em `requiem`), poderes
+    `*_improvement` (incluindo o typo `skill_improvment`), `PM_improvement`,
+    `PV_improvement`, `CD_improvement`, `reduce_PM_cost` e `attack_penalty`;
+    `NON_MODIFIER_TYPES` bloqueia (`outro`, `dano`, `cura`, `regenera`,
+    `set_*`, `controle`, `condição`, `veja_texto`, `proteção`, `muda`,
+    `resistência`, `amount_targets`, `extra_attack`, `learn_magic`,
+    `switch_skill_attr`, …). Prefixo `acc_*` é acúmulo e conta como
+    modificador (`acc_carisma: 4` → "+4"); `set_*` nunca conta. Item bloqueado
+    **mantém** `text`, `source` e `target`, mas perde `value`, vira
+    `unclassified` e recebe `operation: "neutral"` — polaridade não se aplica
+    a um total. **O vocabulário de `type` é aberto** (62 grafias só em
+    `magias.effects`, 100+ em `poderes`, mais compostos como
+    `"aumenta|muda|outro"`, `"bonus,penalidade"` e typos): **tipo desconhecido
+    não gera valor** — ver o custo em 15.6. Elementos **sem** `type`
+    (`armas`/`armaduras.properties`, registros de `skill_bonuses`, payloads de
+    objeto) não são portados: continuam guiados por chave, senão perderíamos
+    modificadores reais como `armas.rede` (`penalidade_defesa: -2`).
+16. **Hedge (emenda 2 §2).** `não`/`nao`, `sem`, `exceto`, `salvo`, `apenas`,
+   `menos` e `uma vez` → `unclassified` **e valor zerado** (não afirmamos
+   "+N" de uma regra negada). `enquanto`/`durante` **não** são hedge: são
+   condição de duração e não invertem polaridade — a condição continua
+   visível no `text`.
+17. **Prosa é descoberta, não prova.** Frases de `description` que mencionam o
+   alvo entram como `text_match` (ou `unclassified` se tiverem hedge), com
+   `source: "<tabela>.description"`, **sem** `target` (nenhuma resolução
+   estrutural aconteceu) e no máximo 3 frases por entidade.
+18. **`structured` exige alvo exato + valor numérico.** Chave qualificada,
+   menção textual ou prosa nunca promovem para `structured` — é a diferença
+   entre "encontrado" e "inferido" do SPEC §1.5.
+19. **Filtro de valor descarta itens sem número.** Com `minValue`/`maxValue`,
+   item sem valor comprovado é removido (não afirmamos "+N" que não podemos
+   provar); `minValue > maxValue` e limites não finitos lançam `RangeError`.
+20. **Validação de entrada.** `target` presente e vazio/só espaços (ou não
+   string) → `RangeError`; `operation` fora de `bonus|penalty|any` →
+   `RangeError`; `limit` negativo/fracionário/`NaN`/`Infinity` → `RangeError`,
+   `> 50` capado em silêncio (mesmo `resolveLimit` das Etapas 2–3). Alvo só
+   de pontuação (`"!!!"`) não lança: devolve envelope vazio.
+21. **Ordenação determinística.** (1) melhor classificação
+   (`structured` > `text_match` > `unclassified`); (2) entidades com valor
+   antes das sem valor; (3) **|valor| decrescente** (uma penalidade de −5 vem
+   antes de −2; +5 antes de +2); (4) ordem canônica de tabela
+   (`TABLE_TO_ENTITY_TYPE`); (5) `id` com comparação crua de string — nunca
+   `localeCompare`.
+22. **Sem `score`; com `evidence`.** `effectEvidence` carrega até 10 itens por
+   resultado (classificação, depois `source` ascendente). `SearchResult.evidence`
+   espelha até 5 `text` (mesmo teto de `searchRules`). `score` fica **sempre**
+   ausente: é sinal interno e não deve ser lido como probabilidade no output
+   do MCP (Etapa 5).
+23. **`matchedBy` honesto.** `effect` quando há item `structured`/`text_match`;
+   `description` quando há evidência de prosa; `name`/`structured`/`index`
+   quando o alvo também casa esses canais via `textsFor()` + índice remissivo.
+   Se **toda** a evidência for `unclassified`, `matchedBy` fica `[]` — nenhum
+   canal é fabricado (ex.: `melhoria:atroz`, `bonus_dano: 2` sem alvo).
+24. **Sem `target`, só folhas com modificador.** Uma consulta sem alvo não
+   devolve todas as folhas do JSON: exige valor numérico ou chave de
+   modificador, e há uma **deny-list de números contábeis** (`pagina`,
+   `pagina_criatura`, `price`, `cost`/`custo`, `weight`, `roll_min/max`,
+   `circle`, `level`, `movement`, `target.amount`, `id`) para que uma página
+   120 nunca seja lida como "+120". O `parent` da folha também é checado
+   (`movement[0].value` é rejeitado).
+25. **Filtros de tipo e livro.** `entityTypes` mapeia tabela → `EntityType`
+   (não existe tipo fora das 12 tabelas de efeito). `bookIds` exige ao menos
+   uma `source` no livro pedido e **não** poda `sources` — paridade com as
+   Etapas 2–3.
+26. **SQL 100% parametrizado.** O módulo lê entidades pela camada de modelos
+   (`all()`/`toH()`/`bookReferences()`) e o índice por `IndiceRemissivo.all()`;
+   o `target` nunca entra em SQL. Teste de injeção
+   (`"'; DROP TABLE itens; --"`) → sem exceção, `[]`, `itens` com 165 linhas.
+
+### 15.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck | `npx tsc --noEmit` | **clean** |
+| Specs de knowledge | `npx vitest run spec/ts/knowledge/` | **164 passed** (7 arquivos; 62 em `effects.test.ts` — 55 da entrega inicial + 7 do portão de tipo da emenda 3 — e 102 das Etapas 2–3 intactas) |
+| Script de validação | `npx tsx scripts/validate-etapa4.ts` | **71 checks ✓, 0 ✗, exit 0** |
+| Baseline TS | `npm test` | **342 passed** (33 arquivos) |
+| Build | `npm run build` | **clean** (`dist/knowledge/effects.{js,d.ts}` gerados, `dist/` gitignored) |
+| Ruby | — | **não executado** por não haver nenhuma alteração Ruby/Python (`git status` só lista arquivos TS + docs) |
+
+> Revisão por emenda 3 (portão de tipo): as specs e o script foram
+> reexecutados depois da correção; os números acima já são os pós-correção.
+
+### 15.5 Cobertura do script de validação
+
+- **Fixture #5 (SPEC §9) sem escopo**: `searchEffects({ minValue: 2, limit: 50 })`
+  → **309 entidades** (contagem pós-portão de tipo; a anterior estava inflada
+  por totais de magia lidos como "+N"), com quebra por tipo impressa
+  (`poder`, `acessorio_magico`, `magia`, `item`, `melhoria`, `armadura`,
+  `material_especial`, `raca`) e a nota de que a resposta crua mistura bônus
+  de magia/poder com bônus raciais e de equipamento (totais de magia já não
+  entram — portão de tipo).
+- **Fixture #5 recorte de equipamento** (`item`, `melhoria`, `encantamento`,
+  `acessorio_magico`) → **83 entidades** (pós-portão); cada uma
+  com evidência e valor. Âncoras verificadas contra o DB: `item:luneta`
+  (`bonus_percepcao` 5), `melhoria:banhado_a_ouro` (`bonus_diplomacia` 2),
+  `acessorio_magico:amuleto_da_robustez` (`bonus_atributo.constituicao` 2),
+  `melhoria:macabra` (`intimidacao_bonus` 2).
+- **Fixture #1**: `searchEffects({ target: "Intimidação" })` → **21 entidades**
+  começando por `melhoria:macabra`, `melhoria:macabro`,
+  `material_especial:osso_de_megalokk`, `armadura:armadura_de_ossos`,
+  `item:bandana` (p. 165, `matchedBy=description,effect`); sem acento devolve
+  os mesmos ids na mesma ordem.
+- **structured × text_match × unclassified**, cada um com o payload cru
+  impresso: `poderes.luz_sagrada` (objeto aninhado),
+  `itens.barraca` (chave qualificada), `encantamentos.acrobatico`
+  (`"+5 em Acrobacia"` em prosa → `text_match`, nunca `structured`),
+  `melhorias.atroz` (`bonus_dano: 2` sem alvo → `unclassified`,
+  `matchedBy: []`), `condicoes.apavorado` (prosa `-5 em testes de perícia` →
+  `text_match`, valor −5).
+- **Portão de tipo (emenda 3), com payload cru**: `aparencia_perfeita`
+  (`set_carisma` 20 → sem valor, `acc_carisma` 4 → `structured`),
+  `segunda_chance` (`cura` 200 → nenhuma evidência com valor) e
+  `area_escorregadia` (`outro`/CD 10 → sem valor); nenhuma evidência dos três
+  recortes afirma `+20`/`+200`/`+10`. Regressão verificada no mesmo bloco:
+  `poderes.vitalidade` (`skill_improvement`, `value: 2`) continua
+  `structured` com alvo `fortitude`.
+- **Near-miss**: `itens.ramo_verdejante` (`bonus_cura_por_dado: 1`) →
+  `text_match` com valor, **sem** `target`, e nenhum item do recorte tem
+  `target: "cura"` estruturado.
+- **Guarda de valores**: `"1d6 perfuração"` e `"+1 por nível"` sem número;
+  varredura ampla de 32 trechos com dado e de todas as taxas `por nível/uso/
+  rodada` sem nenhum valor.
+- **Hedge**: descrição de `itens.farrapos_de_ermitao` ("não parece muito
+  civilizada…") → `unclassified` sem valor, enquanto o campo estruturado
+  `penalidade_diplomacia: -2` da mesma entidade continua `structured`.
+- **Operação**: `any=8`, `bonus=4`, `penalty=3`; `reducao_penalidade_armadura`
+  → `bonus`, `aumento_penalidade_armadura` → `penalty`, bandeiras booleanas
+  sem operação.
+- **Filtros**: `minValue=2 maxValue=3` em melhorias, `RangeError` de faixa,
+  `entityTypes=["item"]`, `bookIds` excluindo o item T20 em Ameaças e
+  preservando `sources`, `limit` fracionário e `limit=999` capado em 50.
+- **Invariantes**: ≤10 itens de `effectEvidence`, ordem
+  classificação→`source` (e `|valor|` entre resultados), `evidence` ≤5 e
+  sempre subconjunto dos textos, `score` ausente, nenhum valor vindo de
+  `description`, envelope vazio para `xyzzy123`.
+- **Determinismo** (duas consultas idênticas, duas chamadas por vez) e
+  **injeção de SQL** (`itens` com 165 linhas depois).
+
+### 15.6 Coberto vs. parcial (limitações de dados, não de contrato)
+
+- **Coberto:** as 12 tabelas de efeito, as três classificações, a polaridade
+  com as sete regras ordenadas, resolução de alvo por regra estrutural
+  (com near-miss e chaves qualificadas), contexto de elemento de array,
+  portão de tipo do elemento de array (modificador vs. total/CD/contagem),
+  extração de valor com guardas de dado/taxa/lista, hedge, filtros
+  `target`/`operation`/`minValue`/`maxValue`/`entityTypes`/`bookIds`/`limit`,
+  ordenação por magnitude, `evidence` + `effectEvidence`, determinismo e
+  injeção de SQL.
+- **Corrigido na emenda 3 — "+N" falso de totais de magia.** A entrega inicial
+  lia `amount: 200` (`type: "cura"`) como "+200 PV" e `set_carisma: 20` como
+  "+20 Carisma"; a contagem de `minValue: 2` estava inflada por esses casos.
+  Com o portão de tipo ela passou a **309** sem escopo e **83** no recorte de
+  equipamento — as entidades que saíram eram exatamente as que afirmavam um
+  total como modificador.
+- **Parcial — fixture #5 sem escopo continua pouco acionável.** 309 entidades,
+  com bônus de magia (`+20 Furtividade`, `+10 Diplomacia`) e bônus raciais no
+  topo porque a ordenação é por |valor|. O recorte de equipamento (83) é a
+  resposta útil; a versão sem escopo é reportada com quebra por tipo em vez de
+  escondida.
+- **Parcial — vocabulário de `type` é aberto: tipos desconhecidos perdem o
+  número.** O portão só libera `MODIFIER_TYPES`/`acc_*`; qualquer outra grafia
+  fica sem valor (decisão 15). Custo medido no DB: `poderes.finta_aprimorada`
+  (`maneuver_skill_test`, `value: 2` em Enganação) e `poderes.saque_rapido`
+  (`expertise_improvement`, `value: 2` em Iniciativa) são provavelmente
+  modificadores reais e hoje aparecem como `unclassified` sem número. Também
+  caem grafias compostas (`magias` usam `"aumenta|muda|outro"`,
+  `"bonus,penalidade"`, `"bonus_temporario"`, `"dano_de_essencia"`) e os
+  `*_improvment`/`attr_improvment` de `poderes`. Preferimos perder o número a
+  inventar um: basta acrescentar a grafia ao vocabulário quando ela for
+  revisada.
+- **Parcial — elementos de array sem `type` não são portados.** Objetos de
+  `armas.properties`/`armaduras.properties` e registros de `skill_bonuses` não
+  têm `type`; portá-los (regra literal de "type ausente ⇒ não-modificador")
+  apagaria modificadores reais como `armas.rede` (`penalidade_defesa: -2`) e
+  `armaduras.armadura_de_ossos` (`intimidacao_bonus: 1`). Ficam guiados por
+  chave, como os payloads de objeto.
+- **Parcial — `en dash` em prosa.** Descrições usam `–2` (U+2013), que não é
+  sinal aceito: `condicoes.description` fica sem valor, embora
+  `condicoes.effects[0]` (`"-2 em testes de perícia"`) traga `value: -2`. Não
+  normalizamos o traço para não inventar equivalência.
+- **Parcial — `bonus_defesa`/`defesa` não resolvem para `def`.** O alias de
+  atributo é `def`, mas as chaves do dado são `bonus_defesa` (`item`) e
+  `defesa` (`materiais_especiais`), então esses itens ficam `unclassified`
+  com valor (aparecem em `minValue`, não em `target: "def"`). Não foi
+  adicionado alias `defesa` para não reabrir a regra de alvo exato.
+- **Parcial — `racas.skill_bonuses` vazio.** A coluna existe no escopo e não
+  produz nada neste DB (verificado: 0 linhas não vazias).
+- **Parcial — 69 `poderes.effects` em texto puro** são `"ver_texto"`: a
+  folha existe, não gera evidência nem número.
+- **Parcial — canal `index` raramente dispara** em `searchEffects`: os termos
+  do índice remissivo são nomes de entidade, não nomes de perícia. O canal
+  existe (reuso de `textsFor`/índice) e é testado pela via de
+  `searchKnowledge`; aqui ele praticamente não acrescenta.
+- **Parcial — `matchedBy: []` é possível.** Quando toda a evidência é
+  `unclassified`, o resultado volta com `matchedBy` vazio em vez de um canal
+  fabricado (decisão 23).
+- **Fora:** `classes.abilities`, `origens.benefits`, `pericias.uses` e
+  `poderes.prerequisites` (motivos na decisão 5); `criaturas`/`npc` seguem
+  placeholders (Etapa 0.5 cancelada).
+
+### 15.7 O que fica para as Etapas 5+
+
+- **Etapa 5 — MCP.** `searchEffects` já é função pura: o handler
+  `search_effects` pode devolver `total`, `results[].effectEvidence` e
+  `results[].evidence` sem recalcular nada. `score` ausente é intencional.
+- **Etapa 6 — avaliação e alinhamento.** Montar o conjunto versionado de
+  perguntas (incluindo #5 nas duas escalas), decidir se a ordenação por
+  |valor| deve ser por classificação+alvo em vez de magnitude bruta, revisitar
+  o pressuposto de que todo `reducao_*` reduz desvantagem e **revisar o
+  vocabulário de `type`** do portão (candidatos medidos:
+  `maneuver_skill_test`, `expertise_improvement`, `damage_bonus`,
+  `PV_recovery`, `move_improvement` e as grafias compostas de `magias`).
+- **Etapa 7 — embeddings/LLM.** Fora do MVP; esta etapa é 100% dados + texto,
+  sem rede e sem dependência nova.
