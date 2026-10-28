@@ -6,8 +6,9 @@
 > Etapa 1 (modelo de resultado e resolução de fontes) registrada em §11,
 > Etapa 2 (API de busca programática) em §13 — gate humano fechado em
 > 2026-10-28 —, Etapa 3 (busca de regras e índice remissivo) em §14,
-> gate humano fechado em 2026-10-28, e Etapa 4 (busca de efeitos) em §15,
-> gate humano fechado em 2026-10-28.
+> gate humano fechado em 2026-10-28, Etapa 4 (busca de efeitos) em §15 e
+> Etapa 5 (servidor MCP) em §16, ambas com gate humano fechado em
+> 2026-10-28.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -1395,14 +1396,14 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
 
 ## 16. Estado da Etapa 5 — servidor MCP
 
-> **Implementada em 2026-10-28; aguardando validação humana.** Os itens do
+> **Implementada em 2026-10-28; gate humano fechado em 2026-10-28.** Os itens do
 > SPEC §11/Etapa 5 estão entregues: SDK instalado como peer opcional, entry
 > point executável e documentado, as quatro ferramentas expostas, o protocolo
 > stdio testado (schema, saída JSON, erros, pureza do stdout) e exemplos de
 > configuração de cliente. Verde em `npx vitest run spec/ts/mcp/` →
 > **47 passed** e `npx tsx scripts/validate-etapa5.ts` → **76 checks ✓, 0 ✗,
-> exit 0**. **Não** marquei a Etapa como ✓ no
-> `SPEC-tormenta20-knowledge-ai.md` nem editei o SPEC.
+> exit 0**. A Etapa está marcada como ✓ no
+> `SPEC-tormenta20-knowledge-ai.md`.
 >
 > **Troca de SDK registrada em 2026-10-28 (decisão 1):** a entrega inicial usou
 > `@modelcontextprotocol/sdk` (linha v1, legada); a versão final usa a linha

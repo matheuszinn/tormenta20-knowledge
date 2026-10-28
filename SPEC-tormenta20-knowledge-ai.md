@@ -563,14 +563,23 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 > `outro`/CD 10 é dificuldade) — a fixture #5 sem escopo caiu de 364 para
 > **309** entidades e o recorte de equipamento ficou em **83**.
 
-### Etapa 5 — MCP
+### Etapa 5 — MCP — ✓ CONCLUÍDA
 
-- Adicionar SDK MCP e entry point executável/documentado.
-- Expor `search_knowledge`, `get_entity`, `search_effects` e `search_rules`.
-- Testar input schema, ferramentas, saída JSON, erros e protocolo stdio.
-- Documentar exemplos de configuração em um cliente MCP compatível.
+- Adicionar SDK MCP e entry point executável/documentado. ✓ (`@modelcontextprotocol/server` v2 como peer opcional; bin `tormenta20-mcp`; `docs/mcp.md` + `docs/examples/`)
+- Expor `search_knowledge`, `get_entity`, `search_effects` e `search_rules`. ✓ (nomes congelados; camada de tools sem SDK, via `tormenta20/mcp/tools`)
+- Testar input schema, ferramentas, saída JSON, erros e protocolo stdio. ✓ (47 specs, incluindo processo filho real via stdio)
+- Documentar exemplos de configuração em um cliente MCP compatível. ✓
 
-**Saída:** um cliente MCP consegue consultar a biblioteca sem uma API key de LLM.
+**Saída:** um cliente MCP consegue consultar a biblioteca sem uma API key de LLM. ✓
+
+> **Gate do humano fechado em 2026-10-28:** `scripts/validate-etapa5.ts`
+> executado pelo maintainer (76 checks ✓, 0 ✗, exit 0) e
+> `npx vitest run spec/ts/mcp/` → 47 passed. Contrato, 24 decisões e
+> limitações em `docs/knowledge-query.md` §16.
+>
+> **Desvios registrados:** o SDK é a linha v2 (`@modelcontextprotocol/server`),
+> não o `@modelcontextprotocol/sdk` v1 (legado, 17 deps) — a v1 não suporta
+> a spec MCP 2026-07-28; e o piso de Node subiu para 20+ (a 18 está EOL).
 
 ### Etapa 6 — qualidade, avaliação e release
 
