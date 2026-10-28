@@ -1,8 +1,10 @@
-# Knowledge Query — Auditoria e linha de base (Fase 0)
+# Knowledge Query — Auditoria, linha de base e estado das Etapas
 
 > Documento vivo. **Status:** linha de base verde após Etapa 0 (inspeção, correção
 > do gap `livros` em `db/seeds.rb`, criação de fixtures de avaliação) **e**
-> limpeza do drift conhecido (9 lanes em 3 rounds, ver §0.1 abaixo).
+> limpeza do drift conhecido (9 lanes em 3 rounds, ver §0.1 abaixo);
+> Etapa 1 (modelo de resultado e resolução de fontes) implementada e registrada
+> em §11.
 >
 > **Escopo confirmado**: este projeto **não vai adicionar `criaturas`** (Etapa 0.5
 > do SPEC está descartada — sem tabela, schema, model ou JSON para monstros/NPCs
@@ -463,15 +465,15 @@ etapa conforme a busca revelar limites.
 
 | #  | Pergunta (PT-BR)                                          | Esperado aparece                                                                 | Proibido aparecer                         | Status |
 |----|-----------------------------------------------------------|----------------------------------------------------------------------------------|-------------------------------------------|--------|
-| 1  | Quais itens dão bônus em Intimidação?                     | itens cuja `description` ou `effects` mencione Intimidação **e** bônus numérico  | itens só com menção incidental             | a definir |
-| 2  | Quais poderes melhoram Intimidação?                       | poderes em `poderes_conciledidos`/`poderes_gerais` com `effects` referindo Intimidação | magia `Bola de Fogo`                     | a definir |
-| 3  | Quais magias mencionam Intimidação?                       | magias com `description`/`effects` mencionando Intimidação                       | regras genéricas                          | a definir |
-| 4  | Onde a regra de Intimidação é explicada?                   | `regras`/`pericias` que descrevam a perícia + entradas em `indice_remissivo`     | —                                         | a definir |
-| 5  | Quais efeitos dão +2 ou mais?                              | entradas com `effects[].value ≥ 2` em `poderes`/`magias`/`encantamentos`        | efeitos sem `value` numérico              | a definir |
+| 1  | Quais itens dão bônus em Intimidação?                     | itens cuja `description` ou `effects` mencione Intimidação **e** bônus numérico  | itens só com menção incidental             | coberto (Etapa 2) |
+| 2  | Quais poderes melhoram Intimidação?                       | poderes em `poderes_conciledidos`/`poderes_gerais` com `effects` referindo Intimidação | magia `Bola de Fogo`                     | coberto (Etapa 2) |
+| 3  | Quais magias mencionam Intimidação?                       | magias com `description`/`effects` mencionando Intimidação                       | regras genéricas                          | coberto (Etapa 2) — base vazia |
+| 4  | Onde a regra de Intimidação é explicada?                   | `regras`/`pericias` que descrevam a perícia + entradas em `indice_remissivo`     | —                                         | coberto (Etapa 2) |
+| 5  | Quais efeitos dão +2 ou mais?                              | entradas com `effects[].value ≥ 2` em `poderes`/`magias`/`encantamentos`        | efeitos sem `value` numérico              | parcial (Etapa 2; classificação por alvo é Etapa 4) |
 | 6  | Buscar entidade "Adaga" pelo nome exato                   | `armas(id="adaga")`                                                              | outros itens/armas                        | determinístico (id) |
 | 7  | Onde aparece "Allihanna"?                                 | `divindades(id="allihanna")` + entradas em `indice_remissivo(tabela="divindades")` | —                                       | determinístico (id) |
 | 8  | Quais requisitos o poder X tem?                            | `poderes(id=X).prerequisites` (JSON)                                              | —                                         | determinístico (id) |
-| 9  | Buscar com acentos diferentes ("Intimidacao")              | mesmas entidades da #1                                                          | —                                         | a definir (normalização) |
+| 9  | Buscar com acentos diferentes ("Intimidacao")              | mesmas entidades da #1                                                          | —                                         | coberto (Etapa 2) |
 | 10 | Buscar "xyzzy123" (não existe)                             | `results: []`                                                            | nada                                      | determinístico |
 | 11 | Criaturas de ND ≥ 5 no livro Ameaças de Arton              | — | — | **fora de escopo** (Etapa 0.5 descartada) |
 | 12 | Quais monstros são mortos-vivos?                          | — | — | **fora de escopo** (Etapa 0.5 descartada) |
@@ -531,10 +533,109 @@ sqlite> SELECT * FROM armas WHERE id = 'xyzzy123';
 
 ---
 
-## 11. O que esta fase **não** faz (escopo das Etapas 1+)
+## 11. Estado da Etapa 1 — modelo de resultado e resolução de fontes
 
-- Não cria o módulo `src/ts/knowledge/` — é a Etapa 2.
-- Não cria tipos `SearchResult`/`SourceReference` — é a Etapa 1.
+> **Implementada e verificada.** Todos os itens do SPEC §11/Etapa 1 estão
+> entregues. Duas pendências detectadas na revisão desta etapa foram fechadas
+> aqui: o subpath público `tormenta20/knowledge` (§11.2) e esta seção de
+> registro.
+
+### 11.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/knowledge/types.ts` | `EntityType` (21 valores), `SourceReference`, `MatchChannel`, `SearchResult`, `SearchOptions`, `SearchResponse`, `GetEntityOptions` |
+| `src/ts/knowledge/sources.ts` | `toSourceReference(ref)` / `toSourceReferences(refs)` — adapter `BookReference` (interno, campos PT) → `SourceReference` (público, campos EN) |
+| `src/ts/knowledge/entity.ts` | `TABLE_TO_ENTITY_TYPE` (19 tabelas), `entityTypeFor(table)` (recusa `indice_remissivo`/`livros`), `toSearchResult(model, table)` |
+| `src/ts/knowledge/index.ts` | barrel do módulo (`@packageDocumentation` com exemplo) |
+| `src/ts/index.ts:68` | `export * as Knowledge from "./knowledge/index.js"` |
+| `spec/ts/knowledge/{types,sources,entity}.test.ts` | 27 specs |
+| `scripts/validate-etapa1.ts` | validação end-to-end contra o DB real |
+
+Os tipos `criatura` e `npc` existem em `EntityType` como reservados
+(Etapa 0.5 cancelada — §12) e não são produzidos por nenhum adapter hoje.
+
+### 11.2 Entrada pública
+
+Duas formas, mesmo código:
+
+```ts
+import { Knowledge } from "tormenta20"                  // namespace no root
+import { toSearchResult } from "tormenta20/knowledge"   // subpath dedicado
+```
+
+O subpath `./knowledge` foi adicionado ao `exports` de `package.json`
+(`./dist/knowledge/index.js` + `.d.ts`), alinhando o pacote distribuído com o
+exemplo já documentado no JSDoc de `src/ts/knowledge/index.ts`. O export map
+passou a expor também `./package.json` (exigido por alguns resolvers de
+workspace). O Typedoc continua com um único entrypoint
+(`src/ts/index.ts`): o namespace `Knowledge` é o que aparece na documentação
+publicada.
+
+### 11.3 Decisões registradas
+
+1. **Namespace no root em vez de flat.** `SearchResult`, `SourceReference` e
+   `BookReference` colidiriam com símbolos já exportados pelo pacote.
+   `Knowledge.*` evita colisão sem renomear nada existente — compatibilidade
+   exigida pelo SPEC §1.6.
+2. **21 valores em `EntityType`, 19 em `TABLE_TO_ENTITY_TYPE`.** A diferença é
+   intencional: `criatura`/`npc` são reservados e `indice_remissivo`/`livros`
+   são metadata — nunca entidades adaptáveis.
+3. **Ausência é representada, não preenchida.** `sources: []` quando a entidade
+   não tem entrada no índice remissivo; `description` **omitida** (nunca `""`)
+   quando ausente ou vazia. `toSourceReference` copia o `BookReference` sem
+   completar campos por dedução.
+4. **`matchedBy` sempre vazio; `score`/`evidence` sempre ausentes.** São
+   responsabilidades da Etapa 2 — os adapters não simulam ranking nem
+   relevância.
+5. **Escopo por tabela.** `bookReferences()` já filtra por `tabela`, o que
+   desambigua ids homônimos (`bola_de_fogo` em `magias` p. 188 vs `pocoes`
+   p. 347).
+
+### 11.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Specs da Etapa 1 | `npx vitest run spec/ts/knowledge/` | **27 passed** (3 arquivos) |
+| Script de validação | `npx tsx scripts/validate-etapa1.ts` | OK — 6 blocos, incluindo refusals e colisão de `tabela` |
+| Typecheck | `npx tsc --noEmit` | **clean** |
+| Build | `npm run build` | `dist/knowledge/{index,entity,sources,types}.{js,d.ts}` gerados |
+| Subpath publicado | consumidor temporário com symlink em `node_modules/tormenta20` | `import("tormenta20/knowledge")` e `Knowledge.*` resolvem os mesmos 5 símbolos |
+| Baseline TS | `npm test` | **205 passed** (29 arquivos) |
+| Baseline Ruby | `bundle exec rspec` | **328 examples, 0 failures** |
+| Lint Ruby | `bundle exec rubocop` | 71 arquivos, **no offenses detected** (offense pré-existente de `tormenta20.gemspec:46` — `irb` antes de `yard` — corrigido em 2026-10-21) |
+
+> **Gate do humano fechado em 2026-10-21:** `scripts/validate-etapa1.ts` e
+> `npx vitest run spec/ts/knowledge/` executados e aprovados pelo maintainer.
+> A Etapa 1 está encerrada; o próximo incremento é a Etapa 2.
+
+### 11.5 Casos cobertos pelo script de validação
+
+- Fonte singular: `adaga` (armas, p. 152), `allihanna` (divindades, p. 103).
+- Multi-fonte: `espinhosa` (melhorias, p. 401 `ameacas_de_arton` + p. 171
+  `t20_eja`), `amuleto_da_robustez` (acessorios_magicos).
+- Colisão de `tabela`: `bola_de_fogo` em `magias` (p. 188) vs `pocoes` (p. 347).
+- Recusa de metadata: `entityTypeFor("indice_remissivo")`,
+  `entityTypeFor("livros")` e `entityTypeFor("unknown_table")` → `null`;
+  `toSearchResult(..., "indice_remissivo")` lança `TypeError`.
+- `description`: presente quando existe, omitida quando não.
+
+### 11.6 Pendências deixadas para a Etapa 2
+
+- `matchedBy`, `score` e `evidence` nunca são preenchidos — os adapters não
+  sabem o que casou com a consulta.
+- Não existem `searchKnowledge` nem `getEntity`; só `toSearchResult` por
+  tabela.
+- Nenhuma normalização de texto (acentos/caixa/sinônimos): os adapters não
+  comparam strings, só resolvem fontes.
+
+---
+
+## 12. O que a Etapa 0 **não** faz (escopo das Etapas 2+)
+
+- **Não cria busca.** `searchKnowledge`, `getEntity`, `searchRules` e
+  `searchEffects` são Etapas 2–4. A Etapa 1 entrega apenas adapters
+  (`toSearchResult`, `toSourceReferences`).
 - Não cria normalização de texto (sem acentos, caixa, sinônimos) — Etapa 2.
 - **Não cria `criaturas` (Ameaças de Arton) — Etapa 0.5 descartada.** Sem
   tabela, schema, model ou JSON para monstros/NPCs. As perguntas 11–14 da
@@ -544,8 +645,149 @@ sqlite> SELECT * FROM armas WHERE id = 'xyzzy123';
 
 ---
 
-*Próxima revisão: ao fim da Etapa 1 (modelo `SearchResult`/`SourceReference`).
-O helper de múltiplas fontes já está documentado em §2.3
-(`getBookReferencesFor`/`bookReferences()` no TS e
-`BookReferenceable#book_references` no Ruby), expondo o que existe em
-`indice_remissivo` sem inferir.*
+*Próxima revisão: revisão humana da Etapa 2 — `searchKnowledge`/`getEntity`
+com normalização de texto, resultados reais da §9 e pendências para as
+Etapas 3+.*
+
+---
+
+## 13. Estado da Etapa 2 — API de busca programática
+
+> **Implementada em 2026-10-21; aguardando validação humana.** Os itens do
+> SPEC §11/Etapa 2 estão entregues e verdes localmente. A Etapa **não** foi
+> marcada como ✓ no `SPEC-tormenta20-knowledge-ai.md` — só o maintainer fecha
+> esse gate, depois de rodar `scripts/validate-etapa2.ts` e
+> `npx vitest run spec/ts/knowledge/`.
+
+### 13.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/knowledge/normalize.ts` | `normalize`, `stripAccents`, `tokenize`, `toIdCandidate` — NFD + remoção de marcas combinantes, minúsculas, pontuação como separador, `+` preservado para modificadores |
+| `src/ts/knowledge/search.ts` | `searchKnowledge` (SPEC §5.2) e `getEntity` (SPEC §5.3); ranking determinístico de 7 níveis, dedupe por `(type, id)`, filtros `types`/`bookIds`, `includeIndex` |
+| `src/ts/knowledge/index.ts` | Barrel do `tormenta20/knowledge`: exporta os dois módulos novos |
+| `src/ts/index.ts` | `Knowledge.*` já existente passa a expor `searchKnowledge`, `getEntity` e os helpers de normalização |
+| `spec/ts/knowledge/normalize.test.ts` | **13 specs** — acentos, cedilha, caixa, pontuação, `+`, tokens, slug de ID |
+| `spec/ts/knowledge/search.test.ts` | **27 specs** — validação, SQL injection, vazio, acentos, dedupe, filtro de tipo, filtro de livro, determinismo, colisão de tabela, índice |
+| `scripts/validate-etapa2.ts` | Validação end-to-end contra o DB real; 9 fixtures da §9 + CLI `search`/`get`/`normalize` |
+
+Nenhum tipo público novo foi necessário: `SearchOptions`, `SearchResponse` e
+`GetEntityOptions` já existiam desde a Etapa 1. `score` e `evidence`
+continuam **ausentes** dos resultados.
+
+### 13.2 Fixtures da §9 cobertas nesta etapa
+
+Execução real em 2026-10-21 (`npx tsx scripts/validate-etapa2.ts`):
+
+| # | Pergunta | Resultado real | Status |
+|---|---|---|---|
+| 1 | Itens com bônus em Intimidação | `itens`: `bandana` (p. 165; `matchedBy=description,effect`; `effects: { bonus_intimidacao: 1 }`). Menção incidental (`rinoceronte`, "chifre intimidador") não casa com `intimidacao`. | coberto |
+| 2 | Poderes que melhoram Intimidação | 18 poderes, incluindo `voz_poderosa`, `autoridade_eclesiastica`, `integrante_de_guilda`, `olhos_vermelhos`. Nenhuma magia vazou. | coberto |
+| 3 | Magias que mencionam Intimidação | **0** — nenhuma magia do DB atual contém "Intimidação" em `description`/`effects`/`enhancements`. Não é falha da API: é ausência de dado na base. | coberto (base vazia) |
+| 4 | Onde a regra de Intimidação é explicada | `pericias/intimidacao` (p. 126; `matchedBy=name,description,effect,structured,index`) | coberto |
+| 5 | Efeitos com +2 ou mais | Aproximação lexical: 7 resultados de `intimidacao` têm valor numérico ≥ 2 em `effects`/`efeito`/`properties` (`macabra`, `macabro`, `materia_vermelha`, `autoridade_eclesiastica`, `envolto_em_misterio`, `integrante_de_guilda`, `voz_poderosa`). Classificar bônus **por alvo** é Etapa 4. | parcial |
+| 6 | Nome exato "Adaga" | `searchKnowledge({query:"Adaga", types:["arma"], limit:1})` → `armas/adaga` p. 152; `getEntity` confirma. Sem `limit`, `mordida_do_diabo` aparece abaixo (match de descrição, tier inferior). | coberto |
+| 7 | Onde aparece "Allihanna" | `divindades/allihanna` (p. 103; `matchedBy` inclui `index` e `name`) + `poder/armadura_de_allihanna` p. 136 + raças com `devotos` contendo `allihanna`. | coberto |
+| 8 | Requisitos do poder X | Fora do contrato de `SearchResult`; `prerequisites` continua acessível pelo modelo (`Poder.prerequisites`), mas não é serializado na busca. | inalterado (Etapa 4) |
+| 9 | Busca sem acento | `"intimidacao"` e `"Intimidação"` retornam os mesmos 36 resultados, na mesma ordem; `SearchResult.name` preserva "Intimidação". | coberto |
+| 10 | "xyzzy123" | `searchKnowledge` → `results: []`, `total: 0`; `getEntity` → `null`. | coberto |
+
+### 13.3 Decisões registradas
+
+1. **Ranking em 7 tiers, determinístico.** `0` ID exato (inclui query
+   slugificada, ex.: `"Bola de Fogo"` → `bola_de_fogo`), `1` nome
+   normalizado inteiro, `2` nome normalizado como substring, `3` campo
+   estruturado (tipo/categoria/escola/lista de perícias), `4` descrição,
+   `5` efeitos/campos mecânicos, `6` índice remissivo. Empates: ordem
+   canônica de `TABLE_TO_ENTITY_TYPE` e depois `id` — nunca `localeCompare`,
+   para não variar entre ambientes/ICU.
+2. **Normalização é interna.** A query é normalizada para comparação; o
+   `SearchResult` sempre devolve `name`/`description` na grafia original.
+   Nenhum campo normalizado vaza para o contrato público.
+3. **Aliases/sinônimos ficam para depois.** O SPEC §6.2 menciona dicionário
+   extensível de sinônimos; a Etapa 2 entrega apenas acento/caixa/pontuação.
+4. **`+` é preservado na normalização.** Tormenta20 escreve modificadores
+   como `+2`; remover o sinal perderia a distinção entre `+2` e `2`.
+5. **Chaves de JSON de efeito entram no canal `effect`.** `effects` como
+   `{"bonus_intimidacao": 1}` carrega significado na chave; só os valores
+   deixariam `bandana`/`macabra`/`osso_de_megalokk` invisíveis ao termo
+   "Intimidação". O extrator inclui chaves e valores de `effects`, `efeito`,
+   `properties`, `benefits`, `uses`, `abilities`, etc.
+6. **`structured` cobre listas de perícias.** As classes casam com
+   "Intimidação" porque `Classe.skills.choose_from` lista a perícia. É o canal
+   estruturado, não o textual.
+7. **`getEntity` não ranqueia e deixa `matchedBy: []`.** É lookup por ID, não
+   busca. Com `type` omitido, a primeira tabela na ordem canônica vence
+   (determinístico; ex.: `bola_de_fogo` resolveria `pocoes` antes de `magias`).
+   A forma tipada (`type: "magia"`/`"pocao"`) continua sendo o caminho
+   recomendado para IDs homônimos.
+8. **`limit`:** default 10; maior que 50 é **capado silenciosamente** para
+   50 (SPEC §5.2: "validar e limitar o máximo"); negativo, fracionário,
+   `NaN`/`Infinity` lançam `RangeError`.
+9. **`query` vazia/só espaços lança `RangeError`.** Query só de pontuação
+   (`"!!!"`) normaliza para `""` e retorna lista vazia — não deve casar com
+   tudo nem lançar erro.
+10. **`bookIds` filtra resultados, não fontes.** Se a entidade tem ao menos
+    uma `source` do livro pedido, ela entra; `sources` continua com **todas**
+    as referências (multi-fonte preservada). Entidade sem fonte no livro é
+    excluída.
+11. **`total` é a contagem deduplicada depois dos filtros e antes do
+    `limit`.** `results.length ≤ limit ≤ 50`.
+12. **`includeIndex` default `true`.** O índice remissivo é canal de
+    descoberta (tier 6); `includeIndex: false` desliga só esse canal.
+13. **SQL 100% parametrizado.** O módulo de busca não interpola a query em
+    SQL. Entidades são lidas pela camada de modelos (`all()`/`find()` e
+    getters/`toH()`); `indice_remissivo` é lido via `IndiceRemissivo.all()`.
+    O teste de injeção (`"'; DROP TABLE armas; --"`) retorna `[]` e a tabela
+    continua intacta.
+14. **19 tabelas, nunca metadata.** `indice_remissivo` e `livros` não são
+    `SearchResult.type`; `criatura`/`npc` continuam reservados e sem tabela.
+15. **Sem `score`/`evidence`.** A Etapa 2 preenche apenas `matchedBy`
+    (ordem fixa: `name`, `description`, `effect`, `structured`, `index`).
+16. **Fixture #3 é vazia na base atual; fixture #5 é parcial.** Registrado
+    aqui em vez de fabricar resultados ou declarar cobertura total. O script
+    falha se uma fixture esperada sumir, mas aceita explicitamente esses dois
+    casos documentados.
+
+### 13.4 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Specs da Etapa 2 | `npx vitest run spec/ts/knowledge/` | **67 passed** (5 arquivos; 40 novos: 13 normalize + 27 search) |
+| Typecheck | `npx tsc --noEmit` | **clean** |
+| Build | `npm run build` | `dist/knowledge/{normalize,search}.{js,d.ts}` + maps gerados |
+| Script de validação | `npx tsx scripts/validate-etapa2.ts` | OK — 9 fixtures, 0 falhas, exit 0 |
+| Baseline TS | `npm test` | **245 passed** (31 arquivos) |
+| Baseline Ruby | `bundle exec rspec` | **328 examples, 0 failures** (nenhum arquivo Ruby/Python alterado) |
+
+### 13.5 Casos cobertos pelo script de validação
+
+- `#1` itens: `bandana`, canais `description`/`effect`, sem vazamento de magia.
+- `#2` poderes: 18 resultados, todos `type: "poder"`, `Bola de Fogo` excluída.
+- `#3` magias: 0 resultados, explicitamente rotulado como base vazia.
+- `#4` perícia `intimidacao` p. 126 com canal `index`.
+- `#5` valores numéricos ≥ 2 em efeitos (com nota de que a classificação por
+  alvo é Etapa 4).
+- `#6` primeiro resultado de `"Adaga"` é `armas/adaga` p. 152; `getEntity`
+  confirma; match de descrição inferior documentado.
+- `#7` `divindades/allihanna` p. 103 com canal `index`.
+- `#9` `"intimidacao"` e `"Intimidação"` produzem a mesma lista/ordem.
+- `#10` `xyzzy123` → `[]` e `getEntity` → `null`.
+
+### 13.6 O que fica para as Etapas 3+
+
+- **Etapa 3 — `searchRules` e API dedicada do índice remissivo.** A Etapa 2
+  usa o índice só como canal de descoberta; ainda não há busca de regras
+  retornando termos/páginas associados como contrato próprio.
+- **Etapa 4 — `searchEffects`.** A fixture #5 só foi aproximada
+  lexicalmente; classificação `structured`/`text_match`/`unclassified`,
+  operação (`bonus`/`penalty`) e `minValue`/`maxValue` são Etapa 4.
+- **`score` e `evidence`.** Continuam reservados; nenhum valor é simulado.
+- **Etapa 5 — MCP.** `searchKnowledge`/`getEntity` já são funções puras
+  reutilizáveis pelos handlers, mas o servidor MCP não existe.
+- **Etapa 7 — embeddings/LLM.** Fora do MVP; a busca é 100% lexical.
+- **Cobertura de #3 depende de dados.** Se magias passarem a mencionar
+  Intimidação, `validate-etapa2.ts` já reporta a contagem; nenhuma mudança de
+  código é necessária.
+
+---

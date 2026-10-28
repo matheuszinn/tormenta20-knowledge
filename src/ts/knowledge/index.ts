@@ -1,18 +1,20 @@
 /**
  * @packageDocumentation
  *
- * Knowledge Engine — types and adapters for querying the Tormenta20 base.
+ * Knowledge Engine — types, adapters and the programmatic search API for
+ * querying the Tormenta20 base.
  *
- * Etapa 1 of the SPEC: foundation only. No search logic yet (that's Etapa 2).
+ * Etapa 1 delivered the result model and source resolution. Etapa 2 adds
+ * Portuguese normalization plus `searchKnowledge` / `getEntity` (lexical
+ * ranking, no LLM/embeddings). `score` and `evidence` remain reserved for
+ * later Etapas.
  *
  * @example
  * ```ts
- * import { Arma } from "tormenta20"
- * import { toSearchResult } from "tormenta20/knowledge"
+ * import { Knowledge } from "tormenta20"
  *
- * const adaga = Arma.find("adaga")!
- * const sr = toSearchResult(adaga, "armas")
- * // => { id: "adaga", type: "arma", name: "Adaga", sources: [...], matchedBy: [] }
+ * Knowledge.searchKnowledge({ query: "intimidacao", types: ["item"] })
+ * Knowledge.getEntity({ id: "adaga", type: "arma" })
  * ```
  */
 export type {
@@ -33,3 +35,17 @@ export {
   TABLE_TO_ENTITY_TYPE,
   type KnowledgeModelLike,
 } from "./entity.js";
+
+export {
+  normalize,
+  stripAccents,
+  tokenize,
+  toIdCandidate,
+} from "./normalize.js";
+
+export {
+  searchKnowledge,
+  getEntity,
+  DEFAULT_LIMIT,
+  MAX_LIMIT,
+} from "./search.js";

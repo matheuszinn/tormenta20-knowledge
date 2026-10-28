@@ -42,8 +42,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "activesupport", "~> 8.0"
   spec.add_dependency "sqlite3", "~> 2.0"
 
-  spec.add_development_dependency "yard"
   spec.add_development_dependency "irb"
+  spec.add_development_dependency "yard"
 
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html
