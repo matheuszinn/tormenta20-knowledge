@@ -41,10 +41,10 @@ Tormenta20.indice_remissivo.buscar_termo("magia")
 ```ruby
 entrada = Tormenta20.indice_remissivo.first
 
-entrada.termo        # => "guerreiro (classe)"
-entrada.pagina       # => 64
-entrada.tabela       # => "classes"
-entrada.registro_id  # => "guerreiro"
+entrada.termo        # => "Aggelus"
+entrada.pagina       # => 24
+entrada.tabela       # => "racas"
+entrada.registro_id  # => "aggelus"
 entrada.associado?   # => true
 
 entrada.livro.nome        # => "Tormenta 20 - Edição Jogo do Ano"
@@ -60,7 +60,7 @@ entrada.to_h  # Hash completo (exclui nils com compact)
 Tormenta20.livros.find("t20_eja").indice_remissivo_entries
 
 # A partir de qualquer model via BookReferenceable
-Tormenta20.classes.find("guerreiro").book_reference  # => "T20 - EJA, p. 64"
+Tormenta20.classes.find("guerreiro").book_reference  # => "T20 - EJA, p. 70"
 ```
 
 ## BookReferenceable
@@ -71,8 +71,8 @@ O concern `BookReferenceable` está incluído em todos os models e usa o índice
 # Todos os métodos disponíveis em qualquer model
 record = Tormenta20.classes.find("arcanista")
 
-record.book_reference  # => "T20 - EJA, p. 36"   (nil se não indexado)
-record.page            # => 36
+record.book_reference  # => "T20 - EJA, p. 42"   (nil se não indexado)
+record.page            # => 42
 record.book            # => "T20 - EJA"
 record.full_book       # => "Tormenta 20 - Edição Jogo do Ano"
 ```
@@ -100,6 +100,6 @@ Tormenta20.indice_remissivo
 # => { "classes" => 14, "condicoes" => 30, "origens" => 35, ... }
 
 # Verificar se um registro está indexado
-Tormenta20.classes.find("guerreiro").page  # => 64
+Tormenta20.classes.find("guerreiro").page  # => 70
 Tormenta20.itens.first.page                # => nil (não indexado)
 ```

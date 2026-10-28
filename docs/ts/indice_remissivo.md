@@ -40,16 +40,19 @@ IndiceRemissivo.query()
 Todos os modelos expõem `bookReference()` que consulta este índice internamente:
 
 ```ts
-import { Classe, Magia, Raca } from 'tormenta20'
+import { Classe, Magia, Raca, Tabela } from 'tormenta20'
 
 Classe.find("guerreiro")?.bookReference()
-// => { livro: "Tormenta 20 - Edição Jogo do Ano", pagina: 64, formatted: "T20 - EJA, p. 64" }
+// => { livro: "Tormenta 20 - Edição Jogo do Ano", pagina: 70, formatted: "T20 - EJA, p. 70", … }
 
 Magia.find("bola_de_fogo")?.bookReference()
-// => { ..., pagina: 80, formatted: "T20 - EJA, p. 80" }
+// => { ..., pagina: 188, formatted: "T20 - EJA, p. 188", … }
 
 Raca.find("elfo")?.bookReference()
-// => null  (se não indexado)
+// => { ..., pagina: 28, formatted: "T20 - EJA, p. 28", … }
+
+Tabela.find("jogatina_resultados")?.bookReference()
+// => null  (a tabela existe, mas não tem entrada no índice remissivo)
 ```
 
 ## Exemplos

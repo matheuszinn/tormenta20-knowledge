@@ -39,24 +39,27 @@ classe.mp_per_level    # PM por nivel (ex: 3)
 ### Pericias
 
 ```ruby
-classe.mandatory_skills     # Pericias obrigatorias
-# => ["Luta", "Fortitude"]
+classe.mandatory_skills     # Perícias obrigatórias (ou grupos "escolha uma")
+# => [{ "choose_one" => [{ "name" => "Luta", "attribute" => "For" },
+#                        { "name" => "Pontaria", "attribute" => "Des" }] },
+#     { "name" => "Fortitude", "attribute" => "Con" }]
 
-classe.choose_skills_amount # Quantidade de pericias a escolher
-# => 4
+classe.choose_skills_amount # Quantidade de perícias a escolher
+# => 2
 
-classe.available_skills     # Pericias disponiveis para escolha
-# => ["Atletismo", "Cavalgar", "Intimidacao", ...]
+classe.available_skills     # Perícias disponíveis para escolha
+# => [{ "name" => "Adestramento", "attribute" => "Car" },
+#     { "name" => "Atletismo", "attribute" => "For" }, ...]
 ```
 
 ### Proficiencias
 
 ```ruby
 classe.weapon_proficiencies  # Proficiencias em armas
-# => ["simples", "marciais"]
+# => ["marciais"]
 
 classe.armor_proficiencies   # Proficiencias em armaduras
-# => ["leves", "pesadas"]
+# => ["pesadas"]
 
 classe.shield_proficiency?   # Proficiencia em escudos
 # => true

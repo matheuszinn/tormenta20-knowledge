@@ -62,7 +62,7 @@ magia.extraCostsInfo()
 // => { material_component: "enxofre", pm_sacrifice: 2, ... } | null
 
 magia.bookReference()
-// => { livro: "...", pagina: 80, formatted: "T20 - EJA, p. 80" } | null
+// => { livro: "...", pagina: 188, formatted: "T20 - EJA, p. 188" } | null
 ```
 
 ## Exemplos

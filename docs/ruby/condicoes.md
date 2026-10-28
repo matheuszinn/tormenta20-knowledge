@@ -73,5 +73,5 @@ paralisado = Tormenta20.condicoes.find("paralisado")
 paralisado.effects.each { |e| puts "- #{e}" }
 
 # Referência de livro
-Tormenta20.condicoes.find("abalado").book_reference  # => "T20 - EJA, p. 394"
+Tormenta20.condicoes.find("abalado").book_reference  # => "T20 - EJA, p. 400"
 ```

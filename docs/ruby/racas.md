@@ -64,5 +64,5 @@ elfo.attribute_bonuses  # => { "destreza" => 2, ... }
 Tormenta20.racas.select(&:pequeno?)
 
 # Referência de livro
-Tormenta20.racas.find("minotauro").book_reference  # => "T20 - EJA, p. 25"
+Tormenta20.racas.find("minotauro").book_reference  # => "T20 - EJA, p. 31"
 ```

@@ -1,0 +1,73 @@
+# Acessórios Mágicos
+
+Acesso: `Tormenta20.acessorios`
+
+Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **73 registros** na base (`acessorios_magicos`): 21 menores, 23 médios, 27 maiores e 2 artefatos.
+
+## Atributos
+
+| Atributo | Tipo | Descrição |
+|----------|------|-----------|
+| `id` | String | Identificador único |
+| `name` | String | Nome do acessório |
+| `categoria` | String | Categoria de poder: `"menor"`, `"medio"`, `"maior"` ou `"artefato"` |
+| `preco` | Integer / nil | Preço em tibares |
+| `roll_min` | Integer / nil | Menor rolagem na tabela de tesouro |
+| `roll_max` | Integer / nil | Maior rolagem na tabela de tesouro |
+| `description` | String / nil | Descrição do item |
+| `efeito` | Hash | Efeitos mecânicos estruturados |
+
+## Scopes (Filtros)
+
+```ruby
+Tormenta20.acessorios.menores
+Tormenta20.acessorios.medios
+Tormenta20.acessorios.maiores
+
+# Artefatos não têm scope dedicado
+Tormenta20.acessorios.where(categoria: "artefato")
+```
+
+Combinando filtros:
+
+```ruby
+# Maiores ordenados por preço
+Tormenta20.acessorios.maiores.order(:preco)
+```
+
+## Métodos de Instância
+
+```ruby
+anel = Tormenta20.acessorios.find("anel_da_protecao")
+
+anel.categoria   # => "menor"
+anel.preco       # => 9000
+anel.efeito      # => { "bonus_defesa" => 2 }
+
+anel.book_reference  # => "T20 - EJA, p. 348"   (nil se não indexado)
+anel.page            # => 348
+```
+
+## Exemplos
+
+```ruby
+# Acessórios que dão bônus de defesa
+Tormenta20.acessorios.all.select { |a| a.efeito.key?("bonus_defesa") }.each do |a|
+  puts "#{a.name}: +#{a.efeito['bonus_defesa']}"
+end
+
+# Mais caros de cada categoria
+Tormenta20.acessorios.maiores.order(preco: :desc).limit(5).each do |a|
+  puts "#{a.name} — T$ #{a.preco}"
+end
+
+# Contar por categoria
+Tormenta20.acessorios.group(:categoria).count
+# => { "menor" => 21, "medio" => 23, "maior" => 27, "artefato" => 2 }
+```
+
+## Notas
+
+- `categoria` é a **faixa de poder** do acessório (menor/médio/maior/artefato), não o tipo físico do objeto. O tipo (anel, amuleto, capa) não é uma coluna — está no nome.
+- `efeito` é lido como Hash: aceita tanto JSON cru quanto hash já parseado, e devolve `{}` quando o campo está vazio ou inválido — não levanta exceção.
+- Existem 2 registros em `artefato` sem scope correspondente; use `where(categoria: "artefato")`.

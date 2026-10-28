@@ -2,7 +2,20 @@
   "mcpServers": {
     "tormenta20": {
       "command": "npx",
-      "args": ["-y", "tormenta20-mcp"],
+      "args": [
+        "--yes",
+        "--package=tormenta20",
+        "--package=@modelcontextprotocol/server",
+        "--",
+        "tormenta20-mcp"
+      ],
+      "env": {
+        "TORMENTA20_DB_MODE": "built_in"
+      }
+    },
+    "tormenta20-projeto-local": {
+      "command": "npx",
+      "args": ["tormenta20-mcp"],
       "env": {
         "TORMENTA20_DB_MODE": "built_in"
       }

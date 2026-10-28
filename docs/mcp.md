@@ -33,35 +33,65 @@ Instale-o para usar o servidor MCP: npm i @modelcontextprotocol/server
 
 Requisitos: **Node.js 20+** (o SDK MCP exige 20; a linha 18 está EOL).
 
+O binário `tormenta20-mcp` é declarado pelo pacote **`tormenta20`** (`package.json` →
+`bin`), não por um pacote próprio. Não existe pacote `tormenta20-mcp` na registry, então
+`npx -y tormenta20-mcp` sozinho não instala nada: o `npx` só encontra o bin depois que
+`tormenta20` está instalado no projeto (ou via `npm exec --package=tormenta20`).
+
 ## Uso
 
 ```bash
+# com tormenta20 + peer instalados no projeto
 npx tormenta20-mcp                      # banco distribuído com o pacote
 npx tormenta20-mcp --db ./minha-base.sqlite3
 npx tormenta20-mcp --help
 npx tormenta20-mcp --version
+
+# sem instalar nada no projeto (npm baixa os dois pacotes num diretório temporário)
+npm exec --yes --package=tormenta20 --package=@modelcontextprotocol/server -- tormenta20-mcp
 ```
 
 ### Configuração de cliente
 
 Claude Desktop (`claude_desktop_config.json`), VS Code e a maioria dos clientes usam o
 mesmo formato `mcpServers` com `command`/`args`/`env`. Exemplo completo em
-[`docs/examples/mcp-client-config.json`](examples/mcp-client-config.json):
+[`docs/examples/mcp-client-config.json`](examples/mcp-client-config.json).
+
+Com `tormenta20` e o peer instalados no projeto (o `npx` resolve o bin do próprio pacote):
 
 ```json
 {
   "mcpServers": {
     "tormenta20": {
       "command": "npx",
-      "args": ["-y", "tormenta20-mcp"]
+      "args": ["tormenta20-mcp"]
     }
   }
 }
 ```
 
-Variante com caminho absoluto (recomendada se o host não herdar o `PATH` do shell — o
-Claude Desktop **não** carrega o profile do shell, então `node`/`npx` podem não ser
-encontrados):
+Sem instalar nada no projeto (o `npm exec` baixa `tormenta20` + peer num diretório
+temporário e executa o bin de lá):
+
+```json
+{
+  "mcpServers": {
+    "tormenta20": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--package=tormenta20",
+        "--package=@modelcontextprotocol/server",
+        "--",
+        "tormenta20-mcp"
+      ]
+    }
+  }
+}
+```
+
+Variante com caminho absoluto (a mais confiável para clientes desktop — o Claude Desktop
+**não** carrega o profile do shell, então `node`/`npx` podem não ser encontrados):
 
 ```json
 {
@@ -306,6 +336,11 @@ o servidor — não há hot-swap.
 
 ## Limitações conhecidas
 
+- **O pacote é ESM-only.** `require("tormenta20")` em CommonJS lança
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`: o mapa `exports` do `package.json` só declara a condição
+  `import` (nenhum subpath tem `require`). Use `import` — ou `await import("tormenta20")`
+  dentro de um arquivo CommonJS. O binário `tormenta20-mcp` não é afetado: ele é executado
+  pelo Node, não importado pelo seu código.
 - **O servidor não chama LLM.** Ele entrega dados e ferramentas; o host escolhe o modelo.
   Isso o mantém agnóstico de provedor.
 - **O banco é um artefato distribuído com o pacote.** Atualizar o pacote traz um banco novo;

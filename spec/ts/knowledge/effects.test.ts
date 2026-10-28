@@ -388,6 +388,176 @@ describe("knowledge/searchEffects", () => {
     })
   })
 
+  describe("attribute alias symmetry — full name and short form are the same target", () => {
+    it('matches the `acc_carisma` +4 through "Carisma", not only through "car"', () => {
+      const response = searchEffects({ target: "Carisma", entityTypes: ["magia"], limit: 50 })
+      const aparencia = findResult(response, "aparencia_perfeita", "magia")
+
+      expect(aparencia).toBeDefined()
+      const accumulation = evidenceAt(aparencia!, "magias.effects[1].amount")
+      expect(accumulation).toEqual({
+        text: "4",
+        classification: "structured",
+        source: "magias.effects[1].amount",
+        value: 4,
+        operation: "bonus",
+        // the reported target keeps the spelling the DATA uses (`car`), it is
+        // never rewritten to the query's spelling
+        target: "car",
+      })
+      // the `set_carisma` sibling is still gated: assignment, not +20
+      expect(aparencia!.effectEvidence.some((item) => item.value === 20)).toBe(false)
+      const setItem = evidenceAt(aparencia!, "magias.effects[0].value")
+      expect(setItem).toMatchObject({ classification: "unclassified", operation: "neutral", target: "car" })
+      expect(setItem?.value).toBeUndefined()
+    })
+
+    it('keeps the short alias "car" working (the match is symmetric)', () => {
+      const response = searchEffects({ target: "car", entityTypes: ["magia"], limit: 50 })
+      const aparencia = findResult(response, "aparencia_perfeita", "magia")
+
+      expect(aparencia).toBeDefined()
+      expect(evidenceAt(aparencia!, "magias.effects[1].amount")).toMatchObject({
+        classification: "structured",
+        value: 4,
+        operation: "bonus",
+        target: "car",
+      })
+    })
+
+    it('matches `bonus_atributo.destreza` from both "Destreza" and "des"', () => {
+      for (const target of ["Destreza", "des"]) {
+        const response = searchEffects({ target, entityTypes: ["acessorio_magico"], limit: 50 })
+        const pulseiras = findResult(response, "pulseiras_da_celeridade", "acessorio_magico")
+
+        expect(pulseiras, `target "${target}"`).toBeDefined()
+        expect(
+          evidenceAt(pulseiras!, "acessorios_magicos.efeito.bonus_atributo.destreza")
+        ).toMatchObject({
+          classification: "structured",
+          value: 2,
+          operation: "bonus",
+          target: "destreza",
+        })
+      }
+    })
+
+    it('reaches the short form `for` from the accented full name "Força"', () => {
+      const response = searchEffects({ target: "Força", entityTypes: ["magia"], limit: 50 })
+      const animar = findResult(response, "animar_objetos", "magia")
+
+      expect(animar).toBeDefined()
+      const leaves = animar!.effectEvidence.filter((item) => item.target === "for")
+      expect(leaves.length).toBeGreaterThan(0)
+      // `attribute: "for,des,pv"` resolves to its first known token (`for`)
+      expect(leaves[0].source).toBe("magias.effects[0].amount")
+
+      // and the reverse direction: the short alias reaches the full spelling
+      const reverse = searchEffects({ target: "for", entityTypes: ["acessorio_magico"], limit: 50 })
+      expect(
+        evidenceAt(findResult(reverse, "cinto_da_forca_do_gigante", "acessorio_magico")!, "acessorios_magicos.efeito.bonus_atributo.forca")
+      ).toMatchObject({ classification: "structured", value: 2, target: "forca" })
+    })
+
+    it('matches "int" to `inteligencia` as an alias-group member, never as a substring', () => {
+      // group member: `int` IS Inteligência, so the structured leaf must match
+      const byAlias = searchEffects({ target: "int", entityTypes: ["acessorio_magico"], limit: 50 })
+      expect(
+        evidenceAt(findResult(byAlias, "tiara_da_sapiencia", "acessorio_magico")!, "acessorios_magicos.efeito.bonus_atributo.inteligencia")
+      ).toMatchObject({ classification: "structured", value: 2, target: "inteligencia" })
+
+      // not a substring: `intel` is a mere prefix of the full name, not an alias
+      expect(searchEffects({ target: "intel", entityTypes: ["acessorio_magico"] }).total).toBe(0)
+
+      // and `int` does not leak into skills whose name merely contains it
+      expect(findResult(searchEffects({ target: "int", entityTypes: ["melhoria"], limit: 50 }), "macabra")).toBeUndefined()
+    })
+  })
+
+  describe("bookkeeping keys never become modifiers", () => {
+    it("never reports the adaptation price `custo_adaptacao` as a value", () => {
+      const bounded = searchEffects({ minValue: 2, entityTypes: ["armadura"], limit: 50 })
+      expect(findResult(bounded, "armadura_completa", "armadura")).toBeUndefined()
+
+      // an unbounded scan must not surface the price as proof either
+      const broad = searchEffects({ entityTypes: ["armadura"], limit: 50 })
+      const completa = findResult(broad, "armadura_completa", "armadura")
+      expect(completa?.effectEvidence.some((item) => item.value === 200)).toBeFalsy()
+      expect(
+        allEvidence(broad).some((item) => (item.source ?? "").includes("custo_adaptacao"))
+      ).toBe(false)
+    })
+
+    it("never reports a PM cost (`custo_pm`) as a +2 modifier", () => {
+      // `botas_aladas` carries `custo_pm: 2` — a cost to cast, not a bonus
+      const response = searchEffects({ minValue: 2, entityTypes: ["acessorio_magico"], limit: 50 })
+      expect(findResult(response, "botas_aladas", "acessorio_magico")).toBeUndefined()
+
+      const broad = searchEffects({ entityTypes: ["acessorio_magico"], limit: 50 })
+      for (const item of allEvidence(broad)) {
+        expect(item.source ?? "").not.toMatch(/\.custo_pm$/)
+      }
+    })
+
+    it("never reports a duration in rounds (`duracao_rodadas`) as a value, but keeps the raw text", () => {
+      const response = searchEffects({ target: "duracao", entityTypes: ["item"], limit: 50 })
+      const rounds: Record<string, number> = {
+        cicuta: 3,
+        nevoa_toxica: 3,
+        peconha_concentrada: 3,
+        peconha_potente: 3,
+        po_de_lich: 5,
+      }
+
+      for (const [id, value] of Object.entries(rounds)) {
+        const poison = findResult(response, id, "item")
+        expect(poison, id).toBeDefined()
+        // the datum stays visible as evidence …
+        expect(evidenceAt(poison!, "itens.effects.falha.duracao_rodadas")).toEqual({
+          text: `duracao_rodadas: ${value}`,
+          classification: "unclassified",
+          source: "itens.effects.falha.duracao_rodadas",
+          operation: "neutral",
+        })
+      }
+
+      // … but the number is never a modifier, in any query shape
+      expect(
+        allEvidence(response).some(
+          (item) => (item.source ?? "").endsWith(".duracao_rodadas") && item.value !== undefined
+        )
+      ).toBe(false)
+      const bounded = searchEffects({ minValue: 2, entityTypes: ["item"], limit: 50 })
+      for (const id of Object.keys(rounds)) {
+        expect(findResult(bounded, id, "item"), id).toBeUndefined()
+      }
+    })
+
+    it("keeps modifiers that merely contain a bookkeeping word", () => {
+      // `reducao_custo_pm` starts with `reducao_`, so the prefix rule misses it
+      const items = searchEffects({ minValue: 1, maxValue: 1, entityTypes: ["item"], limit: 50 })
+      expect(evidenceAt(findResult(items, "po_de_cristal", "item")!, "itens.effects.reducao_custo_pm")).toMatchObject({
+        text: "reducao_custo_pm: 1",
+        classification: "unclassified",
+        value: 1,
+        operation: "bonus",
+      })
+
+      const melhorias = searchEffects({ target: "custo", entityTypes: ["melhoria"], limit: 50 })
+      expect(
+        evidenceAt(findResult(melhorias, "harmonizada", "melhoria")!, "melhorias.effects.reducao_custo_pm_habilidade")
+      ).toMatchObject({ value: 1, operation: "bonus" })
+      expect(
+        evidenceAt(findResult(melhorias, "harmonizado", "melhoria")!, "melhorias.effects.reducao_custo_pm_magia")
+      ).toMatchObject({ value: 1, operation: "bonus" })
+
+      const penalidade = searchEffects({ target: "penalidade", entityTypes: ["melhoria"] })
+      expect(
+        evidenceAt(findResult(penalidade, "ajustada", "melhoria")!, "melhorias.effects.reducao_penalidade_armadura")
+      ).toMatchObject({ value: 1, operation: "bonus" })
+    })
+  })
+
   describe("hedges", () => {
     it("marks a hedged description sentence unclassified and clears its value", () => {
       const response = searchEffects({ target: "diplomacia", entityTypes: ["item"] })

@@ -1,9 +1,11 @@
 const MODEL_LABELS = {
+  acessorios_magicos: "Acessórios Mágicos",
   armas: "Armas",
   armaduras: "Armaduras",
   classes: "Classes",
   condicoes: "Condições",
   divindades: "Divindades",
+  encantamentos: "Encantamentos",
   escudos: "Escudos",
   indice_remissivo: "Índice Remissivo",
   itens: "Itens",
@@ -12,9 +14,12 @@ const MODEL_LABELS = {
   materiais_especiais: "Materiais Especiais",
   melhorias: "Melhorias",
   origens: "Origens",
+  pericias: "Perícias",
+  pocoes: "Poções",
   poderes: "Poderes",
   racas: "Raças",
   regras: "Regras",
+  tabelas: "Tabelas",
 }
 
 function buildNav(container, activeSrc) {
@@ -45,9 +50,13 @@ function buildNav(container, activeSrc) {
   }
 
   const homeActive = !activeSrc ? ' class="active"' : ""
+  const mcpActive = activeSrc === "mcp.md" ? ' class="active"' : ""
+  const queryActive = activeSrc === "knowledge-query.md" ? ' class="active"' : ""
   container.innerHTML = `
     <span class="sidebar-section">Docs</span>
     <a href="index.html"${homeActive}>Home</a>
+    <a href="viewer.html?src=mcp.md"${mcpActive}>Servidor MCP</a>
+    <a href="viewer.html?src=knowledge-query.md"${queryActive}>Knowledge Engine</a>
     <a href="typedoc/" target="_blank" rel="noopener noreferrer">TypeDoc (TS/JS) <span class="badge badge-ts">TS</span></a>
     <a href="https://rubydoc.info/gems/tormenta20" target="_blank" rel="noopener noreferrer">RubyDoc <span class="badge badge-rb">RB</span></a>
     <span class="sidebar-section">Modelos</span>

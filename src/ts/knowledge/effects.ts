@@ -195,28 +195,51 @@ const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze(
 // ── Vocabulary (built at runtime from `pericias`) ────────────────────────────
 
 /**
- * Attribute/stat aliases accepted as targets. Full names, the short forms used
- * by `effects[].attr`, the three core stats and the collective
- * `todos_os_testes`. The typo `cos` is deliberately NOT included.
+ * Attribute/stat aliases, as **equivalence groups**. The data encodes the same
+ * target in two spellings: the full Portuguese name (`racas.attribute_bonuses`
+ * keys, `bonus_atributo`) and the short form used by `magias.effects[].attribute`
+ * (`for`, `des`, `car`, …). Those are the same target and must match each
+ * other, so each group lists every spelling of one attribute.
+ *
+ * The typo `cos` is deliberately NOT included: it is bad data, not an alias.
  */
-const ATTRIBUTE_ALIASES: ReadonlySet<string> = new Set([
-  "forca",
-  "destreza",
-  "constituicao",
-  "inteligencia",
-  "sabedoria",
-  "carisma",
-  "for",
-  "des",
-  "con",
-  "int",
-  "sab",
-  "car",
-  "pv",
-  "pm",
-  "def",
-  "todos_os_testes",
-])
+const ATTRIBUTE_ALIAS_GROUPS: readonly (readonly string[])[] = [
+  ["forca", "for"],
+  ["destreza", "des"],
+  ["constituicao", "con"],
+  ["inteligencia", "int"],
+  ["sabedoria", "sab"],
+  ["carisma", "car"],
+  ["pv"],
+  ["pm"],
+  ["def"],
+  ["todos_os_testes"],
+]
+
+/**
+ * Flat membership set: "is this token a known attribute alias?" (used to
+ * resolve targets on both sides of the query).
+ */
+const ATTRIBUTE_ALIASES: ReadonlySet<string> = new Set(ATTRIBUTE_ALIAS_GROUPS.flat())
+
+/**
+ * `alias → every spelling of the same attribute` (each alias maps to its whole
+ * group, itself included). Used to compare a requested target against the
+ * spelling the data happens to use. Comparison is always **exact token**, never
+ * substring: `"int"` matches `"inteligencia"` because they are group members,
+ * not because one is contained in the other.
+ */
+const ATTRIBUTE_EQUIVALENTS: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const map = new Map<string, Set<string>>()
+  for (const group of ATTRIBUTE_ALIAS_GROUPS) {
+    for (const alias of group) {
+      const equivalents = map.get(alias) ?? new Set<string>()
+      for (const member of group) equivalents.add(member)
+      map.set(alias, equivalents)
+    }
+  }
+  return map
+})()
 
 /** Target vocabulary: skill ids/names (from the DB) + attribute aliases. */
 interface Vocabulary {
@@ -262,6 +285,20 @@ function mentions(text: string, needle: string): boolean {
   if (needle.length === 0) return false
   const haystack = tokenStream(text)
   return haystack.length > 0 && haystack.includes(` ${needle} `)
+}
+
+/**
+ * `true` when both (already normalized) tokens name the same target: either an
+ * exact match or two spellings of the same attribute (`"carisma"`/`"car"`).
+ *
+ * Never a substring match: the equivalence map only contains whole aliases, so
+ * `"int"` matches `"inteligencia"` as a group member, while `"intel"` — a mere
+ * prefix — matches nothing.
+ */
+function sameTarget(a: string | undefined, b: string | undefined): boolean {
+  if (a === undefined || b === undefined) return false
+  if (a === b) return true
+  return ATTRIBUTE_EQUIVALENTS.get(a)?.has(b) ?? false
 }
 
 // ── Hedges ───────────────────────────────────────────────────────────────────
@@ -743,6 +780,8 @@ const CLASSIFICATION_RANK: Readonly<Record<EffectClassification, number>> = Obje
  *   (`set_carisma`, `cura`, `outro`, unknown types, …) → `unclassified`, NO
  *   value and operation `neutral`: the raw text stays as evidence, but no
  *   `+N` is claimed (SPEC §5.4);
+ * - the leaf is a bookkeeping field (price, cost, page, weight, duration, …)
+ *   → same gate: the text stays, the number is dropped;
  * - hedge → `unclassified`, value cleared;
  * - exact target + numeric value → `structured`;
  * - exact target, or the requested target mentioned as a whole token run →
@@ -756,7 +795,7 @@ function classifyItem(
   table: string,
   column: string
 ): EffectEvidence {
-  const gatedOut = item.valueGate === "non_modifier"
+  const gatedOut = item.valueGate === "non_modifier" || isBookkeepingLeaf(item.path)
   const hedged = isHedged(item.rawText)
   const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value))
   const operation = gatedOut ? "neutral" : detectOperation(item)
@@ -813,6 +852,29 @@ const MODIFIER_SEGMENT =
 const NON_MODIFIER_SEGMENT =
   /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|target|id|created_at|updated_at)$/
 
+/**
+ * Bookkeeping **prefixes**: the same fields when they carry a qualifier
+ * (`custo_adaptacao: 200`, `custo_pm: 2`, `preco_base`, `espaco_ocupado`, …).
+ * Anchored at the start of the key, so a real modifier that merely *contains*
+ * one of these words keeps its value: `reducao_custo_pm`,
+ * `reducao_custo_pm_magia`, `reducao_custo_pm_habilidade` and
+ * `reducao_penalidade_armadura` all start with `reducao_` and are untouched.
+ *
+ * `duracao_`/`duration_` are here because a duration in rounds is a length of
+ * time, not a magnitude (`duracao_rodadas: 3` on the poison items). Bare
+ * `duracao`/`duration` are NOT listed: they only ever hold prose in this data,
+ * so they never produce a value in the first place. No `duracao_*`/`duration_*`
+ * key in the data is a genuine modifier (checked: only `duracao_rodadas` and
+ * `duration_details` exist).
+ */
+const NON_MODIFIER_PREFIX =
+  /^(custo_|preco_|price_|peso_|weight_|espaco_|pagina_|roll_min_|roll_max_|duracao_|duration_)/
+
+/** Is this path segment bookkeeping (a price, a cost, a page, a weight, …)? */
+function isBookkeepingSegment(segment: string): boolean {
+  return NON_MODIFIER_SEGMENT.test(segment) || NON_MODIFIER_PREFIX.test(segment)
+}
+
 /** Own segment plus the nearest non-index parent segment. */
 function segmentContext(path: string): { own: string; parent: string } {
   const segments = path.split(/[.[\]]+/).filter((segment) => segment.length > 0)
@@ -829,11 +891,22 @@ function isModifierLeaf(path: string, value: number | undefined): boolean {
 }
 
 function isModifierItem(item: ExtractedItem): boolean {
-  const { own, parent } = segmentContext(item.path)
-  const ownKey = stripAccents(own).toLowerCase()
-  const parentKey = stripAccents(parent).toLowerCase()
-  if (NON_MODIFIER_SEGMENT.test(ownKey) || NON_MODIFIER_SEGMENT.test(parentKey)) return false
+  if (isBookkeepingLeaf(item.path)) return false
   return isModifierLeaf(item.path, item.value)
+}
+
+/**
+ * Does the item sit on — or directly under — a bookkeeping field (a price, a
+ * cost, a page, a weight, a page range, a duration)? Such a leaf may be real
+ * data, but its number is never a modifier magnitude: the caller keeps the text
+ * and drops the number.
+ */
+function isBookkeepingLeaf(path: string): boolean {
+  const { own, parent } = segmentContext(path)
+  return (
+    isBookkeepingSegment(stripAccents(own).toLowerCase()) ||
+    isBookkeepingSegment(stripAccents(parent).toLowerCase())
+  )
 }
 
 // ── Prose channel ────────────────────────────────────────────────────────────
@@ -1146,10 +1219,11 @@ function collectCandidates(
 /**
  * Keeps only the evidence relevant to the query.
  *
- * With a `target`, an item must resolve to that target or mention it. Without
- * a target there is nothing to match, so the item must carry a modifier (a
- * numeric value or a modifier-ish key) — otherwise every JSON leaf would
- * become evidence.
+ * With a `target`, an item must resolve to that target (exactly or through an
+ * attribute-alias group: `"Carisma"` ⇄ `"car"`) or mention it as a whole token
+ * run. Without a target there is nothing to match, so the item must carry a
+ * modifier (a numeric value or a modifier-ish key) — otherwise every JSON leaf
+ * would become evidence.
  */
 function isRelevant(
   item: ExtractedItem,
@@ -1157,7 +1231,7 @@ function isRelevant(
   requestedTarget: string | undefined
 ): boolean {
   if (requestedTarget === undefined) return isModifierItem(item)
-  if (evidence.target === requestedTarget) return true
+  if (sameTarget(evidence.target, requestedTarget)) return true
   return mentions(item.path, requestedTarget) || mentions(item.rawText, requestedTarget)
 }
 

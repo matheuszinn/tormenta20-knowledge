@@ -13,7 +13,7 @@ Tri-language library (Ruby, TypeScript, Python) exposing Tormenta20 TTRPG data t
 - `src/ts/**` — TS models + entrypoint (re-exports from `src/ts/index.ts`)
 - `src/python/**` — Python bindings (lightweight)
 - `db/seeds.rb` and `src/ts/seeder.ts` — **two parallel seeders** writing the same DB
-- `docs/{ruby,ts}/` — generated API docs; `typedoc` builds `docs/`
+- `docs/{ruby,ts}/` — referência por model, **escrita à mão** (21 models × 2 linguagens), servida por `docs/viewer.html`; `npm run docs` (typedoc) gera `docs/typedoc/`
 
 Three parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`.
 
@@ -119,7 +119,7 @@ Known translation sites (TS seeder):
 
 6. ~~**Melhorias `efeito` is dropped by the TS seeder.**~~ **Resolvido (Round 1)** — TS agora lê `efeito ?? effects ?? {}` via `mapMelhoria` em `src/ts/seeder.ts`. Ruby `bin/build_db` já lia `efeito || effects`. 35 arquivos que usavam `efeito` agora populam `melhorias.effects`. `materiais_especiais.applicable_to` ainda é `[]` em alguns caminhos — verificar caso a caso.
 
-8. **Builds refuse when any JSON has `needs_review`.** All three build paths (`npm run seed`, `bin/build_db`, `db/seeds.rb`) deep-scan `src/json/**` for a `needs_review` key (any truthy value, at any depth) and abort listing every flagged file:line before touching the DB. Currently flagged: `deuses/hippion.json`, `equipamentos/itens/animais/elefante.json` (`$.besta_de_carga`), `racas/mashin.json`, `racas/soterrado.json`, `racas/trog_anao.json`. To unblock: fix the data and delete the flag — never bypass the guard.
+8. **Builds refuse when any JSON has `needs_review`.** All three build paths (`npm run seed`, `bin/build_db`, `db/seeds.rb`) deep-scan `src/json/**` for a `needs_review` key (any truthy value, at any depth) and abort listing every flagged file:line before touching the DB (guard em `src/ts/seeder.ts:56` e `bin/build_db:618`). **Hoje nenhum arquivo está marcado** — as cinco entradas que apareciam aqui (`deuses/hippion.json`, `equipamentos/itens/animais/elefante.json` em `$.besta_de_carga`, `racas/mashin.json`, `racas/soterrado.json`, `racas/trog_anao.json`) tiveram o dado corrigido e a flag removida, e `grep -rn needs_review src/json` volta vazio. O guard continua valendo: marcar um arquivo **bloqueia o build inteiro** até o dado ser corrigido. Nunca contorne o guard — corrija o JSON e apague a flag.
 
 7. ~~`npm run seed` aborts on `racas` ("no column named page")~~ — fixed by adding `page`, `livro_id`, `longevidade`, `devotos` columns and making `seedRacas` map explicitly. **Round 1**: `livro_id TEXT REFERENCES livros(id)` agora tem FK. If you change `db/schema.sql`, delete the local `db/tormenta20.sqlite3` (gitignored, generated) before re-seeding — `CREATE TABLE IF NOT EXISTS` will not add columns to an existing DB file.
 
@@ -164,5 +164,5 @@ Known translation sites (TS seeder):
 - No `.opencode/opencode.json`, no pre-commit, no codegen pipeline beyond the seeders.
 - Coverage uploaded to Codecov from both runtimes; ruby flag = `ruby`, ts flag = `typescript`. Tokens live in CI secrets.
 - `vite/vitest`: coverage provider `v8`, output in `coverage/{ts,ruby}`.
-- `typedoc` generates `docs/ts/**`; YARD generates `docs/ruby/**`. Deploy to GitHub Pages is `deploy-docs.yml` (path-filtered on `src/ts/**`, `typedoc.json`, `docs/**`, README).
+- `typedoc` gera `docs/typedoc/` (`npm run docs`; `typedoc.json` → `out: "docs/typedoc"`), **não** `docs/ts/**` — as páginas de `docs/{ts,ruby}/` são escritas à mão. O YARD aponta para `docs/ruby/` (`.yardopts`) mas não roda no CI; a referência Ruby publicada é o rubydoc.info. Deploy to GitHub Pages is `deploy-docs.yml` (path-filtered on `src/ts/**`, `typedoc.json`, `docs/**`, README).
 - Publishing: `publish-gem.yml` for Ruby, `publish-npm.yml` for npm. Both run on tag releases. `npm version ${tag}` is run by CI.

@@ -18,7 +18,7 @@ Registra os livros cujos índices remissivos estão disponíveis na gem. Usado i
 livro = Tormenta20.livros.find("t20_eja")
 
 livro.indice_remissivo_entries        # Todas as entradas do índice deste livro
-livro.indice_remissivo_entries.count  # => 1098
+livro.indice_remissivo_entries.count  # => 1796
 ```
 
 ## Exemplos
@@ -40,4 +40,7 @@ end
 
 | ID | Nome | Abreviação | Entradas |
 |----|------|------------|----------|
-| `t20_eja` | Tormenta 20 - Edição Jogo do Ano | T20 - EJA | 1098+ |
+| `ameacas_de_arton` | Tormenta 20 - Ameaças de Arton | T20 - Ameaças | 289 |
+| `t20_eja` | Tormenta 20 - Edição Jogo do Ano | T20 - EJA | 1796 |
+
+Total: 2 livros e 2085 entradas no `indice_remissivo`.

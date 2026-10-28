@@ -61,7 +61,7 @@ Poder.count()
 const poder = Poder.find("ataque_poderoso")!
 
 poder.bookReference()
-// => { livro: "...", pagina: 112, formatted: "T20 - EJA, p. 112" } | null
+// => { livro: "...", pagina: 135, formatted: "T20 - EJA, p. 135" } | null
 ```
 
 ## Exemplos

@@ -1,0 +1,673 @@
+{
+  "version": 2,
+  "updatedAt": "2026-10-28",
+  "dataVersion": {
+    "package": "0.0.0",
+    "dbFile": "db/tormenta20.sqlite3"
+  },
+  "cases": [
+    {
+      "id": "s9-1-search-effects-itens-intimidacao",
+      "source": "SPEC §9 #1",
+      "question": "Quais itens dão bônus em Intimidação?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "target": "Intimidação", "entityTypes": ["item"], "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": ["item:bandana"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 1,
+          "returned": 1,
+          "item:bandana": {
+            "name": "Bandana",
+            "matchedBy": ["description", "effect"],
+            "sources[0].bookId": "t20_eja",
+            "sources[0].page": 165,
+            "effectEvidence[*].value": [1, null],
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 1,
+            "effectEvidence[0].operation": "bonus",
+            "effectEvidence[0].target": "intimidacao",
+            "effectEvidence[0].source": "itens.effects.bonus_intimidacao",
+            "effectEvidence[1].classification": "text_match",
+            "effectEvidence[1].source": "itens.description"
+          }
+        }
+      },
+      "notes": "Único item com bônus comprovado em Intimidação: o canal estruturado (`itens.effects.bonus_intimidacao`) prova +1; a frase da descrição é só `text_match`. Menção incidental em descrição de outro item não entra porque não há alvo resolvido."
+    },
+    {
+      "id": "s9-1-search-knowledge-itens-intimidacao",
+      "source": "SPEC §9 #1",
+      "question": "Quais itens mencionam Intimidação?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Intimidação", "types": ["item"], "limit": 50 }
+      },
+      "expect": {
+        "mustInclude": ["item:bandana"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 1,
+          "returned": 1,
+          "results[*].id": ["bandana"],
+          "results[*].type": ["item"],
+          "item:bandana": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 165
+          }
+        }
+      },
+      "notes": "Mesmo item da fixture #1 pelo canal de busca geral. `matchedBy` não inclui `name` nem `index`: a bandana não tem Intimidação no nome e o índice remissivo dela não cita o termo."
+    },
+    {
+      "id": "s9-2-search-effects-poderes-intimidacao",
+      "source": "SPEC §9 #2",
+      "question": "Quais poderes melhoram Intimidação, segundo o dado estruturado?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "target": "Intimidação", "entityTypes": ["poder"], "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": [
+          "poder:olhos_vermelhos",
+          "poder:voz_poderosa",
+          "poder:presenca_aterradora",
+          "poder:adaptavel"
+        ],
+        "mustExclude": ["magia:bola_de_fogo"],
+        "exhaustive": false,
+        "minCount": 10,
+        "fields": {
+          "total": 15,
+          "returned": 15,
+          "poder:olhos_vermelhos": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 134,
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 1,
+            "effectEvidence[0].target": "intimidacao",
+            "effectEvidence[0].source": "poderes.effects.skill_bonuses[0].base"
+          },
+          "poder:voz_poderosa": {
+            "effectEvidence[0].classification": "text_match",
+            "effectEvidence[0].value": null
+          },
+          "poder:adaptavel": {
+            "sources[0].bookId": "ameacas_de_arton",
+            "effectEvidence[0].classification": "text_match",
+            "effectEvidence[0].value": null
+          }
+        }
+      },
+      "notes": "15 poderes citam Intimidação em `poderes.effects` (prosa ou estrutura). Só `olhos_vermelhos` tem valor numérico comprovado; os demais são `text_match`. Poderes cuja única ligação é um pré-requisito (ex.: `brado_assustador`) aparecem em `search_knowledge`, mas NÃO aqui: `poderes.prerequisites` está fora do escopo de efeitos (Etapa 4)."
+    },
+    {
+      "id": "s9-2-search-knowledge-poderes-intimidacao",
+      "source": "SPEC §9 #2",
+      "question": "Quais poderes mencionam Intimidação?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Intimidação", "types": ["poder"], "limit": 50 }
+      },
+      "expect": {
+        "mustInclude": [
+          "poder:olhos_vermelhos",
+          "poder:voz_poderosa",
+          "poder:presenca_aterradora"
+        ],
+        "mustExclude": ["magia:bola_de_fogo"],
+        "exhaustive": false,
+        "minCount": 10,
+        "fields": {
+          "total": 18,
+          "returned": 18,
+          "poder:olhos_vermelhos": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 134
+          },
+          "poder:voz_poderosa": {
+            "matchedBy": ["description", "effect"]
+          }
+        }
+      },
+      "notes": "Busca lexical: 18 poderes citam o termo em nome/descrição/efeitos/pré-requisitos. Inclui `brado_assustador`, cujo casamento vem de `prerequisites` — é menção, não melhoria de Intimidação. Por isso a lista não é exaustiva e a precisão não é calculada."
+    },
+    {
+      "id": "s9-3-magias-intimidacao-vazio",
+      "source": "SPEC §9 #3",
+      "question": "Quais magias mencionam a perícia Intimidação?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Intimidação", "types": ["magia"], "limit": 50 }
+      },
+      "expect": {
+        "mustInclude": [],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 0,
+        "fields": {
+          "total": 0,
+          "returned": 0,
+          "results": [],
+          "note": "Nenhum resultado na base para esta consulta."
+        }
+      },
+      "notes": "A base atual tem ZERO magias citando Intimidação. O caso afirma o vazio honesto: qualquer magia inventada aqui falha a lista `results`. Vazio é dado, não erro (`isError` ausente)."
+    },
+    {
+      "id": "s9-4-regra-intimidacao-pericia",
+      "source": "SPEC §9 #4",
+      "question": "Onde a regra de Intimidação é explicada?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_rules",
+        "args": { "query": "Intimidação", "types": ["pericia"], "limit": 10, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": ["pericia:intimidacao"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 2,
+          "returned": 2,
+          "results[*].id": ["intimidacao", "vontade"],
+          "pericia:intimidacao": {
+            "matchKind": "content",
+            "matchedBy": ["name", "description", "effect", "structured", "index"],
+            "sources[0].bookId": "t20_eja",
+            "sources[0].page": 126,
+            "indexTerms[0].term": "Intimidação",
+            "indexTerms[0].page": 126,
+            "indexTerms[0].recordId": "intimidacao",
+            "indexTerms[0].entityType": "pericia"
+          },
+          "indexOccurrences[0].term": "Intimidação (perícia)",
+          "indexOccurrences[0].page": 120,
+          "indexOccurrences[0].entityType": null,
+          "indexOccurrences[0].recordId": null,
+          "indexOccurrences[0].table": null,
+          "indexOccurrences[1].recordId": "intimidacao",
+          "indexOccurrencesTruncated": false
+        }
+      },
+      "notes": "`matchKind: \"content\"` porque a perícia em si casou (nome, descrição, usos e índice). A primeira ocorrência de índice (p. 120) é ÓRFÃ: aponta para a página 120, não para uma entidade — o payload a lista como pista, sem fabricar `pericia` nenhuma. A perícia Vontade aparece porque a descrição de Intimidação a cita."
+    },
+    {
+      "id": "s9-5-efeitos-minvalue-2",
+      "source": "SPEC §9 #5",
+      "question": "Quais efeitos fornecem bônus de +2 ou mais?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "minValue": 2, "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": [
+          "magia:invisibilidade",
+          "item:luneta",
+          "melhoria:macabra",
+          "poder:curandeira_perfeita"
+        ],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 50,
+        "fields": {
+          "total": 302,
+          "returned": 50,
+          "magia:invisibilidade": {
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 20,
+            "effectEvidence[0].operation": "bonus",
+            "effectEvidence[0].target": "furtividade",
+            "effectEvidence[0].source": "magias.effects[0].amount"
+          },
+          "item:luneta": {
+            "effectEvidence[0].value": 5,
+            "effectEvidence[0].target": "percepcao"
+          },
+          "melhoria:macabra": {
+            "effectEvidence[0].value": 2,
+            "effectEvidence[0].target": "intimidacao"
+          }
+        }
+      },
+      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 302 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. Eram 309 antes de os campos de escrituração serem barrados: `armadura_completa` (`custo_adaptacao: 200`) e `botas_aladas` (`custo_pm: 2`) saíram com a regra de prefixo de preço/custo, e os cinco venenos cujo único número era `duracao_rodadas` (3 ou 5) saíram com a regra de duração. Duração, preço e custo não são magnitude de modificador."
+    },
+    {
+      "id": "s9-6-nome-exato-adaga",
+      "source": "SPEC §9 #6",
+      "question": "Encontre a entidade pelo nome exato \"Adaga\".",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Adaga", "types": ["arma"], "limit": 10 }
+      },
+      "expect": {
+        "mustInclude": ["arma:adaga"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 2,
+          "returned": 2,
+          "results[*].id": ["adaga", "mordida_do_diabo"],
+          "arma:adaga": {
+            "name": "Adaga",
+            "matchedBy": ["name", "description", "structured", "index"],
+            "sources[0].bookId": "t20_eja",
+            "sources[0].page": 152,
+            "sources[1]": null
+          }
+        }
+      },
+      "notes": "Casamento exato de nome vem primeiro (tier 1). `mordida_do_diabo` (Ameaças, p. 394) é um EXTRA legítimo: a descrição cita uma adaga. Por isso o caso não é exaustivo e a lista de extras serve à revisão."
+    },
+    {
+      "id": "s9-6-get-entity-adaga",
+      "source": "SPEC §9 #6",
+      "question": "Qual é a arma de id `adaga`?",
+      "reviewed": false,
+      "call": {
+        "tool": "get_entity",
+        "args": { "id": "adaga", "type": "arma" }
+      },
+      "expect": {
+        "mustInclude": ["arma:adaga"],
+        "mustExclude": [],
+        "exhaustive": true,
+        "minCount": 1,
+        "fields": {
+          "found": true,
+          "entity.id": "adaga",
+          "entity.type": "arma",
+          "entity.name": "Adaga",
+          "entity.matchedBy": [],
+          "entity.sources[0].bookId": "t20_eja",
+          "entity.sources[0].page": 152,
+          "entity.sources[1]": null
+        }
+      },
+      "notes": "Consulta determinística por id: devolve no máximo uma entidade, então o conjunto é enumerável (exaustivo → precisão calculada). `matchedBy` vazio é contrato: lookup não é casamento de busca."
+    },
+    {
+      "id": "s9-7-allihanna-search",
+      "source": "SPEC §9 #7",
+      "question": "Onde aparece \"Allihanna\"?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Allihanna", "types": ["divindade"], "limit": 10 }
+      },
+      "expect": {
+        "mustInclude": ["divindade:allihanna"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 2,
+          "returned": 2,
+          "results[*].id": ["allihanna", "megalokk"],
+          "divindade:allihanna": {
+            "matchedBy": ["name", "description", "effect", "structured", "index"],
+            "sources[0].bookId": "t20_eja",
+            "sources[0].page": 103
+          },
+          "divindade:megalokk": {
+            "sources[0].page": 103
+          }
+        }
+      },
+      "notes": "`megalokk` entra porque a própria descrição cita Allihanna (p. 103) — pista legítima, não erro. O índice remissivo de `allihanna` está em T20 EJA p. 103."
+    },
+    {
+      "id": "s9-7-allihanna-get-entity",
+      "source": "SPEC §9 #7",
+      "question": "Qual é a divindade de id `allihanna` e em que página ela está?",
+      "reviewed": false,
+      "call": {
+        "tool": "get_entity",
+        "args": { "id": "allihanna" }
+      },
+      "expect": {
+        "mustInclude": ["divindade:allihanna"],
+        "mustExclude": [],
+        "exhaustive": true,
+        "minCount": 1,
+        "fields": {
+          "found": true,
+          "entity.type": "divindade",
+          "entity.name": "Allihanna",
+          "entity.matchedBy": [],
+          "entity.sources[0].bookId": "t20_eja",
+          "entity.sources[0].page": 103,
+          "entity.sources[1]": null
+        }
+      },
+      "notes": "Lookup por id sem `type`: a tabela canônica resolve `allihanna` como divindade e a fonte vem do índice (p. 103), não de inferência."
+    },
+    {
+      "id": "s9-9-acento-intimidacao",
+      "source": "SPEC §9 #9",
+      "question": "Buscar \"Intimidacao\", sem acento — o resultado muda?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Intimidacao", "types": ["item"], "limit": 50 }
+      },
+      "expect": {
+        "mustInclude": ["item:bandana"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 1,
+          "returned": 1,
+          "results[*].id": ["bandana"],
+          "item:bandana": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 165
+          }
+        }
+      },
+      "notes": "Equivalência de acento: os mesmos ids, na mesma ordem do caso `s9-1-search-knowledge-itens-intimidacao` (acentuado). Os dois casos compartilham a expectativa `results[*].id` para provar a equivalência."
+    },
+    {
+      "id": "s9-9-caixa-intimidacao",
+      "source": "SPEC §9 #9",
+      "question": "Buscar \"INTIMIDACAO\", em caixa alta e sem acento — o resultado muda?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "INTIMIDACAO", "types": ["item"], "limit": 50 }
+      },
+      "expect": {
+        "mustInclude": ["item:bandana"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 1,
+          "returned": 1,
+          "results[*].id": ["bandana"],
+          "item:bandana": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 165
+          }
+        }
+      },
+      "notes": "Equivalência de caixa: mesmos ids e mesma ordem do caso acentuado. A normalização é a mesma para consulta e para o dado."
+    },
+    {
+      "id": "s9-10-termo-inexistente",
+      "source": "SPEC §9 #10",
+      "question": "Busque uma expressão que não exista na base.",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "xyzzy123", "limit": 10 }
+      },
+      "expect": {
+        "mustInclude": [],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 0,
+        "fields": {
+          "total": 0,
+          "returned": 0,
+          "results": [],
+          "note": "Nenhum resultado na base para esta consulta."
+        }
+      },
+      "notes": "Ausência é dado, não erro: `isError` ausente, `note` presente e nenhuma entidade inventada."
+    },
+    {
+      "id": "surface-search-effects-prose-text-match",
+      "source": "Etapa 4 — distinção epistêmica (prosa)",
+      "question": "Um bônus mencionado só na prosa é prova estruturada?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "target": "Intimidação", "entityTypes": ["poder"], "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": ["poder:adaptavel"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "poder:adaptavel": {
+            "effectEvidence[0].classification": "text_match",
+            "effectEvidence[0].source": "poderes.description",
+            "effectEvidence[0].value": null,
+            "effectEvidence[0].target": null,
+            "effectEvidence[*].value": [null]
+          }
+        }
+      },
+      "notes": "A descrição diz literalmente \"+2 em Intimidação\", mas o número só existe na frase: a evidência é `text_match`, sem `value` e sem `target`. Promover isso a `structured` seria fabricar prova. (O mesmo poder aparece em `s9-2` como melhoria textual, não comprovada.)"
+    },
+    {
+      "id": "surface-search-rules-index-only",
+      "source": "Etapa 3 — índice como pista",
+      "question": "O índice remissivo pode apontar uma página sem existir entidade para ela?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_rules",
+        "args": { "query": "Intimidação (perícia)", "limit": 10, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": [],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 0,
+        "fields": {
+          "total": 0,
+          "returned": 0,
+          "results": [],
+          "note": "Nenhum resultado na base para esta consulta.",
+          "indexOccurrences[0].term": "Intimidação (perícia)",
+          "indexOccurrences[0].page": 120,
+          "indexOccurrences[0].bookId": "t20_eja",
+          "indexOccurrences[0].table": null,
+          "indexOccurrences[0].recordId": null,
+          "indexOccurrences[0].entityType": null,
+          "indexOccurrences[1]": null,
+          "indexOccurrencesTruncated": false
+        }
+      },
+      "notes": "A única ocorrência é órfã (sem `tabela`/`registro_id`): o payload reporta a pista de página 120 em `indexOccurrences` e NÃO cria resultado de entidade. É exatamente a distinção `matchKind: \"content\"` × `indexOccurrences`."
+    },
+    {
+      "id": "surface-get-entity-multifonte-espinhosa",
+      "source": "Etapa 3 — multi-fonte / multi-livro",
+      "question": "Em quais livros e páginas a melhoria Espinhosa aparece?",
+      "reviewed": false,
+      "call": {
+        "tool": "get_entity",
+        "args": { "id": "espinhosa", "type": "melhoria" }
+      },
+      "expect": {
+        "mustInclude": ["melhoria:espinhosa"],
+        "mustExclude": [],
+        "exhaustive": true,
+        "minCount": 1,
+        "fields": {
+          "found": true,
+          "entity.type": "melhoria",
+          "entity.name": "Espinhosa",
+          "entity.sources[*].bookId": ["ameacas_de_arton", "t20_eja"],
+          "entity.sources[*].page": [401, 171],
+          "entity.sources[0].formatted": "T20 - Ameaças, p. 401",
+          "entity.sources[1].formatted": "T20 - EJA, p. 171",
+          "entity.sources[2]": null
+        }
+      },
+      "notes": "Uma entidade, duas fontes reais: Ameaças de Arton p. 401 e T20 EJA p. 171, na ordem determinística `(livro, página)`. Nenhuma fonte é inventada nem deduplicada."
+    },
+    {
+      "id": "etapa4-value-gate-cura-200",
+      "source": "Etapa 4 — value gate (total não é modificador)",
+      "question": "A cura total de 200 PV da magia Segunda Chance aparece como modificador?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "target": "200", "entityTypes": ["magia"], "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": [
+          "magia:runa_de_protecao",
+          "magia:segunda_chance",
+          "magia:refugio",
+          "magia:terremoto"
+        ],
+        "mustExclude": [],
+        "exhaustive": true,
+        "minCount": 4,
+        "fields": {
+          "total": 4,
+          "returned": 4,
+          "results[*].id": [
+            "runa_de_protecao",
+            "segunda_chance",
+            "refugio",
+            "terremoto"
+          ],
+          "magia:segunda_chance": {
+            "effectEvidence[0].classification": "text_match",
+            "effectEvidence[0].value": null,
+            "effectEvidence[1].classification": "unclassified",
+            "effectEvidence[1].text": "200",
+            "effectEvidence[1].source": "magias.effects[0].amount",
+            "effectEvidence[1].operation": "neutral",
+            "effectEvidence[1].target": "pv",
+            "effectEvidence[1].value": null,
+            "effectEvidence[*].value": [null, null]
+          },
+          "magia:runa_de_protecao": { "effectEvidence[*].value": [null] },
+          "magia:refugio": { "effectEvidence[*].value": [null] },
+          "magia:terremoto": { "effectEvidence[*].value": [null] }
+        }
+      },
+      "notes": "O `amount: 200` com `type: \"cura\"` é TOTAL, não modificador: aparece como `unclassified` com `value` ausente. A consulta usa o literal \"200\" porque `search_effects` não filtra por id; restrita a magias, o conjunto é enumerável (verificado por varredura de tokens no payload de efeitos: só estas 4 magias citam o token \"200\"). Exaustivo ⇒ precisão calculada."
+    },
+    {
+      "id": "etapa4-value-gate-set-carisma-20",
+      "source": "Etapa 4 — value gate (set_* não é modificador)",
+      "question": "O valor 20 de `set_carisma` da Aparência Perfeita vira um modificador +20?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_effects",
+        "args": { "target": "Carisma", "entityTypes": ["magia"], "limit": 50, "verbose": true }
+      },
+      "expect": {
+        "mustInclude": ["magia:aparencia_perfeita"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 5,
+        "fields": {
+          "total": 5,
+          "returned": 5,
+          "magia:aparencia_perfeita": {
+            "effectEvidence[*].value": [4, null, null, null, null],
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 4,
+            "effectEvidence[0].operation": "bonus",
+            "effectEvidence[0].target": "car",
+            "effectEvidence[0].source": "magias.effects[1].amount",
+            "effectEvidence[4].classification": "unclassified",
+            "effectEvidence[4].text": "20",
+            "effectEvidence[4].source": "magias.effects[0].value",
+            "effectEvidence[4].value": null,
+            "effectEvidence[4].operation": "neutral"
+          },
+          "magia:mente_divina": { "effectEvidence[0].classification": "text_match" }
+        }
+      },
+      "notes": "Mesma magia, dois tipos de número: o `acc_carisma` (+4) é modificador provado (`structured`, value 4); o `set_carisma` 20 é atribuição absoluta e fica `unclassified` com `value` ausente. A projeção `effectEvidence[*].value` prova que 20 não aparece como valor em nenhuma evidência. A consulta usa o nome completo `\"Carisma\"`: o dado escreve o alvo como `car`, e o motor agora trata as duas grafias como o mesmo atributo (grupo de apelidos, com casamento por token inteiro). O `target` reportado continua sendo a grafia do DADO (`\"car\"`), nunca a da consulta — só a comparação é ampliada."
+    },
+    {
+      "id": "surface-get-entity-ausente",
+      "source": "Contrato MCP — ausência é dado",
+      "question": "O que acontece ao pedir uma entidade que não existe?",
+      "reviewed": false,
+      "call": {
+        "tool": "get_entity",
+        "args": { "id": "nao_existe_xyz", "type": "arma" }
+      },
+      "expect": {
+        "mustInclude": [],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 0,
+        "fields": {
+          "found": false,
+          "note": "A base não contém a entidade \"nao_existe_xyz\"."
+        }
+      },
+      "notes": "`found: false` é sucesso, não erro: `isError` fica ausente e a resposta traz uma `note` em PT-BR. O caso falharia se o servidor inventasse uma entidade ou devolvesse erro."
+    },
+    {
+      "id": "surface-erro-query-vazia",
+      "source": "Contrato MCP — entrada inválida",
+      "question": "Uma consulta vazia é erro de entrada ou resultado vazio?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "" }
+      },
+      "expect": {
+        "isError": true,
+        "messageIncludes": ["obrigatório", "vazio"],
+        "mustInclude": [],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 0,
+        "fields": {
+          "error": "INVALID_INPUT",
+          "message": "\"query\" é obrigatório e não pode ser vazio ou conter apenas espaços.",
+          "hint": "Envie um termo de busca em texto livre, por exemplo \"intimidação\"."
+        }
+      },
+      "notes": "Entrada inválida ≠ ausência: `isError: true` com código, mensagem e dica em PT-BR. O runner também rejeita qualquer payload de erro que contenha stack trace ou caminho de arquivo."
+    },
+    {
+      "id": "parity-search-intimidacao-itens",
+      "source": "SPEC §13 — o mesmo núcleo serve a biblioteca e o MCP",
+      "question": "A resposta pelo MCP e pela biblioteca é a mesma para \"itens que dão bônus em Intimidação\"?",
+      "reviewed": false,
+      "call": {
+        "tool": "search_knowledge",
+        "args": { "query": "Intimidação", "types": ["item"], "limit": 50 }
+      },
+      "parity": { "fn": "searchKnowledge" },
+      "expect": {
+        "mustInclude": ["item:bandana"],
+        "mustExclude": [],
+        "exhaustive": false,
+        "minCount": 1,
+        "fields": {
+          "total": 1,
+          "results[*].id": ["bandana"],
+          "item:bandana": {
+            "matchedBy": ["description", "effect"],
+            "sources[0].page": 165
+          }
+        }
+      },
+      "notes": "Paridade: o runner repete a mesma consulta em `Knowledge.searchKnowledge` e compara ids, `matchedBy` e fontes (livro+página) na mesma ordem. Os dois caminhos usam o mesmo núcleo; o teste falha se divergirem."
+    }
+  ]
+}
