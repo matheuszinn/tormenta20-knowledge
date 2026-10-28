@@ -11,7 +11,14 @@ require "fileutils"
 
 require_relative "../db/seeds_helpers"
 
-DB_PATH = File.expand_path("../db/tormenta20.sqlite3", __dir__)
+# Output path can be overridden with TORMENTA20_DB_PATH (used by
+# scripts/check-seeder-parity.ts to build a throwaway DB). Default behaviour is
+# unchanged: the shipped artifact always lands in db/tormenta20.sqlite3.
+DB_PATH = if ENV["TORMENTA20_DB_PATH"] && !ENV["TORMENTA20_DB_PATH"].empty?
+            File.expand_path(ENV["TORMENTA20_DB_PATH"])
+          else
+            File.expand_path("../db/tormenta20.sqlite3", __dir__)
+          end
 SCHEMA_PATH = File.expand_path("../db/schema.sql", __dir__)
 JSON_BASE_PATH = File.expand_path("../src/json", __dir__)
 
@@ -22,6 +29,7 @@ def main
 
   # Remove existing database
   FileUtils.rm_f(DB_PATH)
+  FileUtils.mkdir_p(File.dirname(DB_PATH))
 
   # Create database and run schema
   puts "Creating schema..."

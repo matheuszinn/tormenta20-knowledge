@@ -1,6 +1,6 @@
 import Database from "better-sqlite3"
-import { readdirSync, readFileSync, statSync } from "fs"
-import { join, dirname, basename } from "path"
+import { opendirSync, readdirSync, readFileSync, statSync } from "fs"
+import { join, dirname } from "path"
 import { fileURLToPath } from "url"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -33,6 +33,35 @@ function loadJsonDir<T>(dir: string): T[] {
     .filter((f) => f.endsWith(".json"))
     .map((f) => readJson<T>(join(dir, f)))
     .filter((p) => (p as Record<string, unknown>).id !== "")
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Directory entries in filesystem order (no sorting).
+ *
+ * Ruby's `Dir.each_child` returns entries in the order the OS reports them,
+ * while Node's `readdirSync` sorts them (libuv uses `alphasort`). `bin/build_db`
+ * walks `poderes/habilidades_de_classe/*` with `Dir.each_child`, and 33 poder
+ * ids exist in more than one class file (e.g. `aumento_de_atributo`,
+ * `conhecimento_magico`, `valentao`). Because duplicate ids are resolved by
+ * "last INSERT OR REPLACE wins", the iteration order decides which class's
+ * row survives. Reading with `opendirSync` reproduces the same order Ruby
+ * sees, so both seeders keep the same row.
+ */
+function readDirRaw(dir: string): string[] {
+  const names: string[] = []
+  const handle = opendirSync(dir)
+  try {
+    for (let entry = handle.readSync(); entry !== null; entry = handle.readSync()) {
+      names.push(entry.name)
+    }
+  } finally {
+    handle.closeSync()
+  }
+  return names
 }
 
 function listJsonFiles(dir: string): string[] {
@@ -111,6 +140,23 @@ export function seed(): void {
   const schema = readFileSync(SCHEMA_PATH, "utf-8")
   db.exec(schema)
 
+  // Column types are read once per table so numbers bound into a TEXT column
+  // can be rendered the way Ruby's sqlite3 gem does. better-sqlite3 binds every
+  // JS number as REAL, and SQLite's TEXT affinity turns that into "1.0";
+  // the Ruby gem binds an Integer as INTEGER and the same column stores "1".
+  const columnTypes = new Map<string, Map<string, string>>()
+  const typeOf = (table: string, column: string): string => {
+    let types = columnTypes.get(table)
+    if (!types) {
+      types = new Map()
+      for (const info of db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string; type: string }>) {
+        types.set(info.name, info.type.toUpperCase())
+      }
+      columnTypes.set(table, types)
+    }
+    return types.get(column) ?? ""
+  }
+
   const insert = db.transaction((table: string, rows: Record<string, unknown>[]) => {
     if (rows.length === 0) return
     const keys = Object.keys(rows[0])
@@ -119,7 +165,9 @@ export function seed(): void {
     const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${cols}) VALUES (${vals})`)
     for (const row of rows) stmt.run(...keys.map((k) => {
       const v = row[k]
-      return typeof v === "object" && v !== null ? JSON.stringify(v) : v
+      if (typeof v === "object" && v !== null) return JSON.stringify(v)
+      if (typeof v === "number" && typeOf(table, k) === "TEXT") return String(v)
+      return v
     }))
   })
 
@@ -155,9 +203,8 @@ export function seed(): void {
   console.log("✓ Tormenta 20 database seeded successfully")
 }
 
-function seedRacas(db: Database.Database, insert: ReturnType<typeof Database.prototype.transaction>): void {
-  const racas = loadJsonDir<Record<string, unknown>>(join(JSON_DIR, "racas"))
-  insert("racas", racas.map((r) => ({
+export function mapRaca(r: Record<string, unknown>): Record<string, unknown> {
+  return {
     id: r.id, name: r.name, description: r.description ?? null,
     size: r.size, movement: r.movement, vision: r.vision ?? "normal",
     vision_range: r.vision_range ?? null,
@@ -166,8 +213,17 @@ function seedRacas(db: Database.Database, insert: ReturnType<typeof Database.pro
     chosen_abilities_amount: r.chosen_abilities_amount ?? 0,
     available_chosen_abilities: r.available_chosen_abilities ?? [],
     page: r.page ?? null, livro_id: r.livro_id ?? null,
-    longevidade: r.longevidade ?? null, devotos: r.devotos ?? [],
-  })))
+    longevidade: r.longevidade ?? null,
+    // Ruby insists the column (explicit INSERT) → NULL when the JSON has no
+    // `devotos`, which is how the base-book races are stored. `[]` would mean
+    // "no deity" and is a different fact from "the book doesn't say".
+    devotos: r.devotos ?? null,
+  }
+}
+
+function seedRacas(db: Database.Database, insert: ReturnType<typeof Database.prototype.transaction>): void {
+  const racas = loadJsonDir<Record<string, unknown>>(join(JSON_DIR, "racas"))
+  insert("racas", racas.map(mapRaca))
   racas.forEach((r) => registerIndiceRemissivo(db, r, "racas"))
 }
 
@@ -215,107 +271,249 @@ const PODER_DIR_TYPE_MAP: Record<string, string> = {
   poderes_de_magia: "poder_magia",
 }
 
+/**
+ * Per-directory shape of the poder mapping in Ruby `bin/build_db`.
+ *
+ * Each group inserts a different column list, which decides what an absent JSON
+ * key becomes: `[]` / `{}` when the column is omitted from the INSERT (schema
+ * default) and `NULL` when the column is listed and the JSON has no value.
+ */
+export interface PoderMapping {
+  /** Value of `effects` when the JSON has none: `{}`, `[]` or `null` (NULL). */
+  effectsDefault: Record<string, unknown> | unknown[] | null
+  /** Value of `prerequisites` when the JSON has none: `[]` or `null` (NULL). */
+  prerequisitesDefault: unknown[] | null
+  /** Ruby reads `requirements` first for these groups; the others read only `prerequisites`. */
+  requirementsFallback: boolean
+  /**
+   * `true` when Ruby calls `.to_json` on the value (so a bare string becomes a
+   * JSON string, `"ver_texto"`); `false` for the groups imported column by
+   * column, where a non-container value is bound as-is.
+   */
+  jsonEncodeStrings: boolean
+}
+
+export const PODER_MAPPINGS: Record<string, PoderMapping> = {
+  // `(data["effects"] || {}).to_json` + `(data["prerequisites"] || []).to_json`
+  habilidades_de_raca: {
+    effectsDefault: {},
+    prerequisitesDefault: [],
+    requirementsFallback: false,
+    jsonEncodeStrings: true,
+  },
+  // `effects` from the JSON; `requirements || prerequisites || []`
+  habilidades_de_classe: {
+    effectsDefault: {},
+    prerequisitesDefault: [],
+    requirementsFallback: true,
+    jsonEncodeStrings: true,
+  },
+  // `(data["effects"] || []).to_json` + `requirements || prerequisites || []`
+  poderes_gerais: {
+    effectsDefault: [],
+    prerequisitesDefault: [],
+    requirementsFallback: true,
+    jsonEncodeStrings: true,
+  },
+  // These three are imported column-by-column: a missing key binds NULL and a
+  // non-container value is bound as-is (no `.to_json`).
+  habilidades_unicas_de_origem: {
+    effectsDefault: null,
+    prerequisitesDefault: null,
+    requirementsFallback: false,
+    jsonEncodeStrings: false,
+  },
+  poderes_concedidos: {
+    effectsDefault: null,
+    prerequisitesDefault: null,
+    requirementsFallback: false,
+    jsonEncodeStrings: false,
+  },
+  poderes_da_tormenta: {
+    effectsDefault: null,
+    prerequisitesDefault: null,
+    requirementsFallback: false,
+    jsonEncodeStrings: false,
+  },
+}
+
+/**
+ * Mirrors Ruby's `INSERT OR REPLACE INTO poderes` calls, per group.
+ *
+ * `costs` is always `[]`: no group in `bin/build_db` writes that column, so the
+ * schema default is what ships even when the JSON carries a `costs` array.
+ */
+export function mapPoder(
+  p: Record<string, unknown>,
+  type: string,
+  originId: string | null,
+  classId: string | null,
+  mapping: PoderMapping,
+): Record<string, unknown> {
+  const rawPrerequisites = mapping.requirementsFallback
+    ? (p.requirements ?? p.prerequisites)
+    : p.prerequisites
+  const prerequisites = rawPrerequisites ?? mapping.prerequisitesDefault
+  const effects = p.effects ?? mapping.effectsDefault
+  // Ruby calls `.to_json` on the whole value for these groups, so a bare string
+  // such as `"ver_texto"` is stored as a JSON string (quoted), not as raw TEXT.
+  const encode = (value: unknown): unknown =>
+    mapping.jsonEncodeStrings && typeof value === "string" ? JSON.stringify(value) : value
+  return {
+    id: p.id, name: p.name || p.id, type,
+    description: p.description ?? null,
+    effects: encode(effects),
+    costs: [],
+    prerequisites: encode(prerequisites),
+    origin_id: originId, class_id: classId,
+    deities: p.deities ?? [],
+  }
+}
+
 function seedPoderes(db: Database.Database, insert: ReturnType<typeof Database.prototype.transaction>): void {
   const poderesDir = join(JSON_DIR, "poderes")
   const rows: Record<string, unknown>[] = []
   const originals: Record<string, unknown>[] = []
 
-  for (const topDir of readdirSync(poderesDir)) {
-    const topPath = join(poderesDir, topDir)
-    if (!statSync(topPath).isDirectory()) continue
-
-    if (topDir === "poderes_gerais") {
-      for (const subDir of readdirSync(topPath)) {
-        const subPath = join(topPath, subDir)
-        if (!statSync(subPath).isDirectory()) continue
-        const type = PODER_DIR_TYPE_MAP[subDir] ?? "poder_geral"
-        const files = loadJsonFiles<Record<string, unknown>>(subPath)
-        rows.push(...files.map((p) => mapPoder(p, type, null, null)))
-        originals.push(...files)
-      }
-      continue
+  const pushGroup = (
+    files: Record<string, unknown>[],
+    type: string,
+    mapping: PoderMapping,
+    classId: string | null = null,
+    originFromJson = false,
+  ): void => {
+    for (const file of files) {
+      const origin = originFromJson ? ((file.origin as string) ?? null) : null
+      rows.push(mapPoder(file, type, origin, classId, mapping))
     }
-
-    if (topDir === "habilidades_de_classe") {
-      for (const classDir of readdirSync(topPath)) {
-        const classPath = join(topPath, classDir)
-        if (!statSync(classPath).isDirectory()) continue
-        const files = loadJsonDir<Record<string, unknown>>(classPath)
-        rows.push(...files.map((p) => mapPoder(p, "poder_classe", null, classDir)))
-        originals.push(...files)
-      }
-      continue
-    }
-
-    const type = PODER_DIR_TYPE_MAP[topDir] ?? "poder_geral"
-
-    if (topDir === "habilidades_de_raca") {
-      for (const subDir of readdirSync(topPath)) {
-        const subPath = join(topPath, subDir)
-        if (statSync(subPath).isDirectory()) {
-          const files = loadJsonDir<Record<string, unknown>>(subPath)
-          rows.push(...files.map((p) => mapPoder(p, type, null, null)))
-          originals.push(...files)
-        } else if (subDir.endsWith(".json")) {
-          const p = readJson<Record<string, unknown>>(subPath)
-          if ((p.id as string) !== "") {
-            rows.push(mapPoder(p, type, null, null))
-            originals.push(p)
-          }
-        }
-      }
-      continue
-    }
-
-    if (topDir === "habilidades_unicas_de_origem") {
-      const files = loadJsonDir<Record<string, unknown>>(topPath)
-      rows.push(...files.map((p) => mapPoder(p, type, (p.origin as string) ?? null, null)))
-      originals.push(...files)
-      continue
-    }
-
-    const files = loadJsonFiles<Record<string, unknown>>(topPath)
-    rows.push(...files.map((p) => mapPoder(p, type, null, null)))
     originals.push(...files)
+  }
+
+  // The groups are seeded in the same order as `bin/build_db`
+  // (habilidades_de_raca → habilidades_unicas_de_origem → poderes_concedidos →
+  // poderes_da_tormenta → poderes_gerais → habilidades_de_classe) because 33
+  // poder ids live in more than one group and "last INSERT OR REPLACE wins"
+  // makes that order part of the result.
+
+  // seed_habilidades_de_raca — `Dir.glob("**/*.json")` (sorted).
+  const racasDir = join(poderesDir, "habilidades_de_raca")
+  if (existsDir(racasDir)) {
+    pushGroup(
+      loadJsonFiles<Record<string, unknown>>(racasDir),
+      "habilidade_de_raca",
+      PODER_MAPPINGS.habilidades_de_raca,
+    )
+  }
+
+  // seed_poderes_habilidades_unicas — `origin` becomes `origin_id`.
+  const unicasDir = join(poderesDir, "habilidades_unicas_de_origem")
+  if (existsDir(unicasDir)) {
+    pushGroup(
+      loadJsonDir<Record<string, unknown>>(unicasDir),
+      "habilidade_unica_origem",
+      PODER_MAPPINGS.habilidades_unicas_de_origem,
+      null,
+      true,
+    )
+  }
+
+  const concedidosDir = join(poderesDir, "poderes_concedidos")
+  if (existsDir(concedidosDir)) {
+    pushGroup(
+      loadJsonDir<Record<string, unknown>>(concedidosDir),
+      "poder_concedido",
+      PODER_MAPPINGS.poderes_concedidos,
+    )
+  }
+
+  const tormentaDir = join(poderesDir, "poderes_da_tormenta")
+  if (existsDir(tormentaDir)) {
+    pushGroup(
+      loadJsonDir<Record<string, unknown>>(tormentaDir),
+      "poder_tormenta",
+      PODER_MAPPINGS.poderes_da_tormenta,
+    )
+  }
+
+  // seed_poderes_gerais — type comes from the sub-directory (equal to the
+  // JSON `sub_type` for every current file, which is what Ruby maps).
+  const geraisDir = join(poderesDir, "poderes_gerais")
+  if (existsDir(geraisDir)) {
+    for (const subDir of readdirSync(geraisDir)) {
+      const subPath = join(geraisDir, subDir)
+      if (!statSync(subPath).isDirectory()) continue
+      const type = PODER_DIR_TYPE_MAP[subDir] ?? "poder_geral"
+      pushGroup(loadJsonFiles<Record<string, unknown>>(subPath), type, PODER_MAPPINGS.poderes_gerais)
+    }
+  }
+
+  // seed_habilidades_de_classe — `Dir.each_child` (filesystem order, see
+  // readDirRaw) over the class directories, sorted files inside each one.
+  const classesDir = join(poderesDir, "habilidades_de_classe")
+  if (existsDir(classesDir)) {
+    for (const classDir of readDirRaw(classesDir)) {
+      const classPath = join(classesDir, classDir)
+      if (!statSync(classPath).isDirectory()) continue
+      pushGroup(
+        loadJsonDir<Record<string, unknown>>(classPath),
+        "poder_classe",
+        PODER_MAPPINGS.habilidades_de_classe,
+        classDir,
+      )
+    }
   }
 
   insert("poderes", rows)
   originals.forEach((p) => registerIndiceRemissivo(db, p, "poderes"))
 }
 
-function mapPoder(p: Record<string, unknown>, type: string, originId: string | null, classId: string | null): Record<string, unknown> {
+/**
+ * Mirrors Ruby's `INSERT OR REPLACE INTO magias` (bin/build_db#insert_magia).
+ *
+ * `effect_details`/`extra_costs` are flattened into their columns — the whole
+ * blob is never stored in `effect_other_details`.
+ */
+export function mapMagia(m: Record<string, unknown>): Record<string, unknown> {
+  const rawTarget = m.target
+  const target: Record<string, unknown> = Array.isArray(rawTarget)
+    ? ((rawTarget[0] as Record<string, unknown> | undefined) ?? {})
+    : isPlainObject(rawTarget)
+      ? rawTarget
+      : {}
+  const effectDetails = isPlainObject(m.effect_details) ? m.effect_details : {}
+  const resistance = isPlainObject(m.resistance) ? m.resistance : {}
+  const extraCosts = isPlainObject(m.extra_costs) ? m.extra_costs : {}
   return {
-    id: p.id, name: p.name, type,
-    description: p.description ?? null,
-    effects: p.effects ?? [], costs: p.costs ?? [],
-    prerequisites: p.requirements ?? p.prerequisites ?? [],
-    origin_id: originId, class_id: classId,
-    deities: p.deities ?? [],
+    id: m.id, name: m.name, type: m.type, circle: m.circle, school: m.school,
+    execution: m.execution, execution_details: m.execution_details ?? null,
+    range: m.range, duration: m.duration, duration_details: m.duration_details ?? null,
+    counterspell: m.counterspell ?? null, description: m.description ?? "",
+    target_amount: target.amount ?? null,
+    // Ruby writes NULL when the JSON has no `up_to` (or it is null) and 0/1
+    // only when the key is present — so 0 means "not up to", not "absent".
+    target_up_to: target.up_to == null ? null : (target.up_to ? 1 : 0),
+    target_type: target.type ?? null,
+    effect: m.effect ?? null,
+    effect_shape: effectDetails.shape ?? null,
+    effect_dimension: effectDetails.dimension ?? null,
+    effect_size: effectDetails.size ?? null,
+    effect_other_details: effectDetails.other_details ?? null,
+    area_effect: m.area_effect ?? null,
+    area_effect_details: m.area_effect_details ?? null,
+    resistance_effect: resistance.effect ?? null,
+    resistance_skill: resistance.skill ?? null,
+    extra_costs_material_component: extraCosts.material_component ?? null,
+    extra_costs_material_cost: extraCosts.material_component_cost ?? null,
+    extra_costs_pm_debuff: extraCosts.pm_debuff ?? null,
+    extra_costs_pm_sacrifice: extraCosts.pm_sacrifice ?? null,
+    enhancements: m.enhancements ?? [],
+    effects: m.effects ?? [],
   }
 }
 
 function seedMagias(db: Database.Database, insert: ReturnType<typeof Database.prototype.transaction>): void {
   const magias = loadJsonDir<Record<string, unknown>>(join(JSON_DIR, "magias"))
-  insert("magias", magias.map((m) => {
-    const target = Array.isArray(m.target) ? m.target[0] : (m.target as Record<string, unknown> | null)
-    return {
-      id: m.id, name: m.name, type: m.type, circle: m.circle, school: m.school,
-      execution: m.execution, execution_details: m.execution_details ?? null,
-      range: m.range, duration: m.duration, duration_details: m.duration_details ?? null,
-      counterspell: m.counterspell ?? null, description: m.description,
-      target_amount: target?.amount ?? null,
-      target_up_to: target?.up_to ? 1 : 0,
-      target_type: target?.type ?? null,
-      effect: m.effect ?? null, effect_shape: null, effect_dimension: null,
-      effect_size: null, effect_other_details: m.effect_details ?? null,
-      area_effect: null, area_effect_details: null,
-      resistance_effect: (m.resistance as Record<string, unknown>)?.effect ?? null,
-      resistance_skill: (m.resistance as Record<string, unknown>)?.skill ?? null,
-      extra_costs_material_component: null, extra_costs_material_cost: null,
-      extra_costs_pm_debuff: null, extra_costs_pm_sacrifice: null,
-      enhancements: m.enhancements ?? [], effects: m.effects ?? [],
-    }
-  }))
+  insert("magias", magias.map(mapMagia))
   magias.forEach((m) => registerIndiceRemissivo(db, m, "magias"))
 }
 
@@ -331,6 +529,8 @@ const ARMA_CATEGORY_MAP: Record<string, string> = {
 export type RecordArmaRow = Record<string, unknown>
 export type RecordItemRow = Record<string, unknown>
 export type RecordMelhoriaRow = Record<string, unknown>
+export type RecordArmaduraRow = Record<string, unknown>
+export type RecordEscudoRow = Record<string, unknown>
 
 export function mapArma(a: Record<string, unknown>): RecordArmaRow {
   // Ruby `bin/build_db` merges `habilidades` and `especial` into `properties`
@@ -369,20 +569,68 @@ export function mapItem(i: Record<string, unknown>): RecordItemRow {
     effects.isento_restricao_cavalgar_combate = true
   }
   return {
-    id: i.id, name: i.name, category: i.category ?? null,
-    price: i.preco ?? i.price ?? 0,
-    weight: i.espacos ?? i.weight ?? 0,
+    id: i.id, name: i.name,
+    // `equipamentos/itens/**` stores the category under the Portuguese
+    // `categoria` key (Ruby reads only that); `category` is kept as a fallback
+    // for files that follow the English convention.
+    category: i.categoria ?? i.category ?? null,
+    // Ruby stores `data["preco"]` as-is: an absent/null price is NULL, never 0
+    // (0 is a real price for some animals/services).
+    price: i.preco ?? null,
+    weight: i.espacos ?? null,
     description: i.description ?? null,
     effects,
   }
 }
 
 export function mapMelhoria(m: Record<string, unknown>): RecordMelhoriaRow {
-  // Ruby `bin/build_db` reads `data["efeito"] || data["effects"] || {}`.
+  // Ruby reads `efeito` first (`data["efeito"] || data["effects"] || {}`) and
+  // builds `applicable_to` from `[data["categoria"]].compact` when the JSON has
+  // no explicit list — note the value is *wrapped* in an array, so an array
+  // `categoria` yields a nested array, which is the shape the gem ships.
+  const applicableTo = m.applicable_to ?? (m.categoria == null ? [] : [m.categoria])
   return {
     id: m.id, name: m.name, description: m.description ?? null,
-    applicable_to: m.applicable_to ?? [], price: m.price ?? 0,
+    applicable_to: applicableTo,
+    // Ruby reads only `price`; no melhoria file carries it, so the column is
+    // NULL (0 would mean "free", which is not what the book says).
+    price: m.price ?? null,
     effects: (m.efeito ?? m.effects ?? {}) as Record<string, unknown>,
+  }
+}
+
+/**
+ * Mirrors Ruby's `INSERT OR REPLACE INTO armaduras` (bin/build_db#seed_armaduras):
+ * Portuguese keys only, `properties` = `[especial]` (or `[]` when the JSON has
+ * no `especial`).
+ */
+export function mapArmadura(a: Record<string, unknown>): RecordArmaduraRow {
+  return {
+    id: a.id, name: a.name,
+    category: a.categoria ?? a.category,
+    price: a.preco ?? null,
+    defense_bonus: a.bonus_defesa ?? a.defense_bonus ?? 0,
+    armor_penalty: a.penalidade_armadura ?? a.armor_penalty ?? 0,
+    weight: a.espacos ?? null,
+    properties: a.especial == null ? [] : [a.especial],
+    description: a.description ?? null,
+  }
+}
+
+/**
+ * Mirrors Ruby's `seed_escudos` transform: only `preco`/`bonus_defesa`/
+ * `penalidade_armadura`/`espacos` are renamed; `properties` (and therefore
+ * `especial`/`ataque`) is not projected by the gem, so the column stays NULL.
+ */
+export function mapEscudo(e: Record<string, unknown>): RecordEscudoRow {
+  return {
+    id: e.id, name: e.name,
+    price: e.preco ?? null,
+    defense_bonus: e.bonus_defesa ?? e.defense_bonus ?? 0,
+    armor_penalty: e.penalidade_armadura ?? e.armor_penalty ?? 0,
+    weight: e.espacos ?? null,
+    properties: e.properties ?? null,
+    description: e.description ?? null,
   }
 }
 
@@ -394,27 +642,11 @@ function seedEquipamentos(db: Database.Database, insert: ReturnType<typeof Datab
   armas.forEach((a) => registerIndiceRemissivo(db, a, "armas"))
 
   const armaduras = loadJsonFiles<Record<string, unknown>>(join(eqDir, "armaduras"))
-  insert("armaduras", armaduras.map((a) => ({
-    id: a.id, name: a.name, category: a.categoria ?? a.category,
-    price: a.preco ?? a.price ?? 0,
-    defense_bonus: a.bonus_defesa ?? a.defense_bonus ?? 0,
-    armor_penalty: a.penalidade ?? a.armor_penalty ?? 0,
-    weight: a.espacos ?? a.weight ?? 0,
-    properties: a.habilidades ?? a.properties ?? [],
-    description: a.description ?? null,
-  })))
+  insert("armaduras", armaduras.map(mapArmadura))
   armaduras.forEach((a) => registerIndiceRemissivo(db, a, "armaduras"))
 
   const escudos = loadJsonFiles<Record<string, unknown>>(join(eqDir, "escudos"))
-  insert("escudos", escudos.map((e) => ({
-    id: e.id, name: e.name,
-    price: e.preco ?? e.price ?? 0,
-    defense_bonus: e.bonus_defesa ?? e.defense_bonus ?? 0,
-    armor_penalty: e.penalidade ?? e.armor_penalty ?? 0,
-    weight: e.espacos ?? e.weight ?? 0,
-    properties: e.habilidades ?? e.properties ?? [],
-    description: e.description ?? null,
-  })))
+  insert("escudos", escudos.map(mapEscudo))
   escudos.forEach((e) => registerIndiceRemissivo(db, e, "escudos"))
 
   const itens = loadJsonFiles<Record<string, unknown>>(join(eqDir, "itens"))

@@ -89,3 +89,25 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: typescript
 
+  seeder-parity:
+    name: Seeder Parity (TS × Ruby)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3.6"
+          bundler-cache: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compare the DB built by each seeder
+        run: npx tsx scripts/check-seeder-parity.ts
