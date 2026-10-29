@@ -131,7 +131,7 @@ O SDK do MCP é uma **peer dependency opcional**: `tormenta20` (a biblioteca de 
 | `Classe` | Classes de personagem | 14 | [docs/ruby/classes.md](docs/ruby/classes.md) | [docs/ts/classes.md](docs/ts/classes.md) |
 | `Origem` | Origens de personagem | 35 | [docs/ruby/origens.md](docs/ruby/origens.md) | [docs/ts/origens.md](docs/ts/origens.md) |
 | `Divindade` | Deuses do Panteão | 21 | [docs/ruby/divindades.md](docs/ruby/divindades.md) | [docs/ts/divindades.md](docs/ts/divindades.md) |
-| `Poder` | Poderes (origem, concedido, tormenta, classe, raça) | 701 | [docs/ruby/poderes.md](docs/ruby/poderes.md) | [docs/ts/poderes.md](docs/ts/poderes.md) |
+| `Poder` | Poderes (origem, concedido, tormenta, classe, raça) | 752 | [docs/ruby/poderes.md](docs/ruby/poderes.md) | [docs/ts/poderes.md](docs/ts/poderes.md) |
 | `Raca` | Raças jogáveis | 47 | [docs/ruby/racas.md](docs/ruby/racas.md) | [docs/ts/racas.md](docs/ts/racas.md) |
 | `Condicao` | Condições de status | 35 | [docs/ruby/condicoes.md](docs/ruby/condicoes.md) | [docs/ts/condicoes.md](docs/ts/condicoes.md) |
 | `Pericia` | Perícias e seus usos | 29 | [docs/ruby/pericias.md](docs/ruby/pericias.md) | [docs/ts/pericias.md](docs/ts/pericias.md) |

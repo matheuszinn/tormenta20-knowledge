@@ -70,6 +70,25 @@ versionamento é semântico.
   quem instalou o pacote. Continua disponível como ferramenta de build via
   `npm run seed`.
 
+### Breaking
+
+- **Os ids de poder passaram a ser únicos por poder.** O mesmo id era usado por
+  2–14 arquivos (o mesmo nome de poder em classes/raças diferentes: `devoto`
+  em clérigo e druida, `mordida` em gnoll e trog, `aumento_de_atributo` em 14
+  classes). O banco guarda uma linha por id, então **51 poderes sumiam** da
+  base e alguns citavam a página de outro poder de mesmo nome. Agora o id
+  carrega o discriminador:
+  - `devoto` → `devoto_clerigo`, `devoto_druida`
+  - `mordida` → `mordida_gnoll`, `mordida_trog`
+  - `empunhadura_poderosa` → `empunhadura_poderosa` (o geral, mantém o id),
+    `empunhadura_poderosa_bugbear`, `empunhadura_poderosa_nezumi`
+  - `aumento_de_atributo` → `aumento_de_atributo_<classe>` (14 variantes)
+
+  **Migração:** `Poder.find("devoto")` → `Poder.find("devoto_clerigo")`. Para
+  listar todos os poderes de uma classe ou raça, filtre por `class_id` /
+  `origin_id` — ou pelo sufixo do id. As referências internas em
+  `classes.powers` e `racas.racial_abilities` foram atualizadas junto.
+
 ### Corrigido
 
 - **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois

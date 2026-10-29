@@ -106,7 +106,7 @@ pelo git — é artefato.
 |---|------------------------|-----------:|---------------------------------------------------|
 | 1 | `racas`                | 47         | `page INTEGER`, `livro_id TEXT` (sem FK)          |
 | 2 | `origens`              | 35         | sem `page`/`livro_id` (dropado pelo seeder)       |
-| 3 | `poderes`              | 701        | sem `page`/`livro_id`                            |
+| 3 | `poderes`              | 752        | sem `page`/`livro_id`                            |
 | 4 | `divindades`           | 21         | sem `page`/`livro_id`                            |
 | 5 | `classes`              | 14         | sem `page`/`livro_id`                            |
 | 6 | `magias`               | 205        | sem `page`/`livro_id`                            |
@@ -1801,6 +1801,21 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 15. **A revisão de publicação mediu o pacote de verdade:** tarball 0,59 MiB,
     descompactado 2,30 MiB (151 arquivos), banco 1,91 MiB; instalação do
     consumidor ~12,9 MiB sem o MCP e ~26,8 MiB com o peer opcional.
+16. **Os ids de poder passaram a ser únicos por poder** (decisão do
+    maintainer). 33 ids eram usados por 2–14 arquivos diferentes — o mesmo
+    nome de poder em classes/raças distintas — e o banco, que guarda uma
+    linha por id, perdia o conteúdo de todos menos um: **51 poderes sumiram**
+    e 4 deles citavam páginas que pertenciam a outro poder de mesmo nome
+    (ex.: `mordida` do trog com a página do gnoll). O esquema adotado é
+    `<id>_<classe>` / `<id>_<raca>` (`devoto_clerigo`, `mordida_trog`,
+    `aumento_de_atributo_arcanista`), com `poderes_gerais/` e
+    `habilidades_unicas_de_origem/` mantendo o id cru quando há colisão. Isso
+    **quebra compatibilidade** (`Poder.find("devoto")` deixa de achar) e por
+    isso o próximo release é **2.0.0**. Efeito colateral positivo: a ordem
+    de inserção deixou de depender da ordem de leitura do disco (agora é
+    ordenada por id nos dois seeders) e 51 poderes voltaram — 18 deles com
+    modificador numérico comprovado. Um spec novo
+    (`spec/ts/poder_ids.test.ts`) impede a regressão.
 
 ### 17.4 Validação
 
@@ -1843,9 +1858,13 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
   entradas de índice ligadas a `regras`/`pericias`/`tabelas` tem termo diferente
   do nome do registro. O caso alcançável é a ocorrência órfã (44% do índice).
 - **`sources.length > 1` é inalcançável** para `regras`/`pericias`/`tabelas`.
-- **33 ids de `poderes` são duplicados** e a linha vencedora depende da ordem
-  de leitura do diretório. Os dois seeders concordam porque leem a mesma
-  ordem; um checkout com outra ordem pode produzir um banco diferente.
+- **33 ids de `poderes` eram duplicados** (o mesmo id em poderes de
+  classes/racas diferentes) — **corrigido** na Etapa 6: os ids passaram a ser
+  únicos por poder (`devoto_clerigo`/`devoto_druida`, `mordida_gnoll`/
+  `mordida_trog`), os 51 poderes perdidos voltaram e a ordem de inserção
+  deixou de depender da ordem de disco. Restam **5 entradas de índice**
+  apontando para o id antigo (as que não dá para resolver sem o PDF) e as
+  **3 colisões** de `(livro_id, termo, pagina)` listadas abaixo.
 - **A chave única do índice remissivo é `(livro_id, termo, pagina)`** — dois
   poderes com o mesmo nome **e** a mesma página não cabem, e um perde a
   entrada (fica sem `bookReference()`). Depois de os ids ficarem únicos por
