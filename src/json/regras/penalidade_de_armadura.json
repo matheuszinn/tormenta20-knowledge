@@ -1,0 +1,39 @@
+{
+  "id": "penalidade_de_armadura",
+  "name": "Penalidade de Armadura",
+  "description": "Por seu peso e rigidez, a maioria das armaduras dificulta o uso de perícias que demandam agilidade. Aplique a penalidade de armadura em testes de Acrobacia, Furtividade e Ladinagem (e em testes de Atletismo para natação). Penalidades de armaduras e escudos se acumulam.",
+  "pericias_afetadas": [
+    "acrobacia",
+    "furtividade",
+    "ladinagem",
+    "atletismo"
+  ],
+  "acumulacao": "Penalidades de armadura e de escudo se acumulam.",
+  "tabela_armaduras_leves": [
+    { "nome": "Armadura acolchoada", "preco": 5, "bonus_defesa": 1, "penalidade_armadura": 0, "espacos": 2 },
+    { "nome": "Armadura de couro", "preco": 20, "bonus_defesa": 2, "penalidade_armadura": 0, "espacos": 2 },
+    { "nome": "Couro batido", "preco": 35, "bonus_defesa": 3, "penalidade_armadura": 1, "espacos": 2 },
+    { "nome": "Gibão de peles", "preco": 25, "bonus_defesa": 4, "penalidade_armadura": 3, "espacos": 2 },
+    { "nome": "Couraça", "preco": 500, "bonus_defesa": 5, "penalidade_armadura": 4, "espacos": 2 }
+  ],
+  "tabela_armaduras_pesadas": [
+    { "nome": "Brunea", "preco": 50, "bonus_defesa": 5, "penalidade_armadura": 2, "espacos": 5 },
+    { "nome": "Cota de malha", "preco": 150, "bonus_defesa": 6, "penalidade_armadura": 2, "espacos": 5 },
+    { "nome": "Loriga segmentada", "preco": 250, "bonus_defesa": 7, "penalidade_armadura": 3, "espacos": 5 },
+    { "nome": "Meia armadura", "preco": 600, "bonus_defesa": 8, "penalidade_armadura": 4, "espacos": 5 },
+    { "nome": "Armadura completa", "preco": 3000, "bonus_defesa": 10, "penalidade_armadura": 5, "espacos": 5 }
+  ],
+  "tabela_escudos": [
+    { "nome": "Escudo leve", "preco": 5, "bonus_defesa": 1, "penalidade_armadura": 1, "espacos": 1 },
+    { "nome": "Escudo pesado", "preco": 15, "bonus_defesa": 2, "penalidade_armadura": 2, "espacos": 2 }
+  ],
+  "observacoes": [
+    "Algumas perícias exigem liberdade de movimento. Quando a palavra \"armadura\" aparece após o nome da perícia, você sofrerá uma penalidade nos testes dela se estiver usando armadura ou escudo (p. 114).",
+    "Um personagem vestindo uma armadura ou escudo que não saiba usar aplica a penalidade da armadura em todas as perícias baseadas em Força e Destreza (p. 152).",
+    "Se usar uma armadura pesada, você não aplica sua Destreza na Defesa e tem seu deslocamento reduzido em 3m (p. 152).",
+    "Se ultrapassar o limite de carga, fica sobrecarregado — sofre penalidade de armadura –5 e seu deslocamento é reduzido em –3m (p. 141).",
+    "O valor de cada peça é autoritativo no campo `penalidade_armadura` do próprio item (em `equipamentos/armaduras/**` e `equipamentos/escudos/**`); as tabelas acima são o resumo publicado no livro (p. 153)."
+  ],
+  "page": 153,
+  "livro_id": "t20_eja"
+}

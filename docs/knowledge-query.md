@@ -121,10 +121,10 @@ pelo git — é artefato.
 | 15| `acessorios_magicos`   | 73         | sem `page`/`livro_id`                            |
 | 16| `pericias`             | 29         | sem `page`/`livro_id`                            |
 | 17| `condicoes`            | 35         | sem `page`/`livro_id`                            |
-| 18| `regras`               | 27         | `data JSON` contém `page`/`livro_id` quando o JSON os traz |
+| 18| `regras`               | 28         | `data JSON` contém `page`/`livro_id` quando o JSON os traz |
 | 19| `tabelas`              | 1          | n/a                                              |
 | 20| `livros`               | 2          | é a fonte — `id`, `nome`, `nome_curto`           |
-| 21| `indice_remissivo`     | 2 085      | `livro_id` (FK), `termo`, `pagina`, `tabela`, `registro_id` |
+| 21| `indice_remissivo`     | 2 086      | `livro_id` (FK), `termo`, `pagina`, `tabela`, `registro_id` |
 
 ¹ Contagens obtidas após `bundle exec rake build_db` em ambiente limpo
 (commit `6b7973c` "Adding ameaças de arton" + fix de `db/seeds.rb`).

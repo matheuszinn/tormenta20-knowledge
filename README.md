@@ -160,10 +160,10 @@ Rotas, semântica de status e limitações: [docs/rest.md](docs/rest.md).
 | `Encantamento` | Encantamentos de armas e armaduras | 53 | [docs/ruby/encantamentos.md](docs/ruby/encantamentos.md) | [docs/ts/encantamentos.md](docs/ts/encantamentos.md) |
 | `Pocao` | Poções, óleos e granadas | 38 | [docs/ruby/pocoes.md](docs/ruby/pocoes.md) | [docs/ts/pocoes.md](docs/ts/pocoes.md) |
 | `AcessorioMagico` | Acessórios mágicos | 73 | [docs/ruby/acessorios_magicos.md](docs/ruby/acessorios_magicos.md) | [docs/ts/acessorios_magicos.md](docs/ts/acessorios_magicos.md) |
-| `Regra` | Regras e dados de referência | 27 | [docs/ruby/regras.md](docs/ruby/regras.md) | [docs/ts/regras.md](docs/ts/regras.md) |
+| `Regra` | Regras e dados de referência | 28 | [docs/ruby/regras.md](docs/ruby/regras.md) | [docs/ts/regras.md](docs/ts/regras.md) |
 | `Tabela` | Tabelas de referência | 1 | [docs/ruby/tabelas.md](docs/ruby/tabelas.md) | [docs/ts/tabelas.md](docs/ts/tabelas.md) |
 | `Livro` | Livros indexados | 2 | [docs/ruby/livros.md](docs/ruby/livros.md) | [docs/ts/livros.md](docs/ts/livros.md) |
-| `IndiceRemissivo` | Entradas do índice remissivo | 2085 | [docs/ruby/indice_remissivo.md](docs/ruby/indice_remissivo.md) | [docs/ts/indice_remissivo.md](docs/ts/indice_remissivo.md) |
+| `IndiceRemissivo` | Entradas do índice remissivo | 2086 | [docs/ruby/indice_remissivo.md](docs/ruby/indice_remissivo.md) | [docs/ts/indice_remissivo.md](docs/ts/indice_remissivo.md) |
 
 Contagens medidas no banco gerado (`db/tormenta20.sqlite3`, `select count(*)` por tabela).
 
