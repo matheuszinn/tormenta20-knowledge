@@ -1846,10 +1846,18 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 - **33 ids de `poderes` são duplicados** e a linha vencedora depende da ordem
   de leitura do diretório. Os dois seeders concordam porque leem a mesma
   ordem; um checkout com outra ordem pode produzir um banco diferente.
-- **7 JSONs de `poderes` têm `page` divergente do índice remissivo** (ex.:
-  `devoto` 133 no JSON × 130 no índice; `mordida` 115 × 141). Inconsistência
-  de dado na fonte — quem citar a página de um poder precisa saber qual das
-  duas numerações vale.
+- **O `page` do JSON bate com o índice remissivo em todas as entidades**
+  (1.121 entidades comparadas, 0 divergências). O que existe são **33 ids de
+  poder duplicados** — o mesmo id em poderes de classes/racas diferentes
+  (`aumento_de_atributo` em 14 classes, `devocao` em 4 raças, `devoto` em
+  clérigo e druida, `mordida` em gnoll e trog). Como o banco guarda **uma
+  linha por id**, o conteúdo de um dos arquivos é perdido, e em 4 casos a
+  citação fica contaminada: a linha sobrevivente cita páginas que pertencem a
+  outro poder de mesmo id (`devoto` → 130 e 133; `ambidestria` → 131 e 143;
+  `empunhadura_poderosa` → 79, 131 e 162; `mordida` → 115 em Ameaças e 141 na
+  EJA). No `mordida`, por exemplo, a linha que sobreviveu é a do **trog**
+  (arma natural 1d6, p. 141) e a do **gnoll** (p. 115, sem efeitos) foi
+  perdida — mas a citação aponta para as duas páginas.
 - **`poderes.costs` e `escudos.especial`/`ataque` são descartados pelo
   seeder Ruby** (e portanto agora também pelo TS). Decisão de produto/dado.
 - **O gem não publica `exe/**`** (o executável `tormenta20` não vai no

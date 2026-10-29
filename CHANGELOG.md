@@ -109,6 +109,13 @@ versionamento é semântico.
   `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 - 918 das 2.085 entradas do índice remissivo (44%) são **órfãs** (sem registro
   vinculado) — são elas que `search_rules` expõe como `indexOccurrences`.
+- **33 poderes têm id duplicado** (o mesmo id em poderes de classes/racas
+  diferentes: `aumento_de_atributo` em 14 classes, `devocao` em 4 raças,
+  `devoto` em clérigo e druida, `mordida` em gnoll e trog). Como o banco
+  guarda uma linha por id, o conteúdo de um dos arquivos é perdido e, em 4
+  casos, a citação fica contaminada — a linha cita páginas que pertencem a
+  outro poder de mesmo id. O `page` do JSON, por outro lado, bate com o
+  índice em todas as 1.121 entidades com página.
 - A base é um **artefato gerado** (`src/json/**` é a verdade): um host MCP que
   mantém o processo vivo continua servindo a base antiga até reiniciar. O
   servidor avisa isso no log de startup.
