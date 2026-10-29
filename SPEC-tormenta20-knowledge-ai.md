@@ -613,6 +613,48 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 
 Implementar separadamente, com decisão de escopo baseada no uso real. Manter o mesmo contrato de domínio e de resultados.
 
+> **Escopo decidido pela medição (§18.4 do registro de auditoria).** O REST
+> **entra** (consumo remoto da IA de suporte, sem dependência nova, sobre o
+> mesmo contrato do MCP). **Embeddings não entram agora**: a medição de 15
+> perguntas em linguagem natural mostrou que 11–13 dos 14 misses são falha de
+> **tokenização/roteamento/contrato**, não semântica — ou seja, o gate do
+> §6.5 ("só adicionar depois de demonstrar que a busca lexical falha em
+> perguntas semânticas") **não se satisfaz**, e embeddings otimizariam o
+> gargalo errado. **LLM no repositório não entra**: a IA vive no cliente, e o
+> §7 proíbe LLM dentro do servidor.
+
+### Etapa 8 — busca em linguagem natural (definida pela medição)
+
+> Etapa nova, proposta a partir da medição da Etapa 7 (não estava no plano
+> original). Registrada aqui para que o plano continue explícito.
+
+- **Tokenizar a consulta** (stopwords + casamento por token), mantendo a frase
+  exata como tier mais forte. Base medida: 1/15 → ~10/15 em perguntas
+  literais.
+- **Dicionário de sinônimos versionado** e auditável (SPEC §6.2): `atk` →
+  `ataque`, `vida` → `pv` — só para termos que não existem na base.
+- **Expor os campos estruturados no payload** (`hit_points`, `skills`,
+  `progression`, `attribute_bonuses`, `vision`, `class_id`, `data` da regra),
+  curados por tipo e limitados — hoje 6/15 perguntas ficam sem resposta mesmo
+  com retrieval perfeito.
+- **Interpretador determinístico** (o `QueryInterpreter` que o §9 já prevê):
+  `"bônus de X"` → `search_effects(target=X)`, `"como funciona X"` →
+  `search_rules(X)`, `"o que <classe> ganha por nível"` → `get_entity(classe)`.
+- **`searchEffects`**: pesquisar também o `name`, entender os `type` em
+  inglês, filtro por `class_id` e paginação (`offset`) — hoje `target:"ataque"`
+  tem 149 candidatos e o alvo fica além do cap de 50.
+- **Camada NL→tool no conjunto de avaliação**: os 22 casos atuais passam
+  argumentos já interpretados, ou seja, medem "dado um interpretador
+  perfeito" — não a experiência do usuário. As 15 perguntas da §18.4 entram
+  com a pergunta crua.
+- **A regra que falta**: `penalidade_de_armadura` (hoje só existe um booleano
+  em 3 perícias; não há texto que responda "como funciona").
+- **Embeddings** só se, depois dos itens acima, ainda houver pergunta
+  semântica falhando — medindo contra esse novo baseline.
+
+**Saída:** a base responde perguntas em linguagem natural, e o contrato
+distingue o que é prova (campo estruturado) do que é menção.
+
 ## 12. Conjunto de avaliação inicial
 
 Criar testes com dados reais do banco e anotar os resultados esperados manualmente. Sugestões:
