@@ -2035,3 +2035,141 @@ dano?" (multi-hop: exige `class_id` + dois alvos + paginação).
    `visao_no_escuro`).
 8. **Embeddings** só se, depois de 1–3, ainda houver pergunta semântica
    falhando — medindo contra esse novo baseline.
+
+---
+
+## 19. Estado da Etapa 8 — busca em linguagem natural
+
+> **Implementada em 2026-10-29; aguardando validação do maintainer.** A Etapa 8
+> não estava no plano original: ela nasceu da medição da Etapa 7 (§18.4), que
+> mostrou que o gargalo do motor **não era semântico** e sim mecânico
+> (frase inteira como substring) e de contrato (payload sem os campos que a
+> resposta exige). Tudo aqui foi decidido por medição, não por intuição.
+
+### 19.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/knowledge/normalize.ts` | `STOPWORDS` (lista explícita e agrupada) e `tokenizeQuery` |
+| `src/ts/knowledge/query.ts` | Slots de consulta (frase + tokens + alternativas), vocabulário do dado, `contentSlots` |
+| `src/ts/knowledge/synonyms.ts` | Dicionário versionado (`SYNONYMS_VERSION = "1.0.0"`), `expandToken`/`expandTokens` |
+| `src/ts/knowledge/interpreter.ts` | `interpretQuestion` — roteador determinístico (regras R1–R7, versionado) |
+| `src/ts/knowledge/{search,rules}.ts` | Casamento por token, vocabulário do dado, tiers 0–10 |
+| `src/ts/knowledge/effects.ts` | `offset`, busca por `name`, tipos em inglês, `classId` |
+| `src/ts/knowledge/entity.ts` | `SearchResult.fields` curado para **18 tipos**, caps e flags de truncamento |
+| `src/ts/knowledge/types.ts` | `SearchResult.fields` no contrato público |
+| `src/ts/mcp/format.ts` | `fields` no payload (MCP e REST), `compactFields` (cortes no compacto) |
+| `src/ts/models/poder.ts`, `src/ruby/.../poder.rb` | Tipo real da coluna JSON (`PoderJsonValue`), YARD do Ruby corrigido |
+| `src/ts/models/melhoria.ts` | `price` preserva NULL (não coerce mais para 0) |
+| `src/json/regras/penalidade_de_armadura.json` | Regra extraída do livro (texto verbatim + tabelas) |
+| `eval/cases/nl-eval.json`, `scripts/eval-nl.ts`, `spec/ts/eval/nl-eval.test.ts` | Camada NL→tool: 15 perguntas cruas, a rota esperada e a resposta |
+
+### 19.2 Decisões registradas
+
+21. **A consulta passa a ser casada por token**, com a frase exata mantida
+    como tier mais forte. Tiers 0–10 (id exato → nome exato → nome com todos
+    os tokens → nome com algum → estruturado → descrição → efeitos → índice),
+    desempate por cobertura de tokens e depois pela ordem canônica e `id`.
+22. **Palavras que invertem sentido não são stopwords.** `não`, `exceto`,
+    `apenas`, `salvo`, `só`, `menos`, `sem`, `enquanto` e `durante` continuam
+    sendo conteúdo: o SPEC §6.2 avisa que elas podem inverter o significado
+    de uma regra.
+23. **Token que não existe no dado é descartado**, e token puramente numérico
+    também (é número de página, preço ou dado, não o termo procurado) — mas
+    **só nas APIs de texto livre**: em `searchEffects` o alvo é um conceito
+    e `target: "200"` é legítimo.
+24. **Sinônimos só para o que não existe na base**, em dicionário versionado
+    e auditável (`atk`→`ataque`, `vida`→`pv`, `assustar`→`intimidacao`…).
+    A justificativa de cada entrada está no código.
+25. **O payload passou a expor os campos que a resposta exige**, curados por
+    tipo (18 tipos), com caps e com `fields.truncated` anunciando todo corte.
+    Ausência ≠ `null` ≠ `[]`: campo sem valor simplesmente não vem.
+26. **Valor ausente não é publicado como valor.** `melhorias.price` é NULL nas
+    37 linhas e o getter coercionava para `0` — publicar 0 seria declarar um
+    preço inexistente. O NULL passou a ser preservado e o campo omitido.
+27. **`searchEffects` passou a pesquisar o `name`, a entender os `type` em
+    inglês e a paginar** (`offset`), porque `target: "ataque"` tem 153
+    candidatos e o alvo ficava atrás do cap.
+28. **A regra que faltava foi extraída do livro**, não inventada:
+    `penalidade_de_armadura` (texto verbatim do impresso p.153, tabela de
+    armaduras leves/pesadas e escudos, e as observações correlatas das
+    páginas 114, 141 e 152).
+29. **"Visão no escuro" NÃO virou regra.** No livro ela aparece como
+    habilidade de raça ("Você recebe visão no escuro") e como linha de ficha de
+    criatura, mas **não existe regra geral** que a defina — autorá-la seria
+    inventar conteúdo. A lacuna fica registrada.
+30. **O golden set ganhou uma camada NL→tool**: 15 perguntas cruas, a rota
+    que cada uma deve acionar e as entidades que a rota precisa devolver.
+    Três estágios: **R1** (pergunta crua, medição), **R2** (rota esperada,
+    gate) e **R3** (cobertura de payload, relatório). Só R2 reprova — o R1 é
+    medido e não fixado, para a suíte não travar quando o motor melhorar.
+31. **O interpretador é determinístico e versionado** (`INTERPRETER_VERSION`),
+    com regras explícitas sobre a pergunta normalizada. Ele **não** resolve
+    magias para um nome de magia: a base tem `explosao_de_chamas`, mas a
+    resposta certa para "explosão de fogo" é `bola_de_fogo` (cuja descrição
+    fala em "poderosa explosão") — resolver pegaria a magia errada. Poções,
+    ao contrário, resolvem para a magia que almacenam.
+32. **`classId` entrou em `searchEffects`**, porque o caso multi-hop do
+    guerreiro exige `class_id` e 153 candidatos de "ataque" escondiam o poder
+    certo atrás do cap. `originId` é o irmão natural, ainda não implementado.
+33. **Embeddings continuam fora**, e agora por evidência: com tokenização,
+    sinônimos, payload estruturado e interpretador, o que resta são 3
+    perguntas — 1 por dado ausente, 2 por multi-hop/ordenação. O gate do
+    SPEC §6.5 continua não satisfeito, e o baseline para reavaliar é o
+    conjunto NL→tool (R1 = 13/15).
+34. **A numeração de páginas ficou temporariamente mista**: a regra nova
+    usa o **folio impresso** (153, conforme a convenção para arquivo novo ou
+    tocado), enquanto o resto do livro básico ainda carrega número de PDF.
+    A conversão completa é tarefa própria e revisada (≈1.130 arquivos).
+
+### 19.3 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck | `npx tsc --noEmit` e `-p tsconfig.check.json` | **clean** |
+| Specs de conhecimento | `npx vitest run spec/ts/knowledge/` | **301 passed** (interpretador 50) |
+| Specs de MCP | `npx vitest run spec/ts/mcp/` | **57 passed** |
+| Specs de REST | `npx vitest run spec/ts/rest/` | **30 passed** |
+| Specs de avaliação | `npx vitest run spec/ts/eval/` | **52 passed** |
+| Suíte TS completa | `npm test` | **668 passed** (44 arquivos) |
+| Suíte Ruby | `bundle exec rspec` | **328 examples, 0 failures**; rubocop 71 arquivos, sem offenses |
+| Golden NL→tool | `npx tsx scripts/eval-nl.ts` | **exit 0** — R2 15/15, R3 27/27 |
+| Golden de conhecimento | `npx tsx scripts/eval-knowledge.ts` | **exit 0** — 22/22, recall 1.000 |
+| Paridade dos seeders | `npx tsx scripts/check-seeder-parity.ts` | **0 divergente(s)** em 3.721 linhas / 21 tabelas |
+| Interpretador vs. golden | 15 perguntas | **15/15** casam em tool + argumento decisivo |
+
+### 19.4 A medição, antes e depois
+
+| cenário | antes (§18.4) | agora |
+|---|---|---|
+| pergunta **crua** na `search_knowledge` | **1/15** | **13/15** |
+| pergunta **roteada** (tool + alvo certos) | 13/15 | **15/15** |
+| resposta extraível do payload | 7/15 plenas | **15/15** (R3 27/27 campos) |
+| perguntas de regra sem entidade | 1 (penalidade de armadura) | **0** — a regra foi extraída do livro |
+
+As 2 que ainda falham na pergunta crua são as que exigem saber a tool
+certa ("destreza bonus" → é `search_effects` com alvo "Destreza"; "poder de
+guerreiro que aumenta ataque e dano" → `search_effects` com `classId`) — e é
+exatamente o que o interpretador resolve.
+
+### 19.5 Coberto vs. parcial
+
+- **Coberto**: perguntas em linguagem natural com a tool certa; vocabulário de
+  sinônimos extensível; payload com os campos que a resposta exige; citação
+  com livro e página; distinção prova × menção preservada; paginação.
+- **Parcial**: `matchKind: "index"` continua inalcançável (limitação de
+  dados); `sources.length > 1` inalcançável para `regras`/`pericias`/`tabelas`;
+  a numeração de páginas do livro básico ainda é número de PDF; 5 entradas de
+  índice apontam para ids antigos (aguardando validação no PDF); a
+  interpretação determinística não resolve multi-hop (ela escolhe a tool e o
+  alvo; cruzar dois alvos continua sendo trabalho do agente).
+
+### 19.6 O que fica depois
+
+1. **Reavaliar embeddings contra o novo baseline** (o gate do SPEC §6.5).
+2. **Conversão da numeração de páginas** do livro básico para o folio impresso.
+3. **Resolver as 5 entradas de índice** com o PDF em mãos.
+4. **`originId`** como irmão de `classId` em `searchEffects`.
+5. **Ampliar o golden NL** com perguntas novas — hoje são 15, e ele é o
+   instrumento que dirá se a próxima melhoria (embeddings? mais sinônimos?)
+   compensa.
