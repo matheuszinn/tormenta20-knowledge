@@ -24,9 +24,14 @@ module Tormenta20
     # @!attribute [rw] description
     #   @return [String] Power description
     # @!attribute [rw] effects
-    #   @return [Array] Power effects
+    #   @return [Array, Hash, String, nil] Power effects. The column is JSON and
+    #     its shape varies by power: an array (most powers), a single object, or
+    #     a prose pointer (e.g. `"ver_texto"`). Same union as the TypeScript
+    #     model (`PoderJsonValue` in `src/ts/models/poder.ts`); callers that
+    #     need a list must normalise it themselves.
     # @!attribute [rw] prerequisites
-    #   @return [Array] Prerequisites to acquire this power
+    #   @return [Array, String, nil] Prerequisites to acquire this power. The
+    #     column is JSON: an array, a prose pointer, or NULL.
     # @!attribute [rw] origin_id
     #   @return [String, nil] Associated origin ID (for unique origin powers)
     # @!attribute [rw] deities
