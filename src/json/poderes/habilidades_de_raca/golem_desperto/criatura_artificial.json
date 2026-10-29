@@ -1,5 +1,5 @@
 {
-  "id": "criatura_artificial",
+  "id": "criatura_artificial_golem_desperto",
   "name": "Criatura Artificial",
   "type": "habilidade_de_raca",
   "race": "golem_desperto",

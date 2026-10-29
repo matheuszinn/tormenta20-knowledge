@@ -1846,6 +1846,21 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 - **33 ids de `poderes` são duplicados** e a linha vencedora depende da ordem
   de leitura do diretório. Os dois seeders concordam porque leem a mesma
   ordem; um checkout com outra ordem pode produzir um banco diferente.
+- **A chave única do índice remissivo é `(livro_id, termo, pagina)`** — dois
+  poderes com o mesmo nome **e** a mesma página não cabem, e um perde a
+  entrada (fica sem `bookReference()`). Depois de os ids ficarem únicos por
+  poder, restam exatamente **3** colisões desse tipo na base atual:
+  `Ambidestria` @ EJA p.143, `Devoto` @ EJA p.133 e `Valentão` @ EJA p.140.
+  As duas primeiras provavelmente desaparecem quando as páginas herdadas dos
+  JSONs irmãos forem corrigidas (o índice do livro tem `Ambidestria` em 131 e
+  143, e `Devoto` em 130 e 133 — páginas que nenhum JSON reivindica).
+  `Valentão` parece genuína: as duas habilidades de classe estão na mesma
+  página. As saídas possíveis, em ordem de custo: manter a perda de uma
+  entrada (3 poderes de 702 sem citação), qualificar o termo no índice
+  ("Valentão (Guerreiro)", ao custo de desviar do termo impresso no livro), ou
+  mudar a chave do schema para incluir `registro_id` — o reparo correto, mas
+  é mudança de schema nos dois seeders, nos modelos e na camada de
+  conhecimento.
 - **O `page` do JSON bate com o índice remissivo em todas as entidades**
   (1.121 entidades comparadas, 0 divergências). O que existe são **33 ids de
   poder duplicados** — o mesmo id em poderes de classes/racas diferentes

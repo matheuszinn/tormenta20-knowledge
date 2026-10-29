@@ -122,6 +122,13 @@ versionamento é semântico.
 
 ### Notas de processo
 
+- **Este é o primeiro release do produto**, mesmo que o registry já tenha
+  `1.0.0`/`1.0.1`: as duas foram publicadas a partir de um commit que não é
+  ancestral do `main` e não contêm o Knowledge Engine, o servidor MCP, o bin
+  nem os novos `exports`. O próximo release é **2.0.0** — maior que a última
+  publicada e sinalizando a quebra dos ids de poder (que passam a ser únicos
+  por poder). Publicar "1.0.0" seria um no-op silencioso: os workflows de
+  publicação tratam versão já existente como "skip".
 - O SDK do MCP adotado é a **linha v2** (`@modelcontextprotocol/server`), não o
   `@modelcontextprotocol/sdk` v1 — a v1 virou linha de manutenção, tem 17
   dependências de runtime e não suporta a spec MCP 2026-07-28. A v2 traz 2

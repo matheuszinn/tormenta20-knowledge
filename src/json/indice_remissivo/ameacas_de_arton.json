@@ -339,7 +339,7 @@
     "termo": "Chassi",
     "pagina": 134,
     "tabela": "poderes",
-    "registro_id": "chassi"
+    "registro_id": "chassi_golem_desperto"
   },
   {
     "termo": "Chifre de Unicórnio",
@@ -351,7 +351,7 @@
     "termo": "Chifres",
     "pagina": 265,
     "tabela": "poderes",
-    "registro_id": "chifres"
+    "registro_id": "chifres_ceratops"
   },
   {
     "termo": "Coc-au-Triz",
@@ -417,7 +417,7 @@
     "termo": "Cria da Tormenta",
     "pagina": 157,
     "tabela": "poderes",
-    "registro_id": "cria_da_tormenta"
+    "registro_id": "cria_da_tormenta_kaijin"
   },
   {
     "termo": "Cria das Águas",
@@ -435,7 +435,7 @@
     "termo": "Criatura Artificial",
     "pagina": 134,
     "tabela": "poderes",
-    "registro_id": "criatura_artificial"
+    "registro_id": "criatura_artificial_golem_desperto"
   },
   {
     "termo": "Criatura das Profundezas",
@@ -471,25 +471,25 @@
     "termo": "Devoção",
     "pagina": 265,
     "tabela": "poderes",
-    "registro_id": "devocao"
+    "registro_id": "devocao_ceratops"
   },
   {
     "termo": "Devoção",
     "pagina": 267,
     "tabela": "poderes",
-    "registro_id": "devocao"
+    "registro_id": "devocao_pteros"
   },
   {
     "termo": "Devoção",
     "pagina": 268,
     "tabela": "poderes",
-    "registro_id": "devocao"
+    "registro_id": "devocao_velocis"
   },
   {
     "termo": "Devoção",
     "pagina": 270,
     "tabela": "poderes",
-    "registro_id": "devocao"
+    "registro_id": "devocao_voracis"
   },
   {
     "termo": "Diferentão",
@@ -537,13 +537,13 @@
     "termo": "Empunhadura Poderosa",
     "pagina": 79,
     "tabela": "poderes",
-    "registro_id": "empunhadura_poderosa"
+    "registro_id": "empunhadura_poderosa_bugbear"
   },
   {
     "termo": "Empunhadura Poderosa",
     "pagina": 162,
     "tabela": "poderes",
-    "registro_id": "empunhadura_poderosa"
+    "registro_id": "empunhadura_poderosa_nezumi"
   },
   {
     "termo": "Envenenada",
@@ -627,13 +627,13 @@
     "termo": "Faro",
     "pagina": 115,
     "tabela": "poderes",
-    "registro_id": "faro"
+    "registro_id": "faro_gnoll"
   },
   {
     "termo": "Faro",
     "pagina": 175,
     "tabela": "poderes",
-    "registro_id": "faro"
+    "registro_id": "faro_minauro"
   },
   {
     "termo": "Feroz",
@@ -765,7 +765,7 @@
     "termo": "Herança",
     "pagina": 303,
     "tabela": "poderes",
-    "registro_id": "heranca"
+    "registro_id": "heranca_moreau"
   },
   {
     "termo": "Herança Dracônica",
@@ -945,13 +945,13 @@
     "termo": "Medo de Altura",
     "pagina": 105,
     "tabela": "poderes",
-    "registro_id": "medo_de_altura"
+    "registro_id": "medo_de_altura_centauro"
   },
   {
     "termo": "Medo de Altura",
     "pagina": 265,
     "tabela": "poderes",
-    "registro_id": "medo_de_altura"
+    "registro_id": "medo_de_altura_ceratops"
   },
   {
     "termo": "Meio-Orc",
@@ -999,7 +999,7 @@
     "termo": "Mordida",
     "pagina": 115,
     "tabela": "poderes",
-    "registro_id": "mordida"
+    "registro_id": "mordida_gnoll"
   },
   {
     "termo": "Mordida do Diabo",
@@ -1161,13 +1161,13 @@
     "termo": "Pés Rapinantes",
     "pagina": 201,
     "tabela": "poderes",
-    "registro_id": "pes_rapinantes"
+    "registro_id": "pes_rapinantes_harpia"
   },
   {
     "termo": "Pés Rapinantes",
     "pagina": 267,
     "tabela": "poderes",
-    "registro_id": "pes_rapinantes"
+    "registro_id": "pes_rapinantes_pteros"
   },
   {
     "termo": "Pestes Oportunistas",
@@ -1377,13 +1377,13 @@
     "termo": "Sentidos Selvagens",
     "pagina": 268,
     "tabela": "poderes",
-    "registro_id": "sentidos_selvagens"
+    "registro_id": "sentidos_selvagens_velocis"
   },
   {
     "termo": "Sentidos Selvagens",
     "pagina": 270,
     "tabela": "poderes",
-    "registro_id": "sentidos_selvagens"
+    "registro_id": "sentidos_selvagens_voracis"
   },
   {
     "termo": "Shuriken",
@@ -1395,13 +1395,13 @@
     "termo": "Sobrevivência",
     "pagina": 182,
     "tabela": "poderes",
-    "registro_id": "sobrevivencia"
+    "registro_id": "sobrevivencia_kobolds"
   },
   {
     "termo": "Sobrevivência",
     "pagina": 267,
     "tabela": "poderes",
-    "registro_id": "sobrevivencia"
+    "registro_id": "sobrevivencia_pteros"
   },
   {
     "termo": "Sombreiro",
@@ -1467,13 +1467,13 @@
     "termo": "Tesouro Metade",
     "pagina": 157,
     "tabela": "poderes",
-    "registro_id": "tesouro_metade"
+    "registro_id": "tesouro_metade_kaijin"
   },
   {
     "termo": "Tesouro Metade",
     "pagina": 300,
     "tabela": "poderes",
-    "registro_id": "tesouro_metade"
+    "registro_id": "tesouro_metade_yidishan"
   },
   {
     "termo": "Tesouro Padrão",

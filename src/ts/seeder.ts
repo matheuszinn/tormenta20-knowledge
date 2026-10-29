@@ -1,5 +1,5 @@
 import Database from "better-sqlite3"
-import { opendirSync, readdirSync, readFileSync, statSync } from "fs"
+import { readdirSync, readFileSync, statSync } from "fs"
 import { join, dirname } from "path"
 import { fileURLToPath } from "url"
 
@@ -40,28 +40,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Directory entries in filesystem order (no sorting).
+ * Codepoint order for two records keyed by `id`.
  *
- * Ruby's `Dir.each_child` returns entries in the order the OS reports them,
- * while Node's `readdirSync` sorts them (libuv uses `alphasort`). `bin/build_db`
- * walks `poderes/habilidades_de_classe/*` with `Dir.each_child`, and 33 poder
- * ids exist in more than one class file (e.g. `aumento_de_atributo`,
- * `conhecimento_magico`, `valentao`). Because duplicate ids are resolved by
- * "last INSERT OR REPLACE wins", the iteration order decides which class's
- * row survives. Reading with `opendirSync` reproduces the same order Ruby
- * sees, so both seeders keep the same row.
+ * Used to make the `poderes` insert order deterministic (see `seedPoderes`).
+ * `<`/`>` compare UTF-16 code units, which for the ASCII ids is the same order
+ * as Ruby's `String#<=>` byte comparison — `localeCompare` would not be.
  */
-function readDirRaw(dir: string): string[] {
-  const names: string[] = []
-  const handle = opendirSync(dir)
-  try {
-    for (let entry = handle.readSync(); entry !== null; entry = handle.readSync()) {
-      names.push(entry.name)
-    }
-  } finally {
-    handle.closeSync()
-  }
-  return names
+function compareById(a: { id: unknown }, b: { id: unknown }): number {
+  const left = String(a.id)
+  const right = String(b.id)
+  if (left < right) return -1
+  if (left > right) return 1
+  return 0
 }
 
 function listJsonFiles(dir: string): string[] {
@@ -391,9 +381,13 @@ function seedPoderes(db: Database.Database, insert: ReturnType<typeof Database.p
 
   // The groups are seeded in the same order as `bin/build_db`
   // (habilidades_de_raca → habilidades_unicas_de_origem → poderes_concedidos →
-  // poderes_da_tormenta → poderes_gerais → habilidades_de_classe) because 33
-  // poder ids live in more than one group and "last INSERT OR REPLACE wins"
-  // makes that order part of the result.
+  // poderes_da_tormenta → poderes_gerais → habilidades_de_classe). Each power
+  // id is unique — it carries the class/race discriminator — so that order is
+  // not part of the data; what still depends on it is which row wins the
+  // `indice_remissivo` upsert when two powers share the same term and page.
+  // The rows are therefore sorted by `id` before the INSERT and the index is
+  // registered in the same order (Ruby's `flush_poderes` sorts identically), so
+  // the DB no longer depends on filesystem iteration order.
 
   // seed_habilidades_de_raca — `Dir.glob("**/*.json")` (sorted).
   const racasDir = join(poderesDir, "habilidades_de_raca")
@@ -447,11 +441,10 @@ function seedPoderes(db: Database.Database, insert: ReturnType<typeof Database.p
     }
   }
 
-  // seed_habilidades_de_classe — `Dir.each_child` (filesystem order, see
-  // readDirRaw) over the class directories, sorted files inside each one.
+  // seed_habilidades_de_classe — class directories and files inside each one.
   const classesDir = join(poderesDir, "habilidades_de_classe")
   if (existsDir(classesDir)) {
-    for (const classDir of readDirRaw(classesDir)) {
+    for (const classDir of readdirSync(classesDir).sort()) {
       const classPath = join(classesDir, classDir)
       if (!statSync(classPath).isDirectory()) continue
       pushGroup(
@@ -463,6 +456,8 @@ function seedPoderes(db: Database.Database, insert: ReturnType<typeof Database.p
     }
   }
 
+  rows.sort(compareById)
+  originals.sort(compareById)
   insert("poderes", rows)
   originals.forEach((p) => registerIndiceRemissivo(db, p, "poderes"))
 }

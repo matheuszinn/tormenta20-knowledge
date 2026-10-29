@@ -25,19 +25,32 @@ Documento operacional para cortar uma versão do **Tormenta20** (pacote npm
   publicável.** Para publicar, o GitHub Release precisa se chamar `X.Y.Z`
   (ou `vX.Y.Z`) e a tag deve ser a mesma string.
 
-### Próxima versão recomendada: **1.1.0**
+### Próxima versão: **2.0.0**
 
-- A última publicada é `1.0.1` (npm e gem) — a nova precisa ser **maior**.
-- `1.0.0`/`1.0.1` foram publicadas a partir de `de94594`, que **não é
-  ancestral do `main` atual** (merge-base `ec28f3b`, 2026-06-05). Ou seja, o
-  próximo release traz o delta acumulado no `main` desde junho.
-- **1.1.0** (menor) se considera o delta como aditivo: o Knowledge Engine e o
-  servidor MCP são novos, e o único remoção (`seed` da exportação pública)
-  nunca foi publicado.
-- **2.0.0** (maior) se o maintainer considerar quebrantes as correções de
-  drift nos modelos TS (`propriedades`→`properties`, `efeito`→`effects`,
-  `bookReference` por tabela) para quem consome os modelos diretamente. É uma
-  decisão do maintainer; a seção "Alterado" do CHANGELOG lista o que mudou.
+**Atenção — o registry já tem versões publicadas.** Estado real em 2026-10-29:
+
+```
+npm:       0.2.23, 0.2.24, 0.3.0, 1.0.0, 1.0.1   (última: 2026-10-20)
+rubygems:  24 versões, última 1.0.1
+```
+
+- **`1.0.0` já existe e não pode ser republicado.** O `publish-npm.yml`
+  trata `EPUBLISHCONFLICT` como "skip" e o `publish-gem.yml` ignora "Repushing
+  of gem versions is not allowed" — cortar "1.0.0" seria um **no-op
+  silencioso**: o workflow "passaria" e o registry não mudaria. Despublicar o
+  `1.0.1` também não é opção (o npm só permite unpublish em até 72h; ele tem 9
+  dias).
+- **`2.0.0`** é a versão correta: é maior que a última publicada, e a mudança
+  é **quebrante** — os ids de 33 poderes duplicados passam a ser únicos por
+  poder (`devoto` → `devoto_clerigo` / `devoto_druida`, `mordida` →
+  `mordida_gnoll` / `mordida_trog`), o que quebra `Poder.find("devoto")` e
+  afins.
+- O `1.0.0`/`1.0.1` publicado veio de `de94594`, que **não é ancestral do
+  `main` atual** (merge-base `ec28f3b`, 2026-06-05): o que está no registry
+  **não tem** Knowledge Engine, servidor MCP, bin, `exports` novos nem
+  `engines`. O `2.0.0` é, na prática, o primeiro release deste produto.
+- O `package.json` continua com `"version": "0.0.0"` — é o CI que substitui no
+  momento da publicação.
 
 ---
 
@@ -77,7 +90,6 @@ Pós-release:
 ---
 
 ## 3. O que é publicado
-
 ### npm — `tormenta20`
 
 `files: ["dist", "db/tormenta20.sqlite3"]` (mais `README.md`, `LICENSE.txt` e
