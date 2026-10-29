@@ -15,6 +15,12 @@ versionamento é semântico.
 
 ### Adicionado
 
+- **Servidor REST** (`npx tormenta20-rest`): rotas `/health`, `/v1/search`,
+  `/v1/entities/:type/:id`, `/v1/effects/search`, `/v1/rules/search` sobre
+  **HTTP nativo** (`node:http`), **sem dependência nova** e sem o SDK do MCP.
+  Toda rota delega ao mesmo contrato interno do servidor MCP, então REST e
+  MCP devolvem payload idêntico (há teste de paridade deep-equal). Documentação
+  em [docs/rest.md](docs/rest.md).
 - **Knowledge Engine** (`import { Knowledge } from "tormenta20"`, também em
   `tormenta20/knowledge`): API pública de consulta à base, 100% lexical e
   determinística, sem credenciais de IA e sem rede.

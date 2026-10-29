@@ -1919,3 +1919,119 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 - **Para o próximo incremento:** a avaliação da Etapa 6 dá a base para medir a
   qualidade de um agente sobre a base: as fixtures do SPEC §9 são o golden set,
   e o `callTool` puro é o ponto de chamada sem cliente MCP.
+
+---
+
+## 18. Estado da Etapa 7 — REST e a medição do gap semântico
+
+> **Implementada em 2026-10-29; aguardando validação do maintainer.** A Etapa 7
+> do SPEC ("REST, embeddings e LLM — somente mediante necessidade") foi
+> escopada pela evidência, não por palpite: o SPEC §6.5 só permite índice
+> vetorial **depois** de demonstrar que a busca lexical falha em perguntas
+> semânticas. A medição foi feita e **o gate não se satisfaz** — o gargalo
+> não é semântico. Detalhes abaixo.
+
+### 18.1 O que foi entregue
+
+| Arquivo | Papel |
+|---|---|
+| `src/ts/rest/server.ts` | Servidor HTTP (`node:http`, **sem dependência nova**) que delega ao `callTool()` |
+| `src/ts/rest/cli.ts` | Bin `tormenta20-rest` (`--port`, `--host`, `--db`), log só em stderr |
+| `src/ts/rest/index.ts` | Barrel `tormenta20/rest` |
+| `spec/ts/rest/rest-server.test.ts` | 25 specs com processo real, incluindo **paridade deep-equal** entre o payload HTTP e o do `callTool` nas 4 tools |
+| `docs/rest.md` | Rotas, semântica de status, relação REST↔MCP, limitações |
+
+**REST e MCP são o mesmo contrato com dois transportes.** Toda rota delega a
+`callTool()` (camada sem SDK) e devolve o payload verbatim; o teste de
+aceitação é `payload HTTP ≡ payload do callTool`. O REST **não** importa o
+SDK do MCP: `tormenta20/rest` funciona sem o peer opcional instalado.
+
+### 18.2 Decisões registradas
+
+17. **REST entrou; embeddings não.** O SPEC §8 descreve o REST como "quando
+    houver necessidade de consumo remoto" — o caso do maintainer (IA de
+    suporte em outro processo/máquina/linguagem). Embeddings ficaram de fora
+    porque a medição (18.4) mostrou que **não são o gargalo**.
+18. **O REST não ganhou dependência.** `node:http` nativo; o pacote segue com
+    **uma** dep de runtime (`better-sqlite3`).
+19. **Sem LLM no repositório.** A IA vive no cliente; o SPEC proíbe LLM dentro
+    do servidor, e `callTool` é o ponto de chamada sem MCP nem HTTP.
+20. **Status HTTP semântico de SearchResult.** Vazio → **200** com `total: 0`;
+    entidade ausente → **200** com `found: false`; entrada inválida → **400**
+    com `{error, message, hint}`; rota/método → 404/405; corpo > 1 MiB → 413.
+
+### 18.3 Validação
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Typecheck | `npx tsc --noEmit` e `-p tsconfig.check.json` | **clean** |
+| Specs do REST | `npx vitest run spec/ts/rest/` | **25 passed** (paridade deep-equal nas 4 tools) |
+| Specs de MCP | `npx vitest run spec/ts/mcp/` | **47 passed** |
+| Specs de conhecimento | `npx vitest run spec/ts/knowledge/` | **174 passed** |
+| Suíte TS completa | `npm test` | **504 passed** (41 arquivos) |
+| Smoke do bin construído | `node dist/rest/cli.js --port 0` | `/health` 200, `/v1/entities/arma/adaga` 200, stdout limpo |
+
+### 18.4 A medição: onde a busca lexical falha
+
+15 perguntas em linguagem natural (sem o nome da entidade), cada uma rodada
+pelas 3 tools como um host MCP faria.
+
+| cenário | resultado |
+|---|---|
+| pergunta literal | **1/15** hits (0/14 se excluirmos a que é só um termo) |
+| com reescrita guiada (palavra-chave + tool certa, como um LLM faria) | **13/15** |
+| resposta **extraível do payload** retornado | **7/15** plenas, 3 parciais, 5 impossíveis |
+
+**Causa raiz 1 — não há tokenização.** O motor compara a frase inteira
+normalizada como substring. `"bola de fogo"` → 7 hits; `"o que é bola de fogo"`
+→ 0; `"intimidação"` → 37; `"como funciona intimidar"` → **0** — que é o
+exemplo do próprio SPEC §9. Qualquer palavra conversacional quebra a busca.
+Em 45 chamadas, **41 voltaram vazias**.
+
+**Causa raiz 2 — o payload descarta dado que o banco tem.** `shapeBase`
+devolve só `id, type, name, description, sources, matchedBy`; ficam de fora
+`Poder.classId`, `Classe.progression`, `Raca.vision`, `Regra.data`,
+`Classe.hit_points` — que existem no DB. Por isso, mesmo com retrieval
+perfeito, 6 das 15 perguntas continuam sem resposta.
+
+**Veredito sobre embeddings — o gate do SPEC §6.5 NÃO se satisfaz.** Dos 14
+misses, **11–13 são falha de tokenização/roteamento/contrato**, não
+semântica. Um embedding sobre o mesmo dado não recuperaria as respostas de
+`progression`, `hit_points`, `vision` (não são texto), nem inventaria a
+regra de penalidade de armadura (que não existe na base). Onde o embedding
+poderia ajudar, a alternativa determinística (sinônimo + tokenização) é mais
+barata e auditável. **Adicionar embeddings agora seria otimizar o gargalo
+errado** — a decisão do SPEC se mantém, agora com medição em vez de intuição.
+
+**Onde nenhuma chamada lexical adianta (5 perguntas):** "como funciona a
+penalidade de armadura?" (a regra **não existe** na base — só um booleano em
+3 perícias), "o que o bárbaro ganha por nível?", "quais perícias a druida é
+obrigada a treinar?", "quanto de vida o bárbaro tem no nível 1?" (o dado
+existe mas não sai no payload) e "qual poder de guerreiro aumenta ataque e
+dano?" (multi-hop: exige `class_id` + dois alvos + paginação).
+
+### 18.5 O próximo incremento, definido pela evidência
+
+1. **Tokenizar a consulta** (stopwords + casamento por token, mantendo a
+   frase exata como tier 0). Sozinho leva o retrieval bruto de 1/15 para
+   ~10/15.
+2. **Interpretador determinístico** (o `QueryInterpreter` que o SPEC §9 já
+   prevê): `"bônus de X"` → `search_effects(target=X)`, `"como funciona X"` →
+   `search_rules(X)`, `"o que <classe> ganha por nível"` → `get_entity(classe)`.
+   Cobre 12–13 das 15 sem nenhum modelo.
+3. **Expor os campos estruturados no payload** (`hit_points`, `skills`,
+   `progression`, `attribute_bonuses`, `vision`, `class_id`, `data` da regra).
+   Sem isso, 6/15 ficam sem resposta mesmo com retrieval perfeito.
+4. **Dicionário de sinônimos versionado** (`assustar→intimidação`,
+   `atk→ataque`, `perícia de X→X`).
+5. **`search_effects`**: pesquisar também o `name`, entender os `type` em
+   inglês, aceitar filtro por `class_id`, e ter paginação (hoje `target:"ataque"`
+   tem 149 candidatos e o alvo fica além do cap de 50, sem `offset`).
+6. **Camada NL→tool no conjunto de avaliação**: os 22 casos atuais passam
+   argumentos já interpretados (`{"query":"Adaga"}`), ou seja, medem "dado um
+   interpretador perfeito" — não a experiência do usuário. As 15 perguntas
+   desta seção entram como casos com a pergunta crua.
+7. **A regra que falta**: `penalidade_de_armadura` (e, se fizer sentido,
+   `visao_no_escuro`).
+8. **Embeddings** só se, depois de 1–3, ainda houver pergunta semântica
+   falhando — medindo contra esse novo baseline.
