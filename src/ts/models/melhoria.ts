@@ -19,8 +19,13 @@ export class Melhoria extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
   /** JSON array of equipment types this melhoria can be applied to. */
   get applicableTo(): unknown[] { return BaseModel.json(this._row.applicable_to, []) }
-  /** Price in tibares. */
-  get price(): number { return (this._row.price as number) ?? 0 }
+  /**
+   * Price in tibares, or `null` when the source data has no price.
+   *
+   * The column is NULL for every current improvement, so coercing it to `0`
+   * would publish an absent value as if it were a real price.
+   */
+  get price(): number | null { return (this._row.price as number | null) ?? null }
   /** JSON object with mechanical effects. */
   get effects(): Record<string, unknown> { return BaseModel.json(this._row.effects, {}) }
 

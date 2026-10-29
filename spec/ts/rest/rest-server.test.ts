@@ -244,6 +244,21 @@ describe("GET /v1/search", () => {
       )
     )
   })
+
+  it("o equipamento carrega as colunas mecânicas (armadura)", async () => {
+    const { status, body } = await request("/v1/search?q=cota%20de%20malha&type=armadura&limit=1")
+    expect(status).toBe(200)
+    expect(body.results[0].fields).toMatchObject({ defense_bonus: 6, armor_penalty: -2 })
+    expect(body).toEqual(
+      toolPayload(
+        await callTool("search_knowledge", {
+          query: "cota de malha",
+          types: ["armadura"],
+          limit: 1,
+        })
+      )
+    )
+  })
 })
 
 // ── 3. GET /v1/entities/:type/:id ─────────────────────────────────────────────
@@ -257,6 +272,8 @@ describe("GET /v1/entities/:type/:id", () => {
     expect(body.entity.type).toBe("arma")
     expect(typeof body.entity.description).toBe("string")
     expect(body.entity.sources.length).toBeGreaterThan(0)
+    // The mechanical columns travel over HTTP too (no compact cap on get_entity).
+    expect(body.entity.fields).toMatchObject({ damage: "1d4", damage_type: "perfuracao" })
   })
 
   it("é idêntico ao payload de callTool('get_entity', …)", async () => {

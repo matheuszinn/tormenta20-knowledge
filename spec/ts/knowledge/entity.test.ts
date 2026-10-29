@@ -4,9 +4,18 @@ import {
   toSearchResult,
   compactFields,
   TABLE_TO_ENTITY_TYPE,
+  FIELDS_APPLICABLE_TO_MAX,
+  FIELDS_DIVINDADE_OBLIGATIONS_COMPACT_MAX,
+  FIELDS_GRANTED_POWERS_MAX,
+  FIELDS_MAGIA_ENHANCEMENTS_COMPACT_MAX,
+  FIELDS_MAGIA_ENHANCEMENTS_MAX,
+  FIELDS_ORIGEM_ITEMS_MAX,
+  FIELDS_PERICIA_USES_COMPACT_MAX,
+  FIELDS_PERICIA_USES_MAX,
   FIELDS_POWER_LIST_MAX,
   FIELDS_PROGRESSION_COMPACT_MAX,
   FIELDS_PROGRESSION_MAX,
+  FIELDS_PROPERTIES_MAX,
   FIELDS_RULE_DEPTH_MAX,
   FIELDS_RULE_ITEMS_MAX,
   FIELDS_RULE_KEYS_MAX,
@@ -15,16 +24,25 @@ import {
   FIELDS_SKILLS_MANDATORY_MAX,
   type KnowledgeModelLike,
 } from "../../../src/ts/knowledge/entity.js"
-import { Arma } from "../../../src/ts/models/arma.js"
 import { AcessorioMagico } from "../../../src/ts/models/acessorio_magico.js"
+import { Arma } from "../../../src/ts/models/arma.js"
+import { Armadura } from "../../../src/ts/models/armadura.js"
 import { Classe } from "../../../src/ts/models/classe.js"
+import { Condicao } from "../../../src/ts/models/condicao.js"
 import { Divindade } from "../../../src/ts/models/divindade.js"
+import { Encantamento } from "../../../src/ts/models/encantamento.js"
+import { Escudo } from "../../../src/ts/models/escudo.js"
+import { Item } from "../../../src/ts/models/item.js"
 import { Magia } from "../../../src/ts/models/magia.js"
+import { MaterialEspecial } from "../../../src/ts/models/material_especial.js"
 import { Melhoria } from "../../../src/ts/models/melhoria.js"
+import { Origem } from "../../../src/ts/models/origem.js"
+import { Pericia } from "../../../src/ts/models/pericia.js"
 import { Pocao } from "../../../src/ts/models/pocao.js"
 import { Poder } from "../../../src/ts/models/poder.js"
 import { Raca } from "../../../src/ts/models/raca.js"
 import { Regra } from "../../../src/ts/models/regra.js"
+import { Tabela } from "../../../src/ts/models/tabela.js"
 import type { BookReference } from "../../../src/ts/models/concerns/book_referenceable.js"
 
 describe("knowledge/entity", () => {
@@ -228,6 +246,28 @@ describe("knowledge/entity", () => {
 
   /** The keys each curated type may expose — nothing else is allowed. */
   const CURATED_KEYS: Record<string, string[]> = {
+    arma: ["category", "damage", "damage_type", "critical", "range", "weight", "price", "properties"],
+    armadura: ["category", "defense_bonus", "armor_penalty", "weight", "price", "properties"],
+    escudo: ["defense_bonus", "armor_penalty", "weight", "price", "properties"],
+    item: ["category", "price", "weight", "effects"],
+    pocao: ["pm_cost", "categoria", "preco", "roll_min", "roll_max", "aprimoramento"],
+    acessorio_magico: ["categoria", "preco", "roll_min", "roll_max", "efeito"],
+    encantamento: ["categoria", "escudo_only", "conta_como_dois", "prerequisitos", "efeito"],
+    melhoria: ["applicable_to", "price", "effects"],
+    material_especial: ["applicable_to", "price_modifier"],
+    pericia: ["atributo", "trained_only", "armor_penalty", "resistance_skill", "uses"],
+    condicao: ["condition_type", "effects", "escalates_to"],
+    magia: ["circle", "school", "execution", "range", "duration", "target", "enhancements", "effects"],
+    divindade: [
+      "title",
+      "energy",
+      "granted_powers",
+      "devotees",
+      "preferred_weapon",
+      "obligations_restrictions",
+      "holy_symbol",
+    ],
+    origem: ["benefits", "items", "unique_power"],
     classe: ["hit_points", "mana_points", "skills", "progression"],
     raca: ["size", "movement", "vision", "vision_range", "attribute_bonuses", "skill_bonuses"],
     poder: ["class_id", "origin_id", "effects", "prerequisites", "costs"],
@@ -309,10 +349,10 @@ describe("knowledge/entity", () => {
       // keys must be absent, not `null`/`[]` (tokens with no answer).
       expect("vision_range" in fields).toBe(false)
       expect("skill_bonuses" in fields).toBe(false)
-      // ...and the entity type itself carries no structured block.
-      const arma = toSearchResult(Arma.find("adaga")!, "armas")
-      expect(arma.fields).toBeUndefined()
-      expect("fields" in arma).toBe(false)
+      // ...and the one type with no curated block (`tabela`) carries none.
+      const tabela = toSearchResult(Tabela.find("jogatina_resultados")!, "tabelas")
+      expect(tabela.fields).toBeUndefined()
+      expect("fields" in tabela).toBe(false)
     })
 
     it("poder: efeito e pré-requisitos respondem 'o que este poder faz?'", () => {
@@ -370,6 +410,209 @@ describe("knowledge/entity", () => {
       expect(fields.truncated).toBeUndefined()
     })
 
+    it("arma: dano, tipo, crítico, alcance, peso e preço da Adaga", () => {
+      const adaga = Arma.find("adaga")!
+      const fields = toSearchResult(adaga, "armas").fields!
+
+      expect(fields).toMatchObject({
+        category: "simples",
+        damage: "1d4",
+        damage_type: "perfuracao",
+        critical: "19",
+        range: "curto",
+        weight: 1,
+        price: 2,
+      })
+      expect(fields.properties).toEqual(adaga.properties)
+      // The cap did not bite: the properties are the stored descriptors.
+      expect((fields.properties as unknown[])[0]).toMatchObject({ arremessavel: true })
+      expect(fields.truncated).toBeUndefined()
+    })
+
+    it("armadura: a pergunta medida — penalidade e bônus da Cota de Malha", () => {
+      // §18.4: "qual a penalidade de armadura da cota de malha?" was
+      // unanswerable because the payload dropped the column.
+      const cota = Armadura.find("cota_de_malha")!
+      const fields = toSearchResult(cota, "armaduras").fields!
+
+      expect(fields).toMatchObject({
+        category: "pesada",
+        defense_bonus: 6,
+        armor_penalty: -2,
+        weight: 5,
+        price: 150,
+      })
+      expect(fields.properties).toEqual(cota.properties)
+      expect(fields.truncated).toBeUndefined()
+    })
+
+    it("escudo: bônus, penalidade e propriedades vazias omitidas", () => {
+      const escudo = Escudo.find("escudo_de_couro")!
+      const fields = toSearchResult(escudo, "escudos").fields!
+
+      expect(fields).toMatchObject({
+        defense_bonus: 1,
+        armor_penalty: -1,
+        weight: 1,
+        price: 3,
+      })
+      // `properties` is `[]` for this shield: absent, not `[]`.
+      expect("properties" in fields).toBe(false)
+      expect("category" in fields).toBe(false) // shields have no category column
+    })
+
+    it("item: preço, peso, categoria e os efeitos do item", () => {
+      const batata = Item.find("batata_valkariana")!
+      const fields = toSearchResult(batata, "itens").fields!
+
+      expect(fields).toMatchObject({ category: "alimentacao", price: 2, weight: 0.5 })
+      expect(fields.effects).toEqual(batata.effects)
+      expect(fields.effects).toMatchObject({ bonus: "+1d6", duracao: "até o fim do dia" })
+    })
+
+    it("pocao: custo em PM, categoria, preço e faixa de rolagem", () => {
+      const pocao = Pocao.find("bola_de_fogo")!
+      const fields = toSearchResult(pocao, "pocoes").fields!
+
+      expect(fields).toMatchObject({
+        pm_cost: 3,
+        categoria: "medio",
+        preco: 270,
+        roll_min: 44,
+        roll_max: 49,
+      })
+      // `aprimoramento` is NULL/empty for this potion: absent, not `""`.
+      expect("aprimoramento" in fields).toBe(false)
+    })
+
+    it("acessorio_magico: tier, preço, rolagem e efeito", () => {
+      const amuleto = AcessorioMagico.find("amuleto_da_robustez")!
+      const fields = toSearchResult(amuleto, "acessorios_magicos").fields!
+
+      expect(fields).toMatchObject({
+        categoria: "medio",
+        preco: 25500,
+        roll_min: 59,
+        roll_max: 64,
+      })
+      expect(fields.efeito).toEqual(amuleto.efeito)
+      expect(fields.efeito).toMatchObject({ bonus_atributo: { constituicao: 2 } })
+    })
+
+    it("encantamento: categoria, restrição de escudo, custo de slot e pré-requisito", () => {
+      const guardiao = Encantamento.find("guardiao")!
+      const fields = toSearchResult(guardiao, "encantamentos").fields!
+
+      expect(fields).toMatchObject({
+        categoria: "armadura",
+        // `false` is an answer ("serve em armadura, não só em escudo") — kept.
+        escudo_only: false,
+        conta_como_dois: true,
+        prerequisitos: ["defensor"],
+      })
+      expect(fields.efeito).toEqual(guardiao.efeito)
+    })
+
+    it("melhoria: onde aplica, preço e efeito mecânico", () => {
+      const macabra = Melhoria.find("macabra")!
+      const fields = toSearchResult(macabra, "melhorias").fields!
+
+      expect(fields.applicable_to).toEqual(["armaduras_escudos"])
+      expect(fields.effects).toEqual({ intimidacao_bonus: 2 })
+      // A coluna `price` é NULL em todas as melhorias. O getter preserva o
+      // NULL (antes coercionava para 0), então o bloco OMITE o campo: publicar
+      // 0 seria declarar um valor ausente como se fosse um preço real.
+      expect(fields.price).toBeUndefined()
+      expect("price" in fields).toBe(false)
+    })
+
+    it("material_especial: modificador de preço e equipamentos aplicáveis", () => {
+      const aco = MaterialEspecial.find("aco_rubi")!
+      const fields = toSearchResult(aco, "materiais_especiais").fields!
+
+      expect(fields.applicable_to).toEqual(["arma", "armadura_leve", "armadura_pesada", "escudo", "esoterico"])
+      expect(fields.price_modifier).toEqual(aco.priceModifier)
+      expect(fields.price_modifier).toMatchObject({ arma: 6000, escudo: 3000 })
+    })
+
+    it("pericia: atributo, treino, penalidade de armadura e usos", () => {
+      const intimidacao = Pericia.find("intimidacao")!
+      const fields = toSearchResult(intimidacao, "pericias").fields!
+
+      expect(fields).toMatchObject({
+        atributo: "CAR",
+        trained_only: false,
+        armor_penalty: false,
+        resistance_skill: false,
+      })
+      const uses = fields.uses as Array<Record<string, unknown>>
+      expect(uses).toHaveLength(intimidacao.uses.length)
+      expect(uses[0]).toMatchObject({ name: "Assustar" })
+      // The use descriptions are prose longer than the free-form string cap.
+      expect(fields.truncated).toContain("uses")
+    })
+
+    it("condicao: família, efeitos e escalada (ausente quando NULL)", () => {
+      const abalado = Condicao.find("abalado")!
+      const fields = toSearchResult(abalado, "condicoes").fields!
+
+      expect(fields.condition_type).toBe("medo")
+      expect(fields.effects).toEqual(["-2 em testes de perícia"])
+      // `escalates_to` is NULL for Abalado: absent, not `null`.
+      expect("escalates_to" in fields).toBe(false)
+    })
+
+    it("magia: círculo, escola, execução, alcance, duração e alvo", () => {
+      const bola = Magia.find("bola_de_fogo")!
+      const fields = toSearchResult(bola, "magias").fields!
+
+      expect(fields).toMatchObject({
+        circle: "2",
+        school: "evoc",
+        execution: "padrão",
+        range: "medio_30m_20q",
+        duration: "instantânea",
+      })
+      // `Magia.toH()` publishes the target columns as one `target` object;
+      // there is no top-level `target_amount` in the model, so none here.
+      expect(fields.target).toEqual({ amount: null, upTo: false, type: "area" })
+      expect(fields.effects).toEqual(bola.effects)
+      expect(fields.enhancements).toHaveLength(bola.enhancements.length)
+      expect((fields.enhancements as Array<Record<string, unknown>>)[0]).toMatchObject({
+        cost: 2,
+        type: "aumenta",
+      })
+    })
+
+    it("divindade: título, energia, poderes concedidos, devotos e símbolo", () => {
+      const khalmyr = Divindade.find("khalmyr")!
+      const fields = toSearchResult(khalmyr, "divindades").fields!
+
+      expect(fields).toMatchObject({
+        title: "Deus da Justiça",
+        energy: "positiva",
+        preferred_weapon: "Espada longa",
+        holy_symbol: "Espada sobreposta a uma balança",
+      })
+      expect(fields.granted_powers).toEqual(khalmyr.grantedPowers)
+      expect(fields.devotees).toEqual(khalmyr.devotees)
+      // The obligation is a 265-character paragraph: capped and announced.
+      expect(fields.truncated).toContain("obligations_restrictions")
+      expect((fields.obligations_restrictions as string).length).toBeLessThanOrEqual(
+        FIELDS_RULE_STRING_MAX
+      )
+    })
+
+    it("origem: benefícios, itens iniciais e poder único", () => {
+      const acolito = Origem.find("acolito")!
+      const fields = toSearchResult(acolito, "origens").fields!
+
+      expect(fields.unique_power).toBe("membro_da_igreja")
+      expect(fields.benefits).toEqual(acolito.benefits)
+      expect(fields.benefits).toMatchObject({ skills: ["Cura", "Religião", "Vontade"] })
+      expect(fields.items).toEqual(acolito.items)
+    })
+
     it("os caps são respeitados por TODAS as entidades curadas", () => {
       for (const classe of Classe.all()) {
         const fields = toSearchResult(classe, "classes").fields!
@@ -398,6 +641,50 @@ describe("knowledge/entity", () => {
         expect(stats.maxDepth).toBeLessThanOrEqual(FIELDS_RULE_DEPTH_MAX - 1)
         expect(stats.maxString).toBeLessThanOrEqual(FIELDS_RULE_STRING_MAX)
       }
+
+      for (const arma of Arma.all()) {
+        const properties = toSearchResult(arma, "armas").fields!.properties as unknown[] | undefined
+        if (properties) expect(properties.length).toBeLessThanOrEqual(FIELDS_PROPERTIES_MAX)
+      }
+      for (const armadura of Armadura.all()) {
+        const properties = toSearchResult(armadura, "armaduras").fields!.properties as
+          | unknown[]
+          | undefined
+        if (properties) expect(properties.length).toBeLessThanOrEqual(FIELDS_PROPERTIES_MAX)
+      }
+      for (const magia of Magia.all()) {
+        const fields = toSearchResult(magia, "magias").fields!
+        if (fields.enhancements) {
+          expect((fields.enhancements as unknown[]).length).toBeLessThanOrEqual(
+            FIELDS_MAGIA_ENHANCEMENTS_MAX
+          )
+        }
+        if (fields.effects) {
+          expect((fields.effects as unknown[]).length).toBeLessThanOrEqual(FIELDS_POWER_LIST_MAX)
+        }
+      }
+      for (const pericia of Pericia.all()) {
+        const uses = toSearchResult(pericia, "pericias").fields!.uses as unknown[] | undefined
+        if (uses) expect(uses.length).toBeLessThanOrEqual(FIELDS_PERICIA_USES_MAX)
+      }
+      for (const divindade of Divindade.all()) {
+        const fields = toSearchResult(divindade, "divindades").fields!
+        if (fields.granted_powers) {
+          expect((fields.granted_powers as unknown[]).length).toBeLessThanOrEqual(
+            FIELDS_GRANTED_POWERS_MAX
+          )
+        }
+      }
+      for (const origem of Origem.all()) {
+        const items = toSearchResult(origem, "origens").fields!.items as unknown[] | undefined
+        if (items) expect(items.length).toBeLessThanOrEqual(FIELDS_ORIGEM_ITEMS_MAX)
+      }
+      for (const melhoria of Melhoria.all()) {
+        const applicable = toSearchResult(melhoria, "melhorias").fields!.applicable_to as
+          | unknown[]
+          | undefined
+        if (applicable) expect(applicable.length).toBeLessThanOrEqual(FIELDS_APPLICABLE_TO_MAX)
+      }
     })
 
     it("o corte é anunciado em `truncated` (nunca silencioso)", () => {
@@ -418,7 +705,15 @@ describe("knowledge/entity", () => {
       )
     })
 
-    it("compactFields: só a progressão é cortada, e o bloco original fica intacto", () => {
+    it("magia: a lista de aprimoramentos é cortada em 6 e anunciada", () => {
+      const conjurar = Magia.find("conjurar_monstro")!
+      expect(conjurar.enhancements.length).toBeGreaterThan(FIELDS_MAGIA_ENHANCEMENTS_MAX)
+      const fields = toSearchResult(conjurar, "magias").fields!
+      expect((fields.enhancements as unknown[]).length).toBe(FIELDS_MAGIA_ENHANCEMENTS_MAX)
+      expect(fields.truncated).toContain("enhancements")
+    })
+
+    it("compactFields: corta a progressão da classe e o bloco original fica intacto", () => {
       const barbaro = Classe.find("barbaro")!
       const full = toSearchResult(barbaro, "classes").fields!
       expect((full.progression as unknown[]).length).toBe(FIELDS_PROGRESSION_MAX)
@@ -455,8 +750,66 @@ describe("knowledge/entity", () => {
       expect(compactFields(semProgressao)).toBe(semProgressao)
     })
 
+    it("compactFields: corta aprimoramentos, usos e obrigações e omite devotos", () => {
+      const magia = toSearchResult(Magia.find("bola_de_fogo")!, "magias").fields!
+      const compactMagia = compactFields(magia)
+      expect((compactMagia.enhancements as unknown[]).length).toBe(
+        FIELDS_MAGIA_ENHANCEMENTS_COMPACT_MAX
+      )
+      expect((compactMagia.enhancements as unknown[])[0]).toEqual(
+        (magia.enhancements as unknown[])[0]
+      )
+      expect(compactMagia.truncated).toContain("enhancements")
+      // Library block untouched.
+      expect((magia.enhancements as unknown[]).length).toBe(3)
+
+      const pericia = toSearchResult(Pericia.find("acrobacia")!, "pericias").fields!
+      const compactPericia = compactFields(pericia)
+      expect((pericia.uses as unknown[]).length).toBe(FIELDS_PERICIA_USES_MAX)
+      expect((compactPericia.uses as unknown[]).length).toBe(FIELDS_PERICIA_USES_COMPACT_MAX)
+      expect(compactPericia.truncated).toContain("uses")
+
+      const divindade = toSearchResult(Divindade.find("khalmyr")!, "divindades").fields!
+      const compactDivindade = compactFields(divindade)
+      // Flavour, not a rule: dropped whole from the search answer...
+      expect("devotees" in compactDivindade).toBe(false)
+      // ...but kept in the library block (and therefore in `get_entity`).
+      expect(divindade.devotees).toBeDefined()
+      expect(
+        (compactDivindade.obligations_restrictions as string).length
+      ).toBeLessThanOrEqual(FIELDS_DIVINDADE_OBLIGATIONS_COMPACT_MAX)
+      expect(compactDivindade.truncated).toContain("devotees")
+      expect(compactDivindade.truncated).toContain("obligations_restrictions")
+    })
+
+    it("o compacto do equipamento não corta o que já cabe", () => {
+      for (const [model, table] of [
+        [Arma.find("adaga")!, "armas"],
+        [Armadura.find("cota_de_malha")!, "armaduras"],
+        [Item.find("batata_valkariana")!, "itens"],
+      ] as const) {
+        const full = toSearchResult(model, table).fields!
+        const compact = compactFields(full)
+        expect(compact).toBe(full) // same object: nothing to cut, no invented flags
+      }
+    })
+
     it("o bloco é curado por tipo: só as chaves publicadas, e nunca a linha crua", () => {
-      const samples: Array<[Classe | Raca | Poder | Regra, string]> = [
+      const samples: Array<[KnowledgeModelLike, string]> = [
+        [Arma.find("adaga")!, "armas"],
+        [Armadura.find("cota_de_malha")!, "armaduras"],
+        [Escudo.find("escudo_de_couro")!, "escudos"],
+        [Item.find("batata_valkariana")!, "itens"],
+        [Pocao.find("bola_de_fogo")!, "pocoes"],
+        [AcessorioMagico.find("amuleto_da_robustez")!, "acessorios_magicos"],
+        [Encantamento.find("guardiao")!, "encantamentos"],
+        [Melhoria.find("macabra")!, "melhorias"],
+        [MaterialEspecial.find("aco_rubi")!, "materiais_especiais"],
+        [Pericia.find("intimidacao")!, "pericias"],
+        [Condicao.find("abalado")!, "condicoes"],
+        [Magia.find("bola_de_fogo")!, "magias"],
+        [Divindade.find("khalmyr")!, "divindades"],
+        [Origem.find("acolito")!, "origens"],
         [Classe.find("barbaro")!, "classes"],
         [Raca.find("anao")!, "racas"],
         [Poder.find("ataque_poderoso")!, "poderes"],

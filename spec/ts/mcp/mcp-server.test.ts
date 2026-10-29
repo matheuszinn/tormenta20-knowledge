@@ -266,9 +266,32 @@ describe("search_knowledge", () => {
     expect(compactRest).toEqual(verboseRest)
   })
 
-  it("tipos sem conjunto curado não ganham `fields`", async () => {
-    const payload = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
-    expect(payload.results[0].type).toBe("arma")
+  it("o equipamento carrega as colunas mecânicas (arma e armadura)", async () => {
+    const adaga = (
+      await call(client, "search_knowledge", { query: "adaga", types: ["arma"], limit: 1 })
+    ).json<any>()
+    expect(adaga.results[0].type).toBe("arma")
+    expect(adaga.results[0].fields).toMatchObject({
+      damage: "1d4",
+      damage_type: "perfuracao",
+      category: "simples",
+    })
+
+    // The measured gap of §18.4: the armor penalty is now in the payload.
+    const cota = (
+      await call(client, "search_knowledge", { query: "cota de malha", types: ["armadura"], limit: 1 })
+    ).json<any>()
+    expect(cota.results[0].fields).toMatchObject({
+      defense_bonus: 6,
+      armor_penalty: -2,
+    })
+  })
+
+  it("tipos sem conjunto curado não ganham `fields` (tabela)", async () => {
+    const payload = (
+      await call(client, "search_knowledge", { query: "jogatina", types: ["tabela"], limit: 1 })
+    ).json<any>()
+    expect(payload.results[0].type).toBe("tabela")
     expect("fields" in payload.results[0]).toBe(false)
   })
 })
@@ -329,6 +352,45 @@ describe("get_entity", () => {
       margem_ameaca: 20,
       multiplicador: 2,
     })
+  })
+
+  it("equipamento, magia, divindade, perícia, condição e origem também trazem `fields`", async () => {
+    const arma = (await call(client, "get_entity", { id: "adaga", type: "arma" })).json<any>()
+    expect(arma.entity.fields.damage).toBe("1d4")
+
+    const armadura = (
+      await call(client, "get_entity", { id: "cota_de_malha", type: "armadura" })
+    ).json<any>()
+    expect(armadura.entity.fields.armor_penalty).toBe(-2)
+    expect(armadura.entity.fields.defense_bonus).toBe(6)
+
+    const item = (
+      await call(client, "get_entity", { id: "batata_valkariana", type: "item" })
+    ).json<any>()
+    expect(item.entity.fields.effects).toMatchObject({ bonus: "+1d6" })
+
+    const magia = (await call(client, "get_entity", { id: "bola_de_fogo", type: "magia" }))
+      .json<any>()
+    expect(magia.entity.fields).toMatchObject({ circle: "2", school: "evoc" })
+    // `get_entity` pays for detail: no compact cap on the curated block.
+    expect(magia.entity.fields.enhancements).toHaveLength(3)
+
+    const divindade = (await call(client, "get_entity", { id: "khalmyr", type: "divindade" }))
+      .json<any>()
+    expect(divindade.entity.fields.energy).toBe("positiva")
+    // The flavour field that compact mode drops survives the full lookup.
+    expect(divindade.entity.fields.devotees).toBeDefined()
+
+    const pericia = (await call(client, "get_entity", { id: "intimidacao", type: "pericia" }))
+      .json<any>()
+    expect(pericia.entity.fields.atributo).toBe("CAR")
+
+    const condicao = (await call(client, "get_entity", { id: "abalado", type: "condicao" }))
+      .json<any>()
+    expect(condicao.entity.fields.condition_type).toBe("medo")
+
+    const origem = (await call(client, "get_entity", { id: "acolito", type: "origem" })).json<any>()
+    expect(origem.entity.fields.unique_power).toBe("membro_da_igreja")
   })
 })
 
@@ -520,14 +582,25 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
   it("search_knowledge: chaves exatas do envelope e do resultado", async () => {
     const payload = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
     expect(Object.keys(payload).sort()).toEqual(["query", "results", "returned", "total"])
-    // `arma` has no curated structured block: the key set is unchanged.
+    // `arma` is curated now: the measured gap (§18.4) added `fields` by design.
     expect(Object.keys(payload.results[0]).sort()).toEqual([
       "description",
+      "fields",
       "id",
       "matchedBy",
       "name",
       "sources",
       "type",
+    ])
+    expect(Object.keys(payload.results[0].fields).sort()).toEqual([
+      "category",
+      "critical",
+      "damage",
+      "damage_type",
+      "price",
+      "properties",
+      "range",
+      "weight",
     ])
   })
 
@@ -586,6 +659,7 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
     expect(Object.keys(payload.results[0]).sort()).toEqual([
       "description",
       "evidence",
+      "fields",
       "id",
       "indexTerms",
       "matchKind",
@@ -594,6 +668,8 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
       "sources",
       "type",
     ])
+    // The first hit for "intimidacao" is the skill: its curated block is present.
+    expect(payload.results[0].fields).toMatchObject({ atributo: "CAR", trained_only: false })
   })
 
   it("search_effects: chaves exatas do resultado", async () => {
@@ -604,6 +680,7 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
       "description",
       "effectEvidence",
       "evidence",
+      "fields",
       "id",
       "matchedBy",
       "name",
