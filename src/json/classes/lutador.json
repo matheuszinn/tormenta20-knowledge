@@ -82,7 +82,7 @@
   "powers": [
     "arma_improvisada",
     "ate_acertar",
-    "aumento_de_atributo",
+    "aumento_de_atributo_lutador",
     "bracos_calejados",
     "cabecada",
     "chave",
@@ -101,7 +101,7 @@
     "trincado",
     "trocacao",
     "trocacao_tumultuosa",
-    "valentao",
+    "valentao_lutador",
     "voadora"
   ],
   "progression": [

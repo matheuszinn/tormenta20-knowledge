@@ -13,7 +13,7 @@
     {
       "type": "fearute_actived",
       "sub_type": "soft",
-      "feature": "ambidestria"
+      "feature": "ambidestria_cacador"
     },
     {
       "type": "attr_value",
@@ -24,7 +24,7 @@
     {
       "type": "feature",
       "sub_type": "hard",
-      "id": "ambidestria"
+      "id": "ambidestria_cacador"
     }
   ],
   "effects": [

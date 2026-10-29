@@ -13,10 +13,10 @@
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "chifres",
+    "chifres_minotauro",
     "couro_rigido",
-    "faro",
-    "medo_de_altura"
+    "faro_minotauro",
+    "medo_de_altura_minotauro"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

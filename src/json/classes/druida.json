@@ -81,8 +81,8 @@
     "shields": true
   },
   "abilities": [
-    "devoto",
-    "empatia_selvagem",
+    "devoto_druida",
+    "empatia_selvagem_druida",
     "caminho_dos_ermos",
     "forca_da_natureza"
   ],
@@ -91,8 +91,8 @@
     "aspecto_do_inverno",
     "aspecto_do_outono",
     "aspecto_do_verao",
-    "aumento_de_atributo",
-    "companheiro_animal",
+    "aumento_de_atributo_druida",
+    "companheiro_animal_druida",
     "companheiro_animal_aprimorado",
     "companheiro_animal_lendario",
     "companheiro_animal_magico",
@@ -112,8 +112,8 @@
     {
       "level": 1,
       "abilities": [
-        "devoto",
-        "empatia_selvagem",
+        "devoto_druida",
+        "empatia_selvagem_druida",
         "magias"
       ]
     },

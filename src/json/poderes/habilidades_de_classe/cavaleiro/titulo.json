@@ -13,7 +13,7 @@
     {
       "type": "feature",
       "sub_type": "hard",
-      "id": "autoridade_feudal"
+      "id": "autoridade_feudal_cavaleiro"
     }
   ],
   "effects": "a_definir_com_o_mestre",

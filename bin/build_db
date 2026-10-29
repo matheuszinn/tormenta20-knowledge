@@ -49,6 +49,7 @@ def main
   seed_poderes_gerais(db)
   seed_classes(db)
   seed_habilidades_de_classe(db)
+  flush_poderes(db)
   seed_magias(db)
   seed_armaduras(db)
   seed_armas(db)
@@ -242,7 +243,7 @@ def seed_habilidades_de_classe(db)
   return unless Dir.exist?(base_dir)
 
   count = 0
-  Dir.each_child(base_dir) do |class_dir|
+  Dir.children(base_dir).sort.each do |class_dir|
     class_path = File.join(base_dir, class_dir)
     next unless File.directory?(class_path)
 
@@ -252,19 +253,17 @@ def seed_habilidades_de_classe(db)
       data = JSON.parse(File.read(file))
       next if data["id"].nil?
 
-      db.execute(
-        "INSERT OR REPLACE INTO poderes (id, name, type, class_id, description, effects, prerequisites) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [
-          data["id"],
-          data["name"] || data["id"],
-          "poder_classe",
-          class_id,
-          data["description"],
-          (data["effects"] || {}).to_json,
-          (data["requirements"] || data["prerequisites"] || []).to_json
-        ]
-      )
-      register_indice_remissivo(db, data, "poderes")
+      sql = "INSERT OR REPLACE INTO poderes (id, name, type, class_id, description, effects, prerequisites) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      values = [
+        data["id"],
+        data["name"] || data["id"],
+        "poder_classe",
+        class_id,
+        data["description"],
+        (data["effects"] || {}).to_json,
+        (data["requirements"] || data["prerequisites"] || []).to_json
+      ]
+      queue_poder(data) { db.execute(sql, values) }
       count += 1
     rescue StandardError => e
       puts "  Error importing #{File.basename(file)}: #{e.message}"

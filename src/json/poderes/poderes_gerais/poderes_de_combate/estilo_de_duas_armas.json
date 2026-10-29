@@ -38,7 +38,7 @@
       "duration": "proximo_turno",
       "extra_details": {
         "type": "feature_cancel_effect",
-        "fearure": "ambidestria"
+        "feature": "ambidestria_cacador"
       }
     }
   ],

@@ -75,17 +75,17 @@
     "shields": true
   },
   "abilities": [
-    "devoto",
+    "devoto_clerigo",
     "mao_da_divindade"
   ],
   "powers": [
     "abencoar_arma",
-    "aumento_de_atributo",
+    "aumento_de_atributo_clerigo",
     "autoridade_eclesiastica",
     "canalizar_amplo",
     "canalizar_energia_positiva_negativa",
     "comunhao_vital",
-    "conhecimento_magico",
+    "conhecimento_magico_clerigo",
     "expulsar_comandar_mortos_vivos",
     "liturgia_magica",
     "magia_sagrada_profana",
@@ -102,7 +102,7 @@
     {
       "level": 1,
       "abilities": [
-        "devoto",
+        "devoto_clerigo",
         "magias"
       ]
     },

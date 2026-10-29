@@ -124,8 +124,8 @@
   ],
   "powers": [
     "armadura_brilhante",
-    "aumento_de_atributo",
-    "autoridade_feudal",
+    "aumento_de_atributo_nobre",
+    "autoridade_feudal_nobre",
     "educacao_privilegiada",
     "estrategia",
     "favor",
@@ -139,7 +139,7 @@
     "lingua_de_prata",
     "lingua_rapida",
     "presenca_majestosa",
-    "titulo",
+    "titulo_nobre",
     "voz_poderosa"
   ],
   "progression": [

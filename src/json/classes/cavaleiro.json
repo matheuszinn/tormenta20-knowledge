@@ -82,11 +82,11 @@
   ],
   "powers": [
     "armadura_de_honra",
-    "aumento_de_atributo",
-    "autoridade_feudal",
+    "aumento_de_atributo_cavaleiro",
+    "autoridade_feudal_cavaleiro",
     "desprezar_os_covardes",
     "escudeiro",
-    "especializacao_em_armadura",
+    "especializacao_em_armadura_cavaleiro",
     "estandarte",
     "etiqueta",
     "investida_destruidora",
@@ -98,8 +98,8 @@
     "postura_de_combate_muralha_intrasponivel",
     "postura_de_combate_provocacao_petulante",
     "postura_de_combate_torre_inabalavel",
-    "solidez",
-    "titulo",
+    "solidez_cavaleiro",
+    "titulo_cavaleiro",
     "torre_armada"
   ],
   "progression": [

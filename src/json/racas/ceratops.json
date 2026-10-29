@@ -14,11 +14,11 @@
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "chifres",
+    "chifres_ceratops",
     "papel_tribal",
     "paquidermico",
-    "medo_de_altura",
-    "devocao"
+    "medo_de_altura_ceratops",
+    "devocao_ceratops"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

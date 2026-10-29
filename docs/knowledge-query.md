@@ -1704,6 +1704,9 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 | `spec/ts/eval/knowledge-eval.test.ts` | Gate de regressão em CI: 30 testes, um `it()` por caso |
 | `scripts/check-seeder-parity.ts` | Constrói os dois bancos e compara **todas** linhas de todas as tabelas |
 | `spec/ts/seeder_parity.test.ts` | 28 testes unitários dos contratos de mapeamento (sem construir banco) |
+| `spec/ts/poder_ids.test.ts` | Ids de poder únicos e referências entre poderes resolvendo (allow-list fechada) |
+| `spec/ts/seeder_reseed.test.ts` | Re-seed remove linhas obsoletas (paridade com o `FileUtils.rm_f` do Ruby) |
+| `spec/ts/public_api.test.ts`, `spec/ts/seeder_journal_mode.test.ts` | `seed` fora da API pública; artefato em rollback-journal |
 | `src/ts/seeder.ts` | Mappers alinhados ao seeder Ruby (referência) |
 | `bin/build_db` | Ganhou `TORMENTA20_DB_PATH` (override do caminho de saída); comportamento padrão intacto |
 | `.github/workflows/main.yml` | Job `seeder-parity`; passo de typecheck de `spec/`+`scripts/` |
@@ -1823,12 +1826,13 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 |---|---|---|
 | Typecheck (produção) | `npx tsc --noEmit` | **clean** |
 | Typecheck (specs + scripts) | `npx tsc --noEmit -p tsconfig.check.json` | **clean** |
-| Paridade dos seeders | `npx tsx scripts/check-seeder-parity.ts` | **0 divergente(s)** em 3.668 linhas / 21 tabelas, exit 0 |
+| Paridade dos seeders | `npx tsx scripts/check-seeder-parity.ts` | **0 divergente(s)** em 3.719 linhas / 21 tabelas, exit 0 |
 | Conjunto de avaliação | `npx tsx scripts/eval-knowledge.ts` | **22/22 ok**, recall 1.000, precisão 1.000 (4 casos exaustivos), exit 0 |
 | Gate do conjunto | `npx vitest run spec/ts/eval/` | **30 passed** |
 | Specs de conhecimento | `npx vitest run spec/ts/knowledge/` | **174 passed** |
 | Specs de MCP | `npx vitest run spec/ts/mcp/` | **47 passed** |
-| Suíte TS completa | `npm test` | **463 passed** (38 arquivos) |
+| Specs de ids de poder | `npx vitest run spec/ts/poder_ids.test.ts` | ids únicos + referências resolvem (allow-list fechada) |
+| Suíte TS completa | `npm test` | **479 passed** (40 arquivos) |
 | Suíte Ruby | `bundle exec rake` | **328 examples, 0 failures**; rubocop 71 arquivos, sem offenses |
 | Build | `npm run build` | **clean** (`dist/mcp/cli.js` com shebang e 0755) |
 | Modo do banco | `sqlite3 db/tormenta20.sqlite3 "PRAGMA journal_mode;"` | **delete** (sem `-wal`/`-shm`) |

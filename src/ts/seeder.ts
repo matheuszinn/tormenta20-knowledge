@@ -1,5 +1,5 @@
 import Database from "better-sqlite3"
-import { readdirSync, readFileSync, statSync } from "fs"
+import { readdirSync, readFileSync, rmSync, statSync } from "fs"
 import { join, dirname } from "path"
 import { fileURLToPath } from "url"
 
@@ -46,7 +46,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * `<`/`>` compare UTF-16 code units, which for the ASCII ids is the same order
  * as Ruby's `String#<=>` byte comparison — `localeCompare` would not be.
  */
-function compareById(a: { id: unknown }, b: { id: unknown }): number {
+function compareById(a: Record<string, unknown>, b: Record<string, unknown>): number {
   const left = String(a.id)
   const right = String(b.id)
   if (left < right) return -1
@@ -121,8 +121,29 @@ export function registerIndiceRemissivo(
   stmt.run(livroId, termo, Number(page), table, (data.id as string) ?? null)
 }
 
+/**
+ * Removes the target database before seeding, mirroring `FileUtils.rm_f(DB_PATH)`
+ * in `bin/build_db`.
+ *
+ * The schema uses `CREATE TABLE IF NOT EXISTS` and the seeders write with
+ * `INSERT OR REPLACE`, so seeding over an existing file would keep every row
+ * whose id disappeared from `src/json/**` (a renamed id, a deleted file). The
+ * counts would then silently drift from the data: 31 stale poder rows after the
+ * power-id rename. Rebuilding the file is the only way both seeders agree on a
+ * fresh checkout and on a machine that seeds repeatedly.
+ *
+ * The `-wal`/`-shm` sidecars are removed too, so a half-written database cannot
+ * be rolled forward into the new one.
+ */
+export function removeExistingDatabase(path: string): void {
+  for (const suffix of ["", "-wal", "-shm"]) {
+    rmSync(`${path}${suffix}`, { force: true })
+  }
+}
+
 export function seed(): void {
   assertNoNeedsReview()
+  removeExistingDatabase(DB_PATH)
   const db = new Database(DB_PATH)
   db.pragma("journal_mode = WAL")
   db.pragma("foreign_keys = OFF")

@@ -91,25 +91,25 @@
     "campeao"
   ],
   "powers": [
-    "ambidestria",
-    "arqueiro",
+    "ambidestria_guerreiro",
+    "arqueiro_guerreiro",
     "ataque_reflexo",
-    "aumento_de_atributo",
+    "aumento_de_atributo_guerreiro",
     "bater_e_correr",
-    "destruidor",
-    "esgrimista",
+    "destruidor_guerreiro",
+    "esgrimista_guerreiro",
     "especializacao_em_arma",
-    "especializacao_em_armadura",
+    "especializacao_em_armadura_guerreiro",
     "golpe_de_raspao",
     "golpe_demolidor",
     "golpe_pessoal",
-    "impeto",
+    "impeto_guerreiro",
     "mestre_em_arma",
     "planejamento_marcial",
     "romper_resistencias",
-    "solidez",
+    "solidez_guerreiro",
     "tornado_de_dor",
-    "valentao"
+    "valentao_guerreiro"
   ],
   "progression": [
     {

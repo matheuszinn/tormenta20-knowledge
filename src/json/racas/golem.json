@@ -13,8 +13,8 @@
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "chassi",
-    "criatura_artificial",
+    "chassi_golem",
+    "criatura_artificial_golem",
     "fonte_elemental",
     "proposito_de_criacao"
   ],

@@ -12,7 +12,7 @@
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "chassi",
+    "chassi_golem_desperto",
     "barro",
     "bronze",
     "carne",
@@ -21,7 +21,7 @@
     "gelo_eterno",
     "pedra",
     "sucata",
-    "criatura_artificial"
+    "criatura_artificial_golem_desperto"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

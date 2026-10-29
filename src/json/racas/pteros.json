@@ -15,11 +15,11 @@
   "racial_abilities": [
     "ligacao_natural",
     "maos_rudimentares",
-    "pes_rapinantes",
+    "pes_rapinantes_pteros",
     "senhor_dos_ceus",
     "sentidos_rapinantes",
-    "sobrevivencia",
-    "devocao"
+    "sobrevivencia_pteros",
+    "devocao_pteros"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

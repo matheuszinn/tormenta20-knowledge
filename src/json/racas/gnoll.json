@@ -13,8 +13,8 @@
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "faro",
-    "mordida",
+    "faro_gnoll",
+    "mordida_gnoll",
     "oportunista",
     "rendicao"
   ],

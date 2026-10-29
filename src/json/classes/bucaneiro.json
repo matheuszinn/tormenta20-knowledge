@@ -97,10 +97,10 @@
   "abilities": [
     "audacia",
     "insolencia",
-    "evasao",
+    "evasao_bucaneiro",
     "esquiva_sagaz",
     "panache",
-    "evasao_aprimorada",
+    "evasao_aprimorada_bucaneiro",
     "sorte_de_nimb"
   ],
   "powers": [
@@ -109,12 +109,12 @@
     "aparar",
     "apostador",
     "ataque_acrobatico",
-    "aumento_de_atributo",
+    "aumento_de_atributo_bucaneiro",
     "aventureiro_avido",
     "bravata_audaz",
     "bravata_imprudente",
     "en_garde",
-    "esgrimista",
+    "esgrimista_bucaneiro",
     "flagelo_dos_mares",
     "foliao",
     "grudar_o_cano",
@@ -135,7 +135,7 @@
     {
       "level": 2,
       "abilities": [
-        "evasao",
+        "evasao_bucaneiro",
         "poder_de_bucaneiro"
       ]
     },
@@ -186,7 +186,7 @@
     {
       "level": 10,
       "abilities": [
-        "evasao_aprimorada",
+        "evasao_aprimorada_bucaneiro",
         "poder_de_bucaneiro"
       ]
     },

@@ -103,16 +103,16 @@
   "abilities": [
     "ataque_furtivo",
     "especialista",
-    "evasao",
-    "esquiva_sobrenatural",
+    "evasao_ladino",
+    "esquiva_sobrenatural_ladino",
     "olho_nas_costas",
-    "evasao_aprimorada",
+    "evasao_aprimorada_ladino",
     "a_pessoa_ceerta_para_o_trabalho"
   ],
   "powers": [
     "assassinar",
-    "aumento_de_atributo",
-    "emboscar",
+    "aumento_de_atributo_ladino",
+    "emboscar_ladino",
     "escapista",
     "fuga_formidavel",
     "gatuno",
@@ -142,7 +142,7 @@
     {
       "level": 2,
       "abilities": [
-        "evasao",
+        "evasao_ladino",
         "poder_de_ladino"
       ]
     },
@@ -155,7 +155,7 @@
     {
       "level": 4,
       "abilities": [
-        "esquiva_sobrenatural",
+        "esquiva_sobrenatural_ladino",
         "poder_de_ladino"
       ]
     },
@@ -193,7 +193,7 @@
     {
       "level": 10,
       "abilities": [
-        "evasao_aprimorada",
+        "evasao_aprimorada_ladino",
         "poder_de_ladino"
       ]
     },
