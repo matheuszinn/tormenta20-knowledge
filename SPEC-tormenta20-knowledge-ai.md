@@ -583,10 +583,29 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 
 ### Etapa 6 — qualidade, avaliação e release
 
-- Criar um conjunto versionado de perguntas e resultados esperados.
-- Avaliar precisão e recall qualitativamente nas consultas de referência.
-- Revisar documentação, compatibilidade, tamanho da dependência e processo de publicação.
-- Atualizar changelog e versão conforme as políticas do projeto.
+> **Implementada em 2026-10-29; aguardando validação do maintainer.** Os itens
+> abaixo estão entregues e verdes (conjunto de avaliação versionado com 22
+> casos, avaliação de precisão/recall, revisão de documentação/compatibilidade/
+> dependência/publicação, changelog e procedimento de release). O gate foi
+> **adiado** pelo maintainer — por isso a Etapa **não** está marcada como ✓.
+> Detalhes, decisões e números em `docs/knowledge-query.md` §17.
+>
+> **Achados que consumiram a etapa:** (1) os dois seeders divergiam e o
+> artefato npm era publicado com dado mais pobre que o do gem — corrigido e
+> travado por um verificador de paridade no CI; (2) o banco publicado em modo
+> WAL não abria em diretório somente-leitura; (3) 33 ids de poder eram
+> duplicados entre classes/raças, o que fazia **51 poderes sumirem** da base
+> e citarem páginas de outro poder de mesmo nome — resolvido com ids únicos
+> por poder.
+>
+> **Decisão de versão: o próximo release é 2.0.0.** O registry já tem
+> `1.0.0` e `1.0.1` publicados (npm e gem) — publicar `1.0.0` seria um no-op
+> silencioso — e a mudança de id é quebra de compatibilidade.
+
+- Criar um conjunto versionado de perguntas e resultados esperados. ✓ (`eval/`, 22 casos, `version: 3`)
+- Avaliar precisão e recall qualitativamente nas consultas de referência. ✓ (recall 1.000; precisão 1.000 nos casos exaustivos)
+- Revisar documentação, compatibilidade, tamanho da dependência e processo de publicação. ✓ (`docs/release.md`, `CHANGELOG.md`)
+- Atualizar changelog e versão conforme as políticas do projeto. ✓ (`CHANGELOG.md`; versão 2.0.0)
 
 **Saída:** release documentada e reproduzível.
 
