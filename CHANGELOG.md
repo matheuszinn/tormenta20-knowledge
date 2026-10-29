@@ -95,6 +95,31 @@ versionamento é semântico.
   `origin_id` — ou pelo sufixo do id. As referências internas em
   `classes.powers` e `racas.racial_abilities` foram atualizadas junto.
 
+### Adicionado
+
+- **Busca em linguagem natural.** A consulta passou a ser casada por token
+  (a frase exata continua sendo o tier mais forte), com lista explícita de
+  stopwords PT-BR e um **dicionário de sinônimos versionado**. Medido: as 15
+  perguntas de referência passaram de **1/15 para 13/15** quando enviadas
+  como o usuário escreveria.
+- **Interpretador determinístico** (`Knowledge.interpretQuestion`): roteia
+  "bônus de X" → `search_effects`, "como funciona X" → `search_rules`,
+  "o que <classe> ganha por nível" → `get_entity`, e assim por diante.
+  Versionado e sem LLM.
+- **Camada NL→tool no conjunto de avaliação** (`eval/cases/nl-eval.json`):
+  15 perguntas cruas, a rota que cada uma deve acionar e as entidades que a
+  rota precisa devolver — com relatório de recall por pergunta.
+- **`searchEffects` com `offset`**, busca pelo `name` da entidade, tradução
+  dos `type` em inglês (`attack_improvement` → ataque) e filtro por
+  `classId`.
+- **`regra/penalidade_de_armadura`** — texto do livro (p. 153), tabela de
+  armaduras leves/pesadas e escudos, e as observações correlatas. Era a única
+  pergunta de referência sem resposta na base.
+- **Campos estruturados no payload** (`SearchResult.fields`) para 18 tipos de
+  entidade, curados e limitados, com `fields.truncated` anunciando todo corte.
+  Sem eles, 6 das 15 perguntas de referência não tinham resposta — o dado
+  estava no banco, mas não no payload.
+
 ### Corrigido
 
 - **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois

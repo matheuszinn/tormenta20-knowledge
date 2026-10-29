@@ -655,6 +655,15 @@ Implementar separadamente, com decisão de escopo baseada no uso real. Manter o 
 **Saída:** a base responde perguntas em linguagem natural, e o contrato
 distingue o que é prova (campo estruturado) do que é menção.
 
+> **Implementada em 2026-10-29; aguardando validação do maintainer.** Medição
+> antes/depois: pergunta crua **1/15 → 13/15**; pergunta roteada **13/15 →
+> 15/15**; resposta extraível do payload **7/15 → 15/15**. Decisões e
+> verificações em `docs/knowledge-query.md` §19.
+>
+> **Embeddings seguem fora**: o gate do §6.5 continua não satisfeito — o que
+> restou são 3 perguntas (1 por dado ausente, 2 por multi-hop/ordenação), e o
+> novo baseline para reavaliar é o conjunto NL→tool.
+
 ## 12. Conjunto de avaliação inicial
 
 Criar testes com dados reais do banco e anotar os resultados esperados manualmente. Sugestões:
