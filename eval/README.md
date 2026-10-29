@@ -1,12 +1,16 @@
 # Conjunto de avaliação do Knowledge Engine
 
 Perguntas de referência com resultado esperado, versionadas em JSON e
-executáveis de duas formas:
+executáveis de três formas:
 
 1. **gate de CI** — `spec/ts/eval/knowledge-eval.test.ts`, que falha quando uma
    resposta muda para pior;
 2. **relatório qualitativo** — `scripts/eval-knowledge.ts`, que imprime
-   recall/precisão caso a caso para uma pessoa ler antes do release.
+   recall/precisão caso a caso para uma pessoa ler antes do release;
+3. **camada NL→tool** — `eval/cases/nl-eval.json`, `scripts/eval-nl.ts` e
+   `spec/ts/eval/nl-eval.test.ts`, que partem da **pergunta crua** do usuário
+   (as 15 de `docs/knowledge-query.md` §18.4) e medem R1 (busca literal), R2
+   (rota esperada, gate) e R3 (campos do payload).
 
 O conjunto nasce da Etapa 6 do SPEC (`SPEC-tormenta20-knowledge-ai.md` §11 e
 §12). Cada caso chama **exatamente o contrato que uma IA usa**:
@@ -22,6 +26,9 @@ usado para montar a resposta. A única exceção deliberada é o caso de paridad
 | `eval/cases/knowledge-eval.json` | o conjunto versionado (dado, não código) |
 | `scripts/eval-knowledge.ts` | runner + relatório, com CLI e métricas |
 | `spec/ts/eval/knowledge-eval.test.ts` | gate de CI: um `it` por caso + formato + agregado |
+| `eval/cases/nl-eval.json` | as 15 perguntas cruas de §18.4 + rota esperada + entidades |
+| `scripts/eval-nl.ts` | runner da camada NL→tool (R1 medição, R2 gate, R3 payload) |
+| `spec/ts/eval/nl-eval.test.ts` | gate de CI da camada NL→tool: formato + R2 por pergunta |
 | `eval/README.md` | este documento |
 
 ## Como rodar
@@ -40,12 +47,20 @@ npx tsx scripts/eval-knowledge.ts --case s9-1-search-effects-itens-intimidacao -
 npx tsx scripts/eval-knowledge.ts --only-pending
 npx tsx scripts/eval-knowledge.ts --only-reviewed
 
-# gate de CI
+# camada NL→tool: pergunta crua × rota esperada
+npx tsx scripts/eval-nl.ts
+npx tsx scripts/eval-nl.ts --json
+npx tsx scripts/eval-nl.ts --case nl-5-penalidade-de-armadura --verbose
+
+# gate de CI (os dois conjuntos)
 npx vitest run spec/ts/eval/
 ```
 
 Flags: `--json`, `--case <id>`, `--only-pending`, `--only-reviewed`,
 `--verbose`, `--help`. `--case` não combina com os filtros de revisão.
+
+O runner da camada NL→tool aceita `--json`, `--case <id>`, `--verbose` e
+`--help`. R1 e R3 sempre são impressos; só R2 muda o exit code.
 
 O runner imprime, no topo, a versão do pacote e a data de modificação do banco —
 um relatório sempre é atribuível a uma versão de dados. Se a versão do
@@ -110,6 +125,42 @@ sejam julgados a olho.
 Precisão não é "qualidade da busca": é aderência ao conjunto esperado. Recall 1
 com precisão nula significa "achou tudo o que eu sei que deveria achar; o resto
 eu ainda não julguei".
+
+## Camada NL→tool — a pergunta crua também é dado
+
+`knowledge-eval.json` mede "dado um interpretador perfeito, o retrieval e o
+payload estão certos?": todos os casos passam argumentos já interpretados
+(`{"query": "Adaga"}`, `{"target": "Intimidação"}`). Isso não diz nada sobre o
+que o usuário digita. A medição de `docs/knowledge-query.md` §18.4 mostrou a
+diferença: com a pergunta literal, **1/15** hits; depois da tokenização,
+**12/15** (13/15 com a regra de Penalidade de Armadura). `nl-eval.json`
+transforma essa medição em conjunto versionado.
+
+Cada caso tem a pergunta no texto exato do usuário (`question`) e a chamada que
+o motor **deveria** fazer (`expectedCall`). Quando a rota não é uma busca
+livre — por exemplo, "qual armadura deixa o personagem mais assustador?" é uma
+pergunta de modificador — `expectedCall.args.target` guarda a forma canônica
+(`"Intimidação"`) e `question` continua crua. A `note` de cada caso diz qual
+campo carrega o texto cru.
+
+### Os três estágios (e por que só um é gate)
+
+| Estágio | O que faz | Papel |
+|---|---|---|
+| **R1 — medição** | roda `question` em `search_knowledge` com `limit: 20`, sem interpretador | **mede** o baseline literal de §18.4. Não é afirmado a um número: o baseline se move quando o motor melhora, e fixá-lo tornaria a suíte frágil. O spec exige só que a medição seja produzida e que toda pergunta tenha sido executada. |
+| **R2 — gate** | roda `expectedCall` e exige `expect.mustInclude` na resposta | **é o gate**. Falha ⇒ o runner sai com código 1 e o spec falha, um `it` por pergunta. Sem interpretador correto, a pergunta não chega à entidade certa. |
+| **R3 — payload** | para cada entidade esperada, verifica os caminhos de `expect.payloadFields` | **reporta** presença/ausência (`fields.hit_points`, `fields.progression`, `fields.data`, `description`). Ausência **não** reprova: outra lane está expondo os campos estruturados no payload, e o runner precisa mostrar o buraco sem bloquear o gate de roteamento. |
+
+Por que R2 é o gate e R1 não: R1 é a fotografia do estado atual. Se o motor
+ganhar um sinônimo, R1 sobe sem que ninguém tenha de editar o conjunto — e o
+número antigo não é uma promessa. R2 é a promessa: "esta pergunta DEVE rotear
+para esta chamada e a resposta DEVE conter estas entidades". Um caso cujo
+`mustInclude` não está no banco reprova o teste de formato; um caso cuja rota
+não devolve o esperado reprova o `it` correspondente.
+
+O agregado do runner imprime: hits em R1, ok/falhas em R2, cobertura de R3, a
+lista de perguntas ainda fora da busca crua (com a causa medida) e os campos
+de payload ausentes por caso.
 
 ## Esquema do caso
 
@@ -217,6 +268,46 @@ provam que nenhum número foi promovido.
 | entrada inválida é erro | `surface-erro-query-vazia` (`isError` sem stack) |
 | paridade MCP × biblioteca | `parity-search-intimidacao-itens` |
 
+### Camada NL→tool — as 15 perguntas de §18.4
+
+Pergunta crua, rota que o motor DEVE tomar e entidades que a resposta precisa.
+R1 é a medição literal; R2 é o gate. A tabela abaixo é a fonte humana; o golden
+executável é `eval/cases/nl-eval.json`.
+
+| # | Pergunta (texto do usuário) | Rota esperada | Entidades exigidas (R2) |
+|---|---|---|---|
+| 1 | como faço minha personagem assustar alguém? | `search_knowledge` (pergunta crua) | `pericia:intimidacao` |
+| 2 | qual armadura deixa o personagem mais assustador? | `search_effects target="Intimidação" entityTypes=["armadura"]` | `armadura:armadura_de_ossos` |
+| 3 | o que o bárbaro ganha a cada nível? | `get_entity id="barbaro" type="classe"` | `classe:barbaro` |
+| 4 | tem alguma poção que cura mais de 20 de vida de uma vez? | `search_knowledge query="curar ferimentos" types=["pocao"]` | `pocao:curar_ferimentos_maior`, `pocao:curar_ferimentos_maior2` |
+| 5 | como funciona a penalidade de armadura? | `search_rules query="penalidade de armadura"` | `regra:penalidade_de_armadura` |
+| 6 | quais perícias a druida é obrigada a treinar? | `get_entity id="druida" type="classe"` | `classe:druida` |
+| 7 | intimidacao | `search_knowledge query="intimidacao"` | `pericia:intimidacao` |
+| 8 | pericia de furtividade | `search_knowledge query="furtividade" types=["pericia"]` | `pericia:furtividade` |
+| 9 | destreza bonus | `search_effects target="Destreza" entityTypes=["raca"]` | `raca:goblin`, `raca:hynne`, `raca:kobolds`, `raca:sulfure`, `raca:tengu` |
+| 10 | qual poder de guerreiro aumenta atk e dano? | `search_effects target="ataque" entityTypes=["poder"]` | `poder:valentao_guerreiro` |
+| 11 | qual raça tem visão no escuro e mais destreza? | `search_effects target="Destreza" entityTypes=["raca"]` | `raca:goblin`, `raca:kobolds`, `raca:sulfure` |
+| 12 | como funciona o acerto crítico? | `search_rules query="acerto crítico"` | `regra:critico` |
+| 13 | o que acontece quando fico abalado? | `get_entity id="abalado" type="condicao"` | `condicao:abalado` |
+| 14 | quanto de vida o bárbaro tem no nível 1? | `get_entity id="barbaro" type="classe"` | `classe:barbaro` |
+| 15 | qual magia faz uma explosão de fogo? | `search_knowledge query="explosão" types=["magia"]` | `magia:bola_de_fogo` |
+
+Observações de autoria:
+
+- O caso 7 é o controle da medição: não é linguagem natural, é um termo digitado
+  como o usuário digitaria. Foi o único hit literal de §18.4.
+- O caso 11 tinha `raca:tengu` na medição original, mas o dado registra
+  `visao_na_penumbra` (não `visao_no_escuro`); o caso exige só as três raças com
+  visão no escuro. `search_effects` não filtra por visão — daí o multihop.
+- O caso 10 precisa de `class_id` + dois alvos (`ataque` e `dano`) + paginação;
+  a rota registrada usa um dos alvos e exige `fields.class_id`/`fields.effects`
+  para que a resposta possa aplicar o segundo filtro.
+- O caso 4 exige as duas poções maiores: ambas curam acima de 20 PV e o número
+  está na `description` (o payload de poção não expõe campo numérico).
+- R3 registra os campos que a resposta precisa (`fields.hit_points`,
+  `fields.progression`, `fields.data`, `fields.vision`, `description`, …) e
+  **não reprova** quando falta — a cobertura é reportada para a lane de payload.
+
 ## Lacunas conhecidas e decisões de autoria
 
 1. **#8 (requisitos do poder) não tem caso.** O contrato público não expõe
@@ -281,6 +372,31 @@ provam que nenhum número foi promovido.
 6. Atualize `updatedAt`; incremente `version` se o significado das expectativas
    mudou (não para acrescentar um caso isolado). Um caso só se torna gate de
    release depois da revisão humana.
+
+## Como adicionar uma pergunta NL→tool
+
+1. Escreva o texto **exato** do usuário em `question`. Não “conserte” a
+   pergunta: o typo e a paráfrase são o dado.
+2. Faça a chamada real e leia o payload (um script temporário com `callTool` ou
+   `npx tsx scripts/eval-nl.ts --case <id> --verbose`). Descubra qual
+   `expectedCall` (ferramenta + argumentos canônicos) devolve a entidade que
+   responde, e qual é a causa do gap na busca crua (`cause`).
+3. Preencha `expect.mustInclude` com `type:id` que existem no banco (o spec de
+   formato verifica cada um com `get_entity`). `mustExclude` só quando a
+   ausência for parte da resposta.
+4. Declare em `expect.payloadFields` os caminhos que a resposta precisa. Eles
+   são reportados por R3, não gateados.
+5. Na `note`, diga qual campo carrega o texto cru quando `expectedCall.args` usa
+   a forma canônica.
+6. Rode `npx tsx scripts/eval-nl.ts --case <id> --verbose` até R2 ficar verde
+   **sem afrouxar** a expectativa, depois `npx vitest run spec/ts/eval/` e
+   `npx tsc --noEmit -p tsconfig.check.json`.
+7. Atualize `updatedAt`; incremente `version` só se o significado das
+   expectativas mudar.
+
+Não fixe o resultado de R1 no spec nem no runner: ele é medido e reportado. Se
+uma pergunta nova nascer já coberta pela busca crua, isso é informação — não é
+motivo para ajustar um número.
 
 ## Limites
 

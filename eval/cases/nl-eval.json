@@ -1,0 +1,439 @@
+{
+  "version": 1,
+  "updatedAt": "2026-10-29",
+  "dataVersion": {
+    "package": "0.0.0",
+    "dbFile": "db/tormenta20.sqlite3"
+  },
+  "cases": [
+    {
+      "id": "nl-1-assustar-alguem",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 1",
+      "question": "como faço minha personagem assustar alguém?",
+      "cause": "paráfrase (a intenção está na descrição da perícia)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "como faço minha personagem assustar alguém?",
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "pericia:intimidacao"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "pericia:intimidacao": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question` e é também o `query` da chamada: uma busca livre basta porque o verbo \"assustar\" aparece na descrição da perícia. Não há chamada canônica diferente a registrar."
+      }
+    },
+    {
+      "id": "nl-2-armadura-assustadora",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 2",
+      "question": "qual armadura deixa o personagem mais assustador?",
+      "cause": "paráfrase (pergunta de modificador, roteada para o alvo do efeito)",
+      "expectedCall": {
+        "tool": "search_effects",
+        "args": {
+          "target": "Intimidação",
+          "entityTypes": [
+            "armadura"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "armadura:armadura_de_ossos"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "armadura:armadura_de_ossos": [
+            "fields.armor_penalty"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.target` é a forma canônica (\"Intimidação\"). O verbo \"assustador\" não é um alvo de efeito: o interpretador precisa traduzi-lo para a perícia antes de chamar a ferramenta."
+      }
+    },
+    {
+      "id": "nl-3-barbaro-por-nivel",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 3",
+      "question": "o que o bárbaro ganha a cada nível?",
+      "cause": "paráfrase / dado estruturado",
+      "expectedCall": {
+        "tool": "get_entity",
+        "args": {
+          "id": "barbaro",
+          "type": "classe"
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "classe:barbaro"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "classe:barbaro": [
+            "fields.hit_points",
+            "fields.progression"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; a rota canônica é `get_entity` por id (a progressão não é um termo de busca). A resposta exige `fields.progression` no payload."
+      }
+    },
+    {
+      "id": "nl-4-pocao-cura-20",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 4",
+      "question": "tem alguma poção que cura mais de 20 de vida de uma vez?",
+      "cause": "paráfrase + valor numérico",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "curar ferimentos",
+          "types": [
+            "pocao"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "pocao:curar_ferimentos_maior",
+          "pocao:curar_ferimentos_maior2"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "pocao:curar_ferimentos_maior": [
+            "description"
+          ],
+          "pocao:curar_ferimentos_maior2": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.query` traz a forma canônica (\"curar ferimentos\"), sem a condição numérica. As duas poções maiores curam acima de 20 PV e o número está na `description`."
+      }
+    },
+    {
+      "id": "nl-5-penalidade-de-armadura",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 5",
+      "question": "como funciona a penalidade de armadura?",
+      "cause": "regra sem entidade (antes da Etapa 8 a regra não existia na base)",
+      "expectedCall": {
+        "tool": "search_rules",
+        "args": {
+          "query": "penalidade de armadura",
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "regra:penalidade_de_armadura"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "regra:penalidade_de_armadura": [
+            "fields.data"
+          ]
+        },
+        "note": "A pergunta crua está em `question` e é também o `query` da chamada. A regra passou a existir no dado; a resposta exige `fields.data` (perícias afetadas, tabelas e acúmulo)."
+      }
+    },
+    {
+      "id": "nl-6-druida-pericias-obrigatorias",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 6",
+      "question": "quais perícias a druida é obrigada a treinar?",
+      "cause": "paráfrase / dado estruturado",
+      "expectedCall": {
+        "tool": "get_entity",
+        "args": {
+          "id": "druida",
+          "type": "classe"
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "classe:druida"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "classe:druida": [
+            "fields.skills"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; a rota canônica é `get_entity` por id. A resposta exige `fields.skills` (obrigatórias e escolhas)."
+      }
+    },
+    {
+      "id": "nl-7-intimidacao-termo",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 7",
+      "question": "intimidacao",
+      "cause": "typo/sem acento (o único hit da medição literal)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "intimidacao",
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "pericia:intimidacao"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "pericia:intimidacao": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question` e é também o `query` da chamada. É o caso de controle da medição: não é linguagem natural, é um termo digitado como o usuário digitaria."
+      }
+    },
+    {
+      "id": "nl-8-pericia-de-furtividade",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 8",
+      "question": "pericia de furtividade",
+      "cause": "coloquial / termo genérico",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "furtividade",
+          "types": [
+            "pericia"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "pericia:furtividade"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "pericia:furtividade": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.query` traz a forma canônica (\"furtividade\", sem o prefixo coloquial \"perícia de\")."
+      }
+    },
+    {
+      "id": "nl-9-bonus-de-destreza",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 9",
+      "question": "destreza bonus",
+      "cause": "coloquial / sinônimo (atributo sem acento e sem nome completo)",
+      "expectedCall": {
+        "tool": "search_effects",
+        "args": {
+          "target": "Destreza",
+          "entityTypes": [
+            "raca"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "raca:goblin",
+          "raca:hynne",
+          "raca:kobolds",
+          "raca:sulfure",
+          "raca:tengu"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "raca:goblin": [
+            "fields.attribute_bonuses"
+          ],
+          "raca:hynne": [
+            "fields.attribute_bonuses"
+          ],
+          "raca:kobolds": [
+            "fields.attribute_bonuses"
+          ],
+          "raca:sulfure": [
+            "fields.attribute_bonuses"
+          ],
+          "raca:tengu": [
+            "fields.attribute_bonuses"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.target` é a forma canônica (\"Destreza\"). As cinco raças com `destreza: 2` no dado são as medidas em §18.4; a resposta usa `fields.attribute_bonuses`."
+      }
+    },
+    {
+      "id": "nl-10-poder-guerreiro-ataque-dano",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 10",
+      "question": "qual poder de guerreiro aumenta atk e dano?",
+      "cause": "multihop + coloquial (atk → ataque)",
+      "expectedCall": {
+        "tool": "search_effects",
+        "args": {
+          "target": "ataque",
+          "entityTypes": [
+            "poder"
+          ],
+          "limit": 50
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "poder:valentao_guerreiro"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "poder:valentao_guerreiro": [
+            "fields.class_id",
+            "fields.effects"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.target` traz um dos dois alvos (\"ataque\"; o outro é \"dano\") e a forma canônica de \"atk\". A resposta exige `fields.class_id` (guerreiro) e `fields.effects` (ataque +2, dano +2)."
+      }
+    },
+    {
+      "id": "nl-11-raca-visao-no-escuro-destreza",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 11",
+      "question": "qual raça tem visão no escuro e mais destreza?",
+      "cause": "multihop (dois filtros: visão e atributo)",
+      "expectedCall": {
+        "tool": "search_effects",
+        "args": {
+          "target": "Destreza",
+          "entityTypes": [
+            "raca"
+          ],
+          "limit": 50
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "raca:goblin",
+          "raca:kobolds",
+          "raca:sulfure"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "raca:goblin": [
+            "fields.vision",
+            "fields.attribute_bonuses"
+          ],
+          "raca:kobolds": [
+            "fields.vision",
+            "fields.attribute_bonuses"
+          ],
+          "raca:sulfure": [
+            "fields.vision",
+            "fields.attribute_bonuses"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.target` traz só um dos filtros (\"Destreza\") — `search_effects` não filtra por visão. `raca:tengu` estava na medição de §18.4, mas o dado diz `visao_na_penumbra` (não `visao_no_escuro`), então não é exigido aqui. A resposta exige `fields.vision` para aplicar o segundo filtro."
+      }
+    },
+    {
+      "id": "nl-12-acerto-critico",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 12",
+      "question": "como funciona o acerto crítico?",
+      "cause": "regra sem entidade (paráfrase)",
+      "expectedCall": {
+        "tool": "search_rules",
+        "args": {
+          "query": "acerto crítico",
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "regra:critico"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "regra:critico": [
+            "fields.data"
+          ]
+        },
+        "note": "A pergunta crua está em `question` e é também o `query` da chamada. A resposta exige `fields.data` (margem, multiplicador e regras)."
+      }
+    },
+    {
+      "id": "nl-13-condicao-abalado",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 13",
+      "question": "o que acontece quando fico abalado?",
+      "cause": "regra/condição (paráfrase)",
+      "expectedCall": {
+        "tool": "get_entity",
+        "args": {
+          "id": "abalado",
+          "type": "condicao"
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "condicao:abalado"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "condicao:abalado": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; a rota canônica é `get_entity` por id. O efeito está na `description` — o payload de condição ainda não expõe `fields.effects`."
+      }
+    },
+    {
+      "id": "nl-14-vida-barbaro-nivel-1",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 14",
+      "question": "quanto de vida o bárbaro tem no nível 1?",
+      "cause": "regra/estruturado (paráfrase)",
+      "expectedCall": {
+        "tool": "get_entity",
+        "args": {
+          "id": "barbaro",
+          "type": "classe"
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "classe:barbaro"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "classe:barbaro": [
+            "fields.hit_points"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; a rota canônica é `get_entity` por id. A resposta exige `fields.hit_points.initial` (24 PV)."
+      }
+    },
+    {
+      "id": "nl-15-magia-explosao-de-fogo",
+      "source": "docs/knowledge-query.md §18.4 — pergunta 15",
+      "question": "qual magia faz uma explosão de fogo?",
+      "cause": "paráfrase semântica",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "explosão",
+          "types": [
+            "magia"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "magia:bola_de_fogo"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "magia:bola_de_fogo": [
+            "description"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.query` traz a forma canônica (\"explosão\"), sem a paráfrase \"faz uma explosão de fogo\". A descrição da magia confirma o fogo."
+      }
+    }
+  ]
+}
