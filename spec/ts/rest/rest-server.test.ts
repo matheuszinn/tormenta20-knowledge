@@ -325,6 +325,29 @@ describe("POST /v1/effects/search", () => {
     expect(body.error).toBe("INVALID_INPUT")
     expect(body.message).toContain("minValue")
   })
+
+  it("aceita classId no corpo com paridade HTTP↔callTool", async () => {
+    const args = {
+      target: "ataque",
+      entityTypes: ["poder"],
+      classId: "guerreiro",
+      limit: 50,
+    }
+    const http = await postJson("/v1/effects/search", args)
+    expect(http.status).toBe(200)
+    expect(http.body).toEqual(toolPayload(await callTool("search_effects", args)))
+
+    const ids = http.body.results.map((result: any) => result.id)
+    expect(ids).toContain("valentao_guerreiro")
+    expect(ids).not.toContain("valentao_lutador")
+  })
+
+  it("classId vazio → 400 com o erro da ferramenta", async () => {
+    const { status, body } = await postJson("/v1/effects/search", { classId: " " })
+    expect(status).toBe(400)
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toContain("classId")
+  })
 })
 
 // ── 5. POST /v1/rules/search ──────────────────────────────────────────────────

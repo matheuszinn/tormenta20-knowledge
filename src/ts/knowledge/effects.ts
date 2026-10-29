@@ -93,6 +93,22 @@ export interface EffectSearchOptions {
   operation?: "bonus" | "penalty" | "any"
   /** Restrict to these entity types. Default: all in-scope tables. */
   entityTypes?: EntityType[]
+  /**
+   * Restrict to entities whose `class_id` column equals this id
+   * (`"guerreiro"`, `"barbaro"`, …) — the class that owns the power.
+   *
+   * Only `poderes` carries `class_id`; every table without the column drops
+   * out when this filter is given, so the filter is in practice
+   * `entityTypes: ["poder"]` + a class. Match is exact on the stored id
+   * (trimmed input), and it exists so a broad target (`"ataque"` has more
+   * candidates than the 50-result cap) can be narrowed to the class the question
+   * names instead of paginated through.
+   *
+   * `originId` would be the natural sibling (`poderes.origin_id`, the origin
+   * that grants the power) and is deliberately **not** implemented yet: no
+   * measured question needs it.
+   */
+  classId?: string
   /** Only items whose numeric value is `>= minValue` (value-less items are dropped). */
   minValue?: number
   /** Only items whose numeric value is `<= maxValue` (value-less items are dropped). */
@@ -1256,6 +1272,24 @@ function validateTarget(value: unknown): string | undefined {
   return value
 }
 
+/**
+ * Validates `classId`, the owning-class filter.
+ *
+ * Omitted/`null` = no filter. Unlike `target`, `classId` names a real column
+ * value (`poderes.class_id`), so the value is trimmed and compared exactly —
+ * a class that does not exist simply yields an empty page, like any other
+ * filter that matches nothing.
+ *
+ * @throws {RangeError} when `classId` is not a non-empty string.
+ */
+function validateClassId(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new RangeError("classId não pode ser vazio ou conter apenas espaços (searchEffects).")
+  }
+  return value.trim()
+}
+
 function validateOperation(value: unknown): "bonus" | "penalty" | "any" {
   if (value === undefined) return "any"
   if (value === "bonus" || value === "penalty" || value === "any") return value
@@ -1352,13 +1386,20 @@ function tablesForTypes(types?: EntityType[]): string[] {
  * `score` is never set: it is an internal signal that must not be read as a
  * probability of truth.
  *
- * @throws {RangeError} when `target` is empty/whitespace, when `operation` is
- *   not `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
+ * `classId` filters entities by their `class_id` column (only `poderes` has
+ * one), so "qual poder de guerreiro aumenta ataque e dano?" can be narrowed to
+ * the owning class instead of walking every `"ataque"` candidate past the
+ * 50-result cap. Without it the behaviour is exactly the one described above.
+ *
+ * @throws {RangeError} when `target` is empty/whitespace, when `classId` is not
+ *   a non-empty string, when `operation` is not
+ *   `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
  *   not a finite number, when `offset`/`limit` is negative or not an integer.
  */
 export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse {
   const rawTarget = validateTarget(options?.target)
   const operation = validateOperation(options?.operation)
+  const classId = validateClassId(options?.classId)
   const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
   const limit = resolveLimit(options?.limit)
   const offset = resolveOffset(options?.offset)
@@ -1367,7 +1408,7 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   const tables = tablesForTypes(options?.entityTypes)
 
   const vocabulary = loadVocabulary()
-  const { scanned, dataTokens } = scanEntities(tables, vocabulary)
+  const { scanned, dataTokens } = scanEntities(tables, vocabulary, classId)
   const effectiveRequested = filterRequestedTarget(requested, dataTokens, vocabulary)
   if (effectiveRequested === null) {
     return { query: rawTarget ?? "", results: [], total: 0 }
@@ -1438,10 +1479,16 @@ function addStreamTokens(out: Set<string>, text: string): void {
  * the entity `name`, its `description`, each payload `path` and each raw value.
  * `searchEffects` then discards requested tokens absent from that vocabulary, so
  * an unknown word cannot drag unrelated entities in through OR matching.
+ *
+ * `classId` narrows the scan to the entities that carry that `class_id`
+ * (`poderes` is the only table with the column). Filtering here rather than
+ * after classification keeps the data vocabulary consistent with the filtered
+ * scope.
  */
 function scanEntities(
   tables: readonly string[],
-  vocabulary: Vocabulary
+  vocabulary: Vocabulary,
+  classId: string | undefined
 ): { scanned: ScannedEffectEntity[]; dataTokens: Set<string> } {
   const scanned: ScannedEffectEntity[] = []
   const dataTokens = new Set<string>()
@@ -1453,6 +1500,10 @@ function scanEntities(
 
     for (const model of ctor.all()) {
       const plain = model.toH()
+      if (classId !== undefined) {
+        const owner = typeof plain["class_id"] === "string" ? plain["class_id"] : null
+        if (owner !== classId) continue
+      }
       const items: ScannedItem[] = []
 
       for (const column of columns) {

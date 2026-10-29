@@ -36,6 +36,7 @@ export interface SearchEffectsArgs {
   target?: string
   operation?: "bonus" | "penalty" | "any"
   entityTypes?: EntityType[]
+  classId?: string
   minValue?: number
   maxValue?: number
   limit?: number
@@ -57,6 +58,8 @@ export function parseSearchEffectsArgs(args: unknown): SearchEffectsArgs {
   if (operation !== undefined) parsed.operation = operation
   const entityTypes = optionalEntityTypes(record["entityTypes"], "entityTypes")
   if (entityTypes) parsed.entityTypes = entityTypes
+  const classId = optionalText(record["classId"], "classId")
+  if (classId !== undefined) parsed.classId = classId
   const minValue = optionalNumber(record["minValue"], "minValue")
   if (minValue !== undefined) parsed.minValue = minValue
   const maxValue = optionalNumber(record["maxValue"], "maxValue")

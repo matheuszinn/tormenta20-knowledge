@@ -8,7 +8,9 @@
  * Portuguese normalization plus `searchKnowledge` / `getEntity` (lexical
  * ranking, no LLM/embeddings); Etapa 3 adds `searchRules`, Etapa 4 adds
  * `searchEffects` (structured vs. textual effect evidence). `score` is never
- * populated.
+ * populated. `interpretQuestion` is the deterministic NL→tool router
+ * (`./interpreter.ts`): it turns a raw PT-BR question into the tool call that
+ * answers it, still without any model.
  *
  * @example
  * ```ts
@@ -17,6 +19,7 @@
  * Knowledge.searchKnowledge({ query: "intimidacao", types: ["item"] })
  * Knowledge.getEntity({ id: "adaga", type: "arma" })
  * Knowledge.searchEffects({ target: "Intimidação", operation: "bonus" })
+ * Knowledge.interpretQuestion("como funciona a penalidade de armadura?")
  * ```
  */
 export type {
@@ -84,3 +87,10 @@ export {
   type EffectSearchOptions,
   type EffectSearchResponse,
 } from "./effects.js";
+
+export {
+  interpretQuestion,
+  INTERPRETER_VERSION,
+  type InterpretedCall,
+  type InterpretedTool,
+} from "./interpreter.js";

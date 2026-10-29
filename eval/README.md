@@ -162,6 +162,61 @@ O agregado do runner imprime: hits em R1, ok/falhas em R2, cobertura de R3, a
 lista de perguntas ainda fora da busca crua (com a causa medida) e os campos
 de payload ausentes por caso.
 
+### O interpretador determinístico (`interpretQuestion`)
+
+A medição mostrou que o gargalo é o **roteamento**, não o retrieval: a mesma
+pergunta acerta 12/15, a chamada roteada acerta 15/15. O interpretador fecha
+essa distância sem LLM. Ele vive em `src/ts/knowledge/interpreter.ts`, é
+exportado como `Knowledge.interpretQuestion` e devolve
+
+```ts
+{ tool: "search_effects", args: { target: "Intimidação", entityTypes: ["armadura"] } }
+```
+
+ou `null` quando a pergunta não tem conteúdo (vazia, só espaços, só
+pontuação). As regras são **explícitas**, aplicadas na ordem da tabela abaixo
+(primeira que casa vence), e versionadas por `INTERPRETER_VERSION` — como
+`SYNONYMS_VERSION`, uma regra removida muda o roteamento em silêncio e precisa
+aparecer no diff.
+
+| # | padrão na pergunta normalizada | ferramenta | argumento decisivo |
+|---|---|---|---|
+| R1 | `o que acontece (quando\|se) … <condição>` | `get_entity` | `id` da condição |
+| R2 | nome de classe **+** palavra de intenção (`ganha`, `nível`, `perícias`, `vida`/`pv`, `proficiências`, …) | `get_entity` | `id` da classe |
+| R3 | `como funciona X`, `qual a regra de X`, `o que significa X` | `search_rules` | `query` = X |
+| R4 | `magia`/`poção` + (`qual`/`que`/`tem`/`existe`/verbo de conjuração) | `search_knowledge` | `query` = núcleo nominal; `types` do escopo |
+| R5 | `bônus (de\|em) X`, `X bônus`, `mais X`, verbo de modificador + X | `search_effects` | `target` canônico |
+| R6 | `<tipo> de <termo>` (sem marcador interrogativo) | `search_knowledge` | `query` = termo; `types` do tipo |
+| R7 | qualquer outra coisa | `search_knowledge` | `query` = pergunta original |
+
+Três decisões que a tabela não mostra:
+
+- **O alvo de efeito é canônico, nunca inventado.** R5 resolve a palavra em
+  três degraus fixos: perícia impressa (`"assustador"` → sinônimo
+  `intimidacao` → `"Intimidação"`), atributo (`"destreza"` → `"Destreza"`) e
+  termo que existe nos payloads (`"atk"` → `"ataque"`). Não resolvendo, a
+  pergunta cai para a regra seguinte — o interpretador não chuta alvo.
+- **R4 trata magia e poção de forma diferente, por causa do dado.** Uma poção
+  não tem payload de efeito: ela armazena uma magia (`pocoes.spell_id`), então
+  "cura mais de 20 de vida" vira a consulta `"curar ferimentos"`. Já a pergunta
+  de magia **descreve** um efeito: o dado tem duas magias com "Explosão" no
+  nome e a resposta certa é `bola_de_fogo`, então resolver o nome seria escolher
+  a magia no lugar do ranking — a consulta fica com o núcleo nominal
+  (`"explosão"`).
+- **A grafia do usuário é preservada** quando o texto vem da pergunta
+  (`"explosão"`, `"Bola de Fogo"`); a forma canônica da tabela é usada quando o
+  termo vem do dado (`"curar ferimentos"`, `"Intimidação"`).
+
+**Como o golden mede o interpretador.** `spec/ts/knowledge/interpreter.test.ts`
+roda as 15 perguntas de `nl-eval.json` pela função e exige a **ferramenta** e o
+**argumento decisivo** (`query`/`target`/`id`) iguais aos de `expectedCall`.
+Filtros opcionais do golden (`limit`, `entityTypes`) não são comparados: são
+refinamentos que a pergunta não necessariamente nomeia ("destreza bonus" não
+diz "raça"), e o gate de rota continua sendo R2, que roda o `expectedCall`
+exato. Além do golden, o spec tem uma unidade por regra (caixa/acento, typo via
+sinônimo, vazio → `null`, sem regra → baseline) e a prova de determinismo
+(duas chamadas, mesmo resultado).
+
 ## Esquema do caso
 
 ```json
@@ -294,6 +349,8 @@ executável é `eval/cases/nl-eval.json`.
 
 Observações de autoria:
 
+- O `interpretQuestion` reproduz 15/15 destas rotas (ver a seção acima); o
+  comparador do spec olha ferramenta + argumento decisivo, não `limit`/filtros.
 - O caso 7 é o controle da medição: não é linguagem natural, é um termo digitado
   como o usuário digitaria. Foi o único hit literal de §18.4.
 - O caso 11 tinha `raca:tengu` na medição original, mas o dado registra

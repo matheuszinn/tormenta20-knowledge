@@ -118,6 +118,7 @@ describe("tools/list", () => {
     const searchEffectsSchema = byName.get("search_effects")!.inputSchema as any
     expect(Object.keys(searchEffectsSchema.properties).sort()).toEqual([
       "bookIds",
+      "classId",
       "entityTypes",
       "limit",
       "maxValue",
@@ -127,6 +128,8 @@ describe("tools/list", () => {
       "verbose",
     ])
     expect(searchEffectsSchema.properties.operation.enum).toEqual(["bonus", "penalty", "any"])
+    expect(searchEffectsSchema.properties.classId.type).toBe("string")
+    expect(searchEffectsSchema.properties.classId.minLength).toBe(1)
     expect(searchEffectsSchema.required).toEqual([])
 
     const searchRulesSchema = byName.get("search_rules")!.inputSchema as any
@@ -452,6 +455,33 @@ describe("search_effects", () => {
     expect(first).toEqual(second)
     expect(first.query).toBe("")
     expect(first.total).toBeGreaterThan(0)
+  })
+
+  it("classId restringe aos poderes da classe (golden nl-10)", async () => {
+    const payload = (
+      await call(client, "search_effects", {
+        target: "ataque",
+        entityTypes: ["poder"],
+        classId: "guerreiro",
+        limit: 50,
+      })
+    ).json<any>()
+
+    const ids = payload.results.map((result: any) => result.id)
+    expect(ids).toContain("valentao_guerreiro")
+    expect(ids).not.toContain("valentao_lutador")
+    for (const result of payload.results) {
+      expect(result.type).toBe("poder")
+      expect(result.fields.class_id).toBe("guerreiro")
+    }
+  })
+
+  it("classId vazio é INVALID_INPUT, não filtro silencioso", async () => {
+    const outcome = await call(client, "search_effects", { classId: "  " })
+    expect(outcome.isError).toBe(true)
+    const body = outcome.json<any>()
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toContain("classId")
   })
 })
 

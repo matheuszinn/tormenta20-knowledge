@@ -942,6 +942,100 @@ describe("knowledge/searchEffects", () => {
     })
   })
 
+  describe("classId — filtro pela classe que concede o poder", () => {
+    it("isola o poder da classe nomeada (golden nl-10)", () => {
+      const response = searchEffects({
+        target: "ataque",
+        entityTypes: ["poder"],
+        classId: "guerreiro",
+      })
+      const valentao = findResult(response, "valentao_guerreiro", "poder")
+
+      expect(valentao).toBeDefined()
+      expect(valentao?.fields?.class_id).toBe("guerreiro")
+      expect(valentao?.matchedBy).toEqual(expect.arrayContaining(["effect"]))
+    })
+
+    it("separa os homônimos de classes diferentes", () => {
+      const guerreiro = searchEffects({
+        target: "ataque",
+        entityTypes: ["poder"],
+        classId: "guerreiro",
+      })
+      const lutador = searchEffects({
+        target: "ataque",
+        entityTypes: ["poder"],
+        classId: "lutador",
+      })
+
+      expect(findResult(guerreiro, "valentao_guerreiro", "poder")).toBeDefined()
+      expect(findResult(guerreiro, "valentao_lutador", "poder")).toBeUndefined()
+      expect(findResult(lutador, "valentao_lutador", "poder")).toBeDefined()
+      expect(findResult(lutador, "valentao_guerreiro", "poder")).toBeUndefined()
+    })
+
+    it("sem classId o conjunto é o de sempre (o filtro é aditivo)", () => {
+      const plain = searchEffects({ target: "ataque", entityTypes: ["poder"], limit: 50 })
+      const filtered = searchEffects({
+        target: "ataque",
+        entityTypes: ["poder"],
+        classId: "guerreiro",
+        limit: 50,
+      })
+
+      // O alvo "ataque" é largo de propósito: o filtro existe para não depender
+      // de paginar 50+ candidatos.
+      expect(plain.total).toBeGreaterThan(50)
+      expect(filtered.total).toBeLessThan(plain.total)
+      expect(filtered.total).toBeGreaterThan(0)
+      for (const result of filtered.results) {
+        expect(result.fields?.class_id).toBe("guerreiro")
+      }
+      expect(searchEffects({ target: "ataque", entityTypes: ["poder"], limit: 50 })).toEqual(plain)
+    })
+
+    it("não altera nada quando é omitido (mesma saída de `undefined`)", () => {
+      const withoutKey = searchEffects({ target: "intimidacao", entityTypes: ["item"] })
+      const explicitUndefined = searchEffects({
+        target: "intimidacao",
+        entityTypes: ["item"],
+        classId: undefined,
+      })
+      expect(explicitUndefined).toEqual(withoutKey)
+    })
+
+    it("só `poderes` tem a coluna: com classId os demais tipos saem", () => {
+      const response = searchEffects({ target: "ataque", classId: "guerreiro", limit: 50 })
+      expect(response.total).toBeGreaterThan(0)
+      expect(response.results.every((result) => result.type === "poder")).toBe(true)
+      for (const result of response.results) {
+        expect(result.fields?.class_id).toBe("guerreiro")
+      }
+    })
+
+    it("classe inexistente devolve envelope vazio, não erro", () => {
+      expect(searchEffects({ target: "ataque", classId: "classe_que_nao_existe" })).toEqual({
+        query: "ataque",
+        results: [],
+        total: 0,
+      })
+    })
+
+    it("rejeita classId vazio, só espaços ou não-string", () => {
+      expect(() => searchEffects({ classId: "" })).toThrow(RangeError)
+      expect(() => searchEffects({ classId: "   " })).toThrow(RangeError)
+      expect(() => searchEffects({ classId: "  " })).toThrow(/classId/)
+      expect(() => searchEffects({ classId: 42 as unknown as string })).toThrow(RangeError)
+    })
+
+    it("normaliza as bordas do classId (trim) antes de comparar", () => {
+      const trimmed = searchEffects({ target: "ataque", classId: "  guerreiro  " })
+      const plain = searchEffects({ target: "ataque", classId: "guerreiro" })
+      expect(trimmed.total).toBe(plain.total)
+      expect(trimmed.total).toBeGreaterThan(0)
+    })
+  })
+
   describe("safety", () => {
     it("does not interpolate the target into SQL", () => {
       const before = Item.all().length
