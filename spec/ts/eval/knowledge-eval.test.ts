@@ -52,7 +52,7 @@ function resultOf(id: string): CaseResult {
 
 describe("conjunto de avaliação — formato", () => {
   it("declara versão, data e versão de dados", () => {
-    expect(set.version).toBe(2)
+    expect(set.version).toBe(3)
     expect(set.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(typeof set.dataVersion.package).toBe("string")
     expect(set.dataVersion.package.length).toBeGreaterThan(0)

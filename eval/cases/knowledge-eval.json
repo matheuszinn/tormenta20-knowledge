@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updatedAt": "2026-10-28",
+  "version": 3,
+  "updatedAt": "2026-10-29",
   "dataVersion": {
     "package": "0.0.0",
     "dbFile": "db/tormenta20.sqlite3"
@@ -13,10 +13,19 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "target": "Intimidação", "entityTypes": ["item"], "limit": 50, "verbose": true }
+        "args": {
+          "target": "Intimidação",
+          "entityTypes": [
+            "item"
+          ],
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
-        "mustInclude": ["item:bandana"],
+        "mustInclude": [
+          "item:bandana"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
@@ -25,10 +34,16 @@
           "returned": 1,
           "item:bandana": {
             "name": "Bandana",
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].bookId": "t20_eja",
             "sources[0].page": 165,
-            "effectEvidence[*].value": [1, null],
+            "effectEvidence[*].value": [
+              1,
+              null
+            ],
             "effectEvidence[0].classification": "structured",
             "effectEvidence[0].value": 1,
             "effectEvidence[0].operation": "bonus",
@@ -48,20 +63,35 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Intimidação", "types": ["item"], "limit": 50 }
+        "args": {
+          "query": "Intimidação",
+          "types": [
+            "item"
+          ],
+          "limit": 50
+        }
       },
       "expect": {
-        "mustInclude": ["item:bandana"],
+        "mustInclude": [
+          "item:bandana"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 1,
           "returned": 1,
-          "results[*].id": ["bandana"],
-          "results[*].type": ["item"],
+          "results[*].id": [
+            "bandana"
+          ],
+          "results[*].type": [
+            "item"
+          ],
           "item:bandana": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 165
           }
         }
@@ -75,7 +105,14 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "target": "Intimidação", "entityTypes": ["poder"], "limit": 50, "verbose": true }
+        "args": {
+          "target": "Intimidação",
+          "entityTypes": [
+            "poder"
+          ],
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
         "mustInclude": [
@@ -84,14 +121,19 @@
           "poder:presenca_aterradora",
           "poder:adaptavel"
         ],
-        "mustExclude": ["magia:bola_de_fogo"],
+        "mustExclude": [
+          "magia:bola_de_fogo"
+        ],
         "exhaustive": false,
         "minCount": 10,
         "fields": {
-          "total": 15,
-          "returned": 15,
+          "total": 16,
+          "returned": 16,
           "poder:olhos_vermelhos": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 134,
             "effectEvidence[0].classification": "structured",
             "effectEvidence[0].value": 1,
@@ -109,7 +151,7 @@
           }
         }
       },
-      "notes": "15 poderes citam Intimidação em `poderes.effects` (prosa ou estrutura). Só `olhos_vermelhos` tem valor numérico comprovado; os demais são `text_match`. Poderes cuja única ligação é um pré-requisito (ex.: `brado_assustador`) aparecem em `search_knowledge`, mas NÃO aqui: `poderes.prerequisites` está fora do escopo de efeitos (Etapa 4)."
+      "notes": "16 poderes citam Intimidação em `poderes.effects` (prosa ou estrutura). Só `olhos_vermelhos` tem valor numérico comprovado; os demais são `text_match`. Poderes cuja única ligação é um pré-requisito (ex.: `brado_assustador`) aparecem em `search_knowledge`, mas NÃO aqui: `poderes.prerequisites` está fora do escopo de efeitos (Etapa 4). Eram 15 antes da renomeação de ids: `empunhadura_poderosa_nezumi` (variante do rato) citava Intimidação, mas era engolido pela colisão de id — só o poder geral `empunhadura_poderosa` sobrevivia no banco."
     },
     {
       "id": "s9-2-search-knowledge-poderes-intimidacao",
@@ -118,7 +160,13 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Intimidação", "types": ["poder"], "limit": 50 }
+        "args": {
+          "query": "Intimidação",
+          "types": [
+            "poder"
+          ],
+          "limit": 50
+        }
       },
       "expect": {
         "mustInclude": [
@@ -126,22 +174,30 @@
           "poder:voz_poderosa",
           "poder:presenca_aterradora"
         ],
-        "mustExclude": ["magia:bola_de_fogo"],
+        "mustExclude": [
+          "magia:bola_de_fogo"
+        ],
         "exhaustive": false,
         "minCount": 10,
         "fields": {
-          "total": 18,
-          "returned": 18,
+          "total": 19,
+          "returned": 19,
           "poder:olhos_vermelhos": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 134
           },
           "poder:voz_poderosa": {
-            "matchedBy": ["description", "effect"]
+            "matchedBy": [
+              "description",
+              "effect"
+            ]
           }
         }
       },
-      "notes": "Busca lexical: 18 poderes citam o termo em nome/descrição/efeitos/pré-requisitos. Inclui `brado_assustador`, cujo casamento vem de `prerequisites` — é menção, não melhoria de Intimidação. Por isso a lista não é exaustiva e a precisão não é calculada."
+      "notes": "Busca lexical: 19 poderes citam o termo em nome/descrição/efeitos/pré-requisitos. Inclui `brado_assustador`, cujo casamento vem de `prerequisites` — é menção, não melhoria de Intimidação. Por isso a lista não é exaustiva e a precisão não é calculada. Eram 18 antes da renomeação de ids (o mesmo poder de rato, `empunhadura_poderosa_nezumi`, só passou a existir como registro próprio)."
     },
     {
       "id": "s9-3-magias-intimidacao-vazio",
@@ -150,7 +206,13 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Intimidação", "types": ["magia"], "limit": 50 }
+        "args": {
+          "query": "Intimidação",
+          "types": [
+            "magia"
+          ],
+          "limit": 50
+        }
       },
       "expect": {
         "mustInclude": [],
@@ -173,20 +235,38 @@
       "reviewed": false,
       "call": {
         "tool": "search_rules",
-        "args": { "query": "Intimidação", "types": ["pericia"], "limit": 10, "verbose": true }
+        "args": {
+          "query": "Intimidação",
+          "types": [
+            "pericia"
+          ],
+          "limit": 10,
+          "verbose": true
+        }
       },
       "expect": {
-        "mustInclude": ["pericia:intimidacao"],
+        "mustInclude": [
+          "pericia:intimidacao"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 2,
           "returned": 2,
-          "results[*].id": ["intimidacao", "vontade"],
+          "results[*].id": [
+            "intimidacao",
+            "vontade"
+          ],
           "pericia:intimidacao": {
             "matchKind": "content",
-            "matchedBy": ["name", "description", "effect", "structured", "index"],
+            "matchedBy": [
+              "name",
+              "description",
+              "effect",
+              "structured",
+              "index"
+            ],
             "sources[0].bookId": "t20_eja",
             "sources[0].page": 126,
             "indexTerms[0].term": "Intimidação",
@@ -212,7 +292,11 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "minValue": 2, "limit": 50, "verbose": true }
+        "args": {
+          "minValue": 2,
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
         "mustInclude": [
@@ -225,7 +309,7 @@
         "exhaustive": false,
         "minCount": 50,
         "fields": {
-          "total": 302,
+          "total": 320,
           "returned": 50,
           "magia:invisibilidade": {
             "effectEvidence[0].classification": "structured",
@@ -244,7 +328,7 @@
           }
         }
       },
-      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 302 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. Eram 309 antes de os campos de escrituração serem barrados: `armadura_completa` (`custo_adaptacao: 200`) e `botas_aladas` (`custo_pm: 2`) saíram com a regra de prefixo de preço/custo, e os cinco venenos cujo único número era `duracao_rodadas` (3 ou 5) saíram com a regra de duração. Duração, preço e custo não são magnitude de modificador."
+      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 320 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2)."
     },
     {
       "id": "s9-6-nome-exato-adaga",
@@ -253,20 +337,36 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Adaga", "types": ["arma"], "limit": 10 }
+        "args": {
+          "query": "Adaga",
+          "types": [
+            "arma"
+          ],
+          "limit": 10
+        }
       },
       "expect": {
-        "mustInclude": ["arma:adaga"],
+        "mustInclude": [
+          "arma:adaga"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 2,
           "returned": 2,
-          "results[*].id": ["adaga", "mordida_do_diabo"],
+          "results[*].id": [
+            "adaga",
+            "mordida_do_diabo"
+          ],
           "arma:adaga": {
             "name": "Adaga",
-            "matchedBy": ["name", "description", "structured", "index"],
+            "matchedBy": [
+              "name",
+              "description",
+              "structured",
+              "index"
+            ],
             "sources[0].bookId": "t20_eja",
             "sources[0].page": 152,
             "sources[1]": null
@@ -282,10 +382,15 @@
       "reviewed": false,
       "call": {
         "tool": "get_entity",
-        "args": { "id": "adaga", "type": "arma" }
+        "args": {
+          "id": "adaga",
+          "type": "arma"
+        }
       },
       "expect": {
-        "mustInclude": ["arma:adaga"],
+        "mustInclude": [
+          "arma:adaga"
+        ],
         "mustExclude": [],
         "exhaustive": true,
         "minCount": 1,
@@ -309,19 +414,36 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Allihanna", "types": ["divindade"], "limit": 10 }
+        "args": {
+          "query": "Allihanna",
+          "types": [
+            "divindade"
+          ],
+          "limit": 10
+        }
       },
       "expect": {
-        "mustInclude": ["divindade:allihanna"],
+        "mustInclude": [
+          "divindade:allihanna"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 2,
           "returned": 2,
-          "results[*].id": ["allihanna", "megalokk"],
+          "results[*].id": [
+            "allihanna",
+            "megalokk"
+          ],
           "divindade:allihanna": {
-            "matchedBy": ["name", "description", "effect", "structured", "index"],
+            "matchedBy": [
+              "name",
+              "description",
+              "effect",
+              "structured",
+              "index"
+            ],
             "sources[0].bookId": "t20_eja",
             "sources[0].page": 103
           },
@@ -339,10 +461,14 @@
       "reviewed": false,
       "call": {
         "tool": "get_entity",
-        "args": { "id": "allihanna" }
+        "args": {
+          "id": "allihanna"
+        }
       },
       "expect": {
-        "mustInclude": ["divindade:allihanna"],
+        "mustInclude": [
+          "divindade:allihanna"
+        ],
         "mustExclude": [],
         "exhaustive": true,
         "minCount": 1,
@@ -365,19 +491,32 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Intimidacao", "types": ["item"], "limit": 50 }
+        "args": {
+          "query": "Intimidacao",
+          "types": [
+            "item"
+          ],
+          "limit": 50
+        }
       },
       "expect": {
-        "mustInclude": ["item:bandana"],
+        "mustInclude": [
+          "item:bandana"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 1,
           "returned": 1,
-          "results[*].id": ["bandana"],
+          "results[*].id": [
+            "bandana"
+          ],
           "item:bandana": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 165
           }
         }
@@ -391,19 +530,32 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "INTIMIDACAO", "types": ["item"], "limit": 50 }
+        "args": {
+          "query": "INTIMIDACAO",
+          "types": [
+            "item"
+          ],
+          "limit": 50
+        }
       },
       "expect": {
-        "mustInclude": ["item:bandana"],
+        "mustInclude": [
+          "item:bandana"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 1,
           "returned": 1,
-          "results[*].id": ["bandana"],
+          "results[*].id": [
+            "bandana"
+          ],
           "item:bandana": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 165
           }
         }
@@ -417,7 +569,10 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "xyzzy123", "limit": 10 }
+        "args": {
+          "query": "xyzzy123",
+          "limit": 10
+        }
       },
       "expect": {
         "mustInclude": [],
@@ -440,10 +595,19 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "target": "Intimidação", "entityTypes": ["poder"], "limit": 50, "verbose": true }
+        "args": {
+          "target": "Intimidação",
+          "entityTypes": [
+            "poder"
+          ],
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
-        "mustInclude": ["poder:adaptavel"],
+        "mustInclude": [
+          "poder:adaptavel"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
@@ -453,7 +617,9 @@
             "effectEvidence[0].source": "poderes.description",
             "effectEvidence[0].value": null,
             "effectEvidence[0].target": null,
-            "effectEvidence[*].value": [null]
+            "effectEvidence[*].value": [
+              null
+            ]
           }
         }
       },
@@ -466,7 +632,11 @@
       "reviewed": false,
       "call": {
         "tool": "search_rules",
-        "args": { "query": "Intimidação (perícia)", "limit": 10, "verbose": true }
+        "args": {
+          "query": "Intimidação (perícia)",
+          "limit": 10,
+          "verbose": true
+        }
       },
       "expect": {
         "mustInclude": [],
@@ -497,10 +667,15 @@
       "reviewed": false,
       "call": {
         "tool": "get_entity",
-        "args": { "id": "espinhosa", "type": "melhoria" }
+        "args": {
+          "id": "espinhosa",
+          "type": "melhoria"
+        }
       },
       "expect": {
-        "mustInclude": ["melhoria:espinhosa"],
+        "mustInclude": [
+          "melhoria:espinhosa"
+        ],
         "mustExclude": [],
         "exhaustive": true,
         "minCount": 1,
@@ -508,8 +683,14 @@
           "found": true,
           "entity.type": "melhoria",
           "entity.name": "Espinhosa",
-          "entity.sources[*].bookId": ["ameacas_de_arton", "t20_eja"],
-          "entity.sources[*].page": [401, 171],
+          "entity.sources[*].bookId": [
+            "ameacas_de_arton",
+            "t20_eja"
+          ],
+          "entity.sources[*].page": [
+            401,
+            171
+          ],
           "entity.sources[0].formatted": "T20 - Ameaças, p. 401",
           "entity.sources[1].formatted": "T20 - EJA, p. 171",
           "entity.sources[2]": null
@@ -524,7 +705,14 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "target": "200", "entityTypes": ["magia"], "limit": 50, "verbose": true }
+        "args": {
+          "target": "200",
+          "entityTypes": [
+            "magia"
+          ],
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
         "mustInclude": [
@@ -554,11 +742,26 @@
             "effectEvidence[1].operation": "neutral",
             "effectEvidence[1].target": "pv",
             "effectEvidence[1].value": null,
-            "effectEvidence[*].value": [null, null]
+            "effectEvidence[*].value": [
+              null,
+              null
+            ]
           },
-          "magia:runa_de_protecao": { "effectEvidence[*].value": [null] },
-          "magia:refugio": { "effectEvidence[*].value": [null] },
-          "magia:terremoto": { "effectEvidence[*].value": [null] }
+          "magia:runa_de_protecao": {
+            "effectEvidence[*].value": [
+              null
+            ]
+          },
+          "magia:refugio": {
+            "effectEvidence[*].value": [
+              null
+            ]
+          },
+          "magia:terremoto": {
+            "effectEvidence[*].value": [
+              null
+            ]
+          }
         }
       },
       "notes": "O `amount: 200` com `type: \"cura\"` é TOTAL, não modificador: aparece como `unclassified` com `value` ausente. A consulta usa o literal \"200\" porque `search_effects` não filtra por id; restrita a magias, o conjunto é enumerável (verificado por varredura de tokens no payload de efeitos: só estas 4 magias citam o token \"200\"). Exaustivo ⇒ precisão calculada."
@@ -570,10 +773,19 @@
       "reviewed": false,
       "call": {
         "tool": "search_effects",
-        "args": { "target": "Carisma", "entityTypes": ["magia"], "limit": 50, "verbose": true }
+        "args": {
+          "target": "Carisma",
+          "entityTypes": [
+            "magia"
+          ],
+          "limit": 50,
+          "verbose": true
+        }
       },
       "expect": {
-        "mustInclude": ["magia:aparencia_perfeita"],
+        "mustInclude": [
+          "magia:aparencia_perfeita"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 5,
@@ -581,7 +793,13 @@
           "total": 5,
           "returned": 5,
           "magia:aparencia_perfeita": {
-            "effectEvidence[*].value": [4, null, null, null, null],
+            "effectEvidence[*].value": [
+              4,
+              null,
+              null,
+              null,
+              null
+            ],
             "effectEvidence[0].classification": "structured",
             "effectEvidence[0].value": 4,
             "effectEvidence[0].operation": "bonus",
@@ -593,7 +811,9 @@
             "effectEvidence[4].value": null,
             "effectEvidence[4].operation": "neutral"
           },
-          "magia:mente_divina": { "effectEvidence[0].classification": "text_match" }
+          "magia:mente_divina": {
+            "effectEvidence[0].classification": "text_match"
+          }
         }
       },
       "notes": "Mesma magia, dois tipos de número: o `acc_carisma` (+4) é modificador provado (`structured`, value 4); o `set_carisma` 20 é atribuição absoluta e fica `unclassified` com `value` ausente. A projeção `effectEvidence[*].value` prova que 20 não aparece como valor em nenhuma evidência. A consulta usa o nome completo `\"Carisma\"`: o dado escreve o alvo como `car`, e o motor agora trata as duas grafias como o mesmo atributo (grupo de apelidos, com casamento por token inteiro). O `target` reportado continua sendo a grafia do DADO (`\"car\"`), nunca a da consulta — só a comparação é ampliada."
@@ -605,7 +825,10 @@
       "reviewed": false,
       "call": {
         "tool": "get_entity",
-        "args": { "id": "nao_existe_xyz", "type": "arma" }
+        "args": {
+          "id": "nao_existe_xyz",
+          "type": "arma"
+        }
       },
       "expect": {
         "mustInclude": [],
@@ -626,11 +849,16 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "" }
+        "args": {
+          "query": ""
+        }
       },
       "expect": {
         "isError": true,
-        "messageIncludes": ["obrigatório", "vazio"],
+        "messageIncludes": [
+          "obrigatório",
+          "vazio"
+        ],
         "mustInclude": [],
         "mustExclude": [],
         "exhaustive": false,
@@ -650,19 +878,34 @@
       "reviewed": false,
       "call": {
         "tool": "search_knowledge",
-        "args": { "query": "Intimidação", "types": ["item"], "limit": 50 }
+        "args": {
+          "query": "Intimidação",
+          "types": [
+            "item"
+          ],
+          "limit": 50
+        }
       },
-      "parity": { "fn": "searchKnowledge" },
+      "parity": {
+        "fn": "searchKnowledge"
+      },
       "expect": {
-        "mustInclude": ["item:bandana"],
+        "mustInclude": [
+          "item:bandana"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
           "total": 1,
-          "results[*].id": ["bandana"],
+          "results[*].id": [
+            "bandana"
+          ],
           "item:bandana": {
-            "matchedBy": ["description", "effect"],
+            "matchedBy": [
+              "description",
+              "effect"
+            ],
             "sources[0].page": 165
           }
         }
