@@ -103,8 +103,13 @@ Pós-release:
 | `dist/**` | 147 arquivos, 389 KB |
 | `dist/mcp/cli.js` | 11 KB, modo 0755, com shebang `#!/usr/bin/env node` |
 
-Entry points expostos: `.` (raiz), `./knowledge`, `./mcp`, `./mcp/tools` e
-`./package.json`; bin `tormenta20-mcp` → `./dist/mcp/cli.js`.
+Entry points expostos: `.` (raiz), `./knowledge`, `./mcp`, `./mcp/tools`,
+`./rest` e `./package.json`; bins `tormenta20-mcp` → `./dist/mcp/cli.js` e
+`tormenta20-rest` → `./dist/rest/cli.js`.
+
+Nem o servidor REST nem a camada de tools do MCP exigem o SDK do MCP
+instalado — só o bin `tormenta20-mcp` importa o SDK (e o faz com import
+dinâmico, com mensagem clara se o peer opcional faltar).
 
 **Não** são publicados: `src/json/**` (a fonte da verdade dos dados), `db/schema.sql`
 e `CHANGELOG.md` (o gem publica o CHANGELOG).

@@ -122,6 +122,22 @@ O binário `tormenta20-mcp` pertence ao pacote **`tormenta20`**, não a um pacot
 
 O SDK do MCP é uma **peer dependency opcional**: `tormenta20` (a biblioteca de dados) instala e funciona sem ele; só o servidor MCP precisa do pacote extra. Configuração de cliente, contrato das ferramentas, formato das respostas e limitações: [docs/mcp.md](docs/mcp.md). Exemplo pronto: [docs/examples/mcp-client-config.json](docs/examples/mcp-client-config.json).
 
+## Servidor REST
+
+Para consumo remoto (outro processo, outra máquina, outra linguagem), o pacote
+também traz um servidor HTTP fino — **sem dependência nova** e **sem o SDK do
+MCP**: as duas camadas (MCP e REST) delegam ao mesmo contrato interno, então
+devolvem exatamente o mesmo payload.
+
+```bash
+npm install tormenta20
+npx tormenta20-rest --port 3000
+curl "http://127.0.0.1:3000/v1/search?q=Intimidação&limit=3"
+curl "http://127.0.0.1:3000/v1/entities/arma/adaga"
+```
+
+Rotas, semântica de status e limitações: [docs/rest.md](docs/rest.md).
+
 ## Modelos
 
 
