@@ -86,6 +86,7 @@ export type MatchChannel = "name" | "description" | "effect" | "index" | "struct
  *   unset; Etapa 3 (`searchRules`) is the first API to populate it.
  * - `description` is omitted entirely (not stored as an empty string) when the
  *   entity has no description.
+ * - `fields` carries the curated structured data of the entity (see below).
  */
 export interface SearchResult {
   id: string;
@@ -96,6 +97,39 @@ export interface SearchResult {
   matchedBy: MatchChannel[];
   score?: number;
   evidence?: string[];
+  /**
+   * Curated structured fields for this entity, so a consumer can answer
+   * mechanical questions ("quanto de vida o bárbaro tem?", "o que a classe
+   * ganha por nível?") from the default payload instead of the prose alone.
+   *
+   * **Not a raw database row.** Each entity type exposes a small, fixed slice:
+   *
+   * | type    | keys |
+   * |---------|------|
+   * | `classe` | `hit_points`, `mana_points`, `skills` (`mandatory`, `choose_amount`, `choose_from`), `progression` |
+   * | `raca`   | `size`, `movement`, `vision`, `vision_range`, `attribute_bonuses`, `skill_bonuses` |
+   * | `poder`  | `class_id`, `origin_id`, `effects`, `prerequisites`, `costs` |
+   * | `regra`  | `data` |
+   *
+   * Key names mirror the TypeScript models (`toH()`), not the printed book, so
+   * the payload and the library API never diverge. Values are the model's own
+   * values — never inferred.
+   *
+   * Lists are capped (`FIELDS_*_MAX` in `knowledge/entity.ts`; largest caps:
+   * 20 progression rows, 18 choosable skills, 6 power effects and 6
+   * prerequisites, and rule data cut to 8 keys / 8 items / 5 levels / 160 chars
+   * per string). When something was cut, `fields.truncated` names the affected
+   * field. Absent data is omitted, never serialized as `null` or `[]`.
+   *
+   * The **compact** transport payload (the default `search_knowledge` /
+   * `search_rules` / `search_effects` answer) trims `progression` to its first
+   * 5 levels and says so in `fields.truncated`; `get_entity` and
+   * `verbose: true` return all 20. This block always carries the library's full
+   * curated set — the compact caps are applied by the formatter.
+   *
+   * The block is omitted for types that have no curated set.
+   */
+  fields?: Record<string, unknown>;
 }
 
 /** Options for a general knowledge query. Etapa 2 consumes these. */

@@ -35,6 +35,14 @@ import { Pericia } from "../models/pericia.js"
 import { Tabela } from "../models/tabela.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
 import { normalize, toIdCandidate } from "./normalize.js"
+import {
+  contentSlots,
+  matchedSlotCount,
+  queryTokens,
+  satisfiesAllSlots,
+  tokenSetForText,
+  tokenSetOf,
+} from "./query.js"
 import { CHANNEL_ORDER, collectKeys, textsFor } from "./text.js"
 import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
 import type {
@@ -107,7 +115,22 @@ interface Candidate {
   type: EntityType
   model: SearchableModel
   tier: number
+  /** Number of query slots the entity satisfies (OR-tier ranking). */
+  coverage: number
   channels: Set<MatchChannel>
+}
+
+/** One entity with its token sets, scanned once per call (see the vocab pass). */
+interface ScannedEntity {
+  table: string
+  type: EntityType
+  model: SearchableModel
+  nameTokens: ReadonlySet<string>
+  structuredTokens: ReadonlySet<string>
+  descriptionTokens: ReadonlySet<string>
+  effectTokens: ReadonlySet<string>
+  /** `name === phrase` — precomputed because the phrase lives in the call scope. */
+  nameExact: boolean
 }
 
 function tablesForTypes(types?: EntityType[]): string[] {
@@ -128,16 +151,18 @@ function upsertCandidate(
   type: EntityType,
   model: SearchableModel,
   tier: number,
+  coverage: number,
   channels: Iterable<MatchChannel>
 ): void {
   const key = candidateKey(type, model.id)
   const existing = candidates.get(key)
   if (existing) {
     existing.tier = Math.min(existing.tier, tier)
+    existing.coverage = Math.max(existing.coverage, coverage)
     for (const channel of channels) existing.channels.add(channel)
     return
   }
-  candidates.set(key, { table, type, model, tier, channels: new Set(channels) })
+  candidates.set(key, { table, type, model, tier, coverage, channels: new Set(channels) })
 }
 
 function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean {
@@ -151,18 +176,52 @@ function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean 
 /**
  * Searches the knowledge base by free-text query.
  *
- * Ranking (deterministic, SPEC §6.4):
- * 1. exact ID match (also accepts a slugified query, e.g. `"Bola de Fogo"` →
- *    `bola_de_fogo`);
- * 2. normalized name whole-string match;
- * 3. normalized name substring;
- * 4. structured field match (type/category/school/skill list/etc.);
- * 5. description substring;
- * 6. effects/structured mechanical fields substring;
- * 7. remissive-index term match.
+ * The query is **tokenized**, not compared as a phrase (`./query.ts`): stopwords
+ * are dropped, synonyms are expanded, and every tier below is evaluated per
+ * token. A query that reduces to zero content tokens matches nothing.
  *
- * Ties are broken by canonical table order and then by `id`. Results are
- * deduplicated by `(type, id)`; every source from `bookReferences()` is kept.
+ * Ranking (deterministic, SPEC §6.4). Tiers:
+ *
+ * | tier | meaning |
+ * |---|---|
+ * | 0 | exact ID match (also accepts a slugified query, e.g. `"Bola de Fogo"` → `bola_de_fogo`) |
+ * | 1 | exact normalized `name` |
+ * | 2 | `name` contains **all** content tokens (AND) |
+ * | 3 | `name` contains **any** content token (OR) |
+ * | 4 | structured columns contain **all** content tokens |
+ * | 5 | structured columns contain **any** content token |
+ * | 6 | `description` contains **all** content tokens |
+ * | 7 | `description` contains **any** content token |
+ * | 8 | effects/mechanical fields contain **all** content tokens |
+ * | 9 | effects/mechanical fields contain **any** content token |
+ * | 10 | remissive-index term contains **all** content tokens |
+ *
+ * Ties inside a tier are broken by how many query slots the entity satisfies
+ * (`coverage`, descending — this is what ranks an OR match that hit 3 tokens
+ * above one that hit 1), then by canonical table order, then by `id` (raw string
+ * comparison, never `localeCompare`). Results are deduplicated by `(type, id)`
+ * and every source from `bookReferences()` is kept.
+ *
+ * **Tokens that do not exist in the searched data are discarded from the
+ * query** before matching (the vocabulary is built in the same pass that reads
+ * the models, restricted to the tables selected by `types`, plus the remissive
+ * index when it is enabled). Without that rule the OR tier leaks generic words:
+ * `"zzz-nada"` matched 9 entities through `nada`, and an SQL payload matched 72
+ * through `itens`. When no token survives, the result is empty — a query full
+ * of unknown words must never match everything (SPEC §9 fixture #10:
+ * `"xyzzy123"` → empty list). A token that is missing but meaningful belongs in
+ * `./synonyms.ts`, not in a fuzzy matcher.
+ *
+ * **A purely numeric token carries no content either** (product decision, see
+ * {@link contentSlots}): `123` in prose is a page number, a price or a die roll,
+ * not what the reader searched for. So `"xyzzy-inexistente-123"` is an empty
+ * result instead of one hit on a page reference, and `"adaga 152"` behaves
+ * exactly like `"adaga"`. Dice strings (`1d6`) keep their letters and are still
+ * content. This rule is deliberately **not** applied to `searchEffects`, where
+ * `target: "200"` is a legitimate structured query.
+ *
+ * The index tier uses AND on purpose: index terms are short labels, so an OR
+ * there would return unrelated pages without any content evidence.
  *
  * @throws {RangeError} when `query` is empty/whitespace, or when `limit` is
  *   negative or not an integer.
@@ -173,21 +232,25 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
   const types = options?.types
   const bookIds = options?.bookIds
   const includeIndex = options?.includeIndex !== false
-  const normalizedQuery = normalize(query)
+  const parsed = queryTokens(query)
 
-  // Punctuation-only queries normalize to "", which must not match everything.
-  if (normalizedQuery.length === 0) {
+  // A query with no content token (punctuation-only or stopwords-only) must
+  // never match everything.
+  if (parsed.slots.length === 0) {
     return { query, results: [], total: 0 }
   }
 
   const tables = tablesForTypes(types)
   const allowedTypes = new Set(tables.map((table) => TABLE_TO_ENTITY_TYPE[table] as EntityType))
-  const idCandidate = toIdCandidate(normalizedQuery)
+  const idCandidate = toIdCandidate(parsed.phrase)
 
   const candidates = new Map<string, Candidate>()
   const modelByTableId = new Map<string, SearchableModel>()
 
-  // 1–6: lexical/structured passes over the model layer.
+  // 0: one pass over the models — cache the token sets AND build the vocabulary
+  // of every token that actually exists in the searched data.
+  const scanned: ScannedEntity[] = []
+  const vocabulary = new Set<string>()
   for (const table of tables) {
     const ctor = TABLE_TO_MODEL[table]
     if (!ctor) continue
@@ -197,47 +260,124 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
       modelByTableId.set(`${table}\u0000${model.id}`, model)
 
       const texts = textsFor(model)
-      const idHit = idCandidate.length > 0 && model.id === idCandidate
-      const nameHit = texts.name.includes(normalizedQuery)
-      const nameExact = texts.name === normalizedQuery
-      const structuredHit =
-        texts.structured.length > 0 && texts.structured.includes(normalizedQuery)
-      const descriptionHit =
-        texts.description.length > 0 && texts.description.includes(normalizedQuery)
-      const effectHit = texts.effects.length > 0 && texts.effects.includes(normalizedQuery)
-
-      if (!idHit && !nameHit && !structuredHit && !descriptionHit && !effectHit) continue
-
-      const channels: MatchChannel[] = []
-      if (nameHit) channels.push("name")
-      if (descriptionHit) channels.push("description")
-      if (effectHit) channels.push("effect")
-      if (structuredHit || idHit) channels.push("structured")
-
-      const tier = idHit ? 0 : nameExact ? 1 : nameHit ? 2 : structuredHit ? 3 : descriptionHit ? 4 : 5
-
-      upsertCandidate(candidates, table, type, model, tier, channels)
+      const entry: ScannedEntity = {
+        table,
+        type,
+        model,
+        nameTokens: tokenSetOf(texts.name),
+        structuredTokens: tokenSetOf(texts.structured),
+        descriptionTokens: tokenSetOf(texts.description),
+        effectTokens: tokenSetOf(texts.effects),
+        nameExact: parsed.phrase.length > 0 && texts.name === parsed.phrase,
+      }
+      scanned.push(entry)
+      for (const set of [
+        entry.nameTokens,
+        entry.structuredTokens,
+        entry.descriptionTokens,
+        entry.effectTokens,
+      ]) {
+        for (const token of set) vocabulary.add(token)
+      }
     }
   }
 
-  // 7: remissive index as a discovery source (never a SearchResult itself).
-  if (includeIndex) {
-    for (const entry of IndiceRemissivo.all()) {
-      const table = entry.tabela
-      const registroId = entry.registroId
-      if (!table || !registroId) continue
-      const type = TABLE_TO_ENTITY_TYPE[table] as EntityType | undefined
-      if (!type || !allowedTypes.has(type)) continue
-      if (!normalize(entry.termo).includes(normalizedQuery)) continue
+  // The remissive index is a discovery source, so its terms are part of the
+  // searchable vocabulary too (loaded once and reused by the index pass).
+  const indexEntries = includeIndex ? IndiceRemissivo.all() : []
+  for (const entry of indexEntries) {
+    for (const token of tokenSetForText(entry.termo)) vocabulary.add(token)
+  }
 
-      const model = modelByTableId.get(`${table}\u0000${registroId}`)
-      if (!model) continue
-      upsertCandidate(candidates, table, type, model, 6, ["index"])
-    }
+  // Discard query tokens that cannot match anything in this data set, and the
+  // bare numbers (a page reference is not a search term — see `contentSlots`).
+  const slots = contentSlots(parsed.slots, vocabulary, { dropNumeric: true })
+  if (slots.length === 0) {
+    return { query, results: [], total: 0 }
+  }
+
+  // 1–9: lexical/structured passes over the cached token sets.
+  for (const entity of scanned) {
+    const { table, type, model } = entity
+    const nameTokens = entity.nameTokens
+    const structuredTokens = entity.structuredTokens
+    const descriptionTokens = entity.descriptionTokens
+    const effectTokens = entity.effectTokens
+    const sets = [nameTokens, structuredTokens, descriptionTokens, effectTokens]
+
+    const nameMatched = matchedSlotCount([nameTokens], slots)
+    const structuredMatched = matchedSlotCount([structuredTokens], slots)
+    const descriptionMatched = matchedSlotCount([descriptionTokens], slots)
+    const effectMatched = matchedSlotCount([effectTokens], slots)
+
+    const idHit = idCandidate.length > 0 && model.id === idCandidate
+    const nameExact = entity.nameExact
+    const nameAll = nameMatched === slots.length
+    const nameAny = nameMatched > 0
+    const structuredAll = structuredMatched === slots.length
+    const structuredAny = structuredMatched > 0
+    const descriptionAll = descriptionMatched === slots.length
+    const descriptionAny = descriptionMatched > 0
+    const effectAll = effectMatched === slots.length
+    const effectAny = effectMatched > 0
+
+    if (!idHit && !nameAny && !structuredAny && !descriptionAny && !effectAny) continue
+
+    const channels: MatchChannel[] = []
+    if (nameAny) channels.push("name")
+    if (descriptionAny) channels.push("description")
+    if (effectAny) channels.push("effect")
+    if (structuredAny || idHit) channels.push("structured")
+
+    const tier = idHit
+      ? 0
+      : nameExact
+        ? 1
+        : nameAll
+          ? 2
+          : nameAny
+            ? 3
+            : structuredAll
+              ? 4
+              : structuredAny
+                ? 5
+                : descriptionAll
+                  ? 6
+                  : descriptionAny
+                    ? 7
+                    : effectAll
+                      ? 8
+                      : 9
+
+    upsertCandidate(
+      candidates,
+      table,
+      type,
+      model,
+      tier,
+      matchedSlotCount(sets, slots),
+      channels
+    )
+  }
+
+  // 10: remissive index as a discovery source (never a SearchResult itself).
+  for (const entry of indexEntries) {
+    const table = entry.tabela
+    const registroId = entry.registroId
+    if (!table || !registroId) continue
+    const type = TABLE_TO_ENTITY_TYPE[table] as EntityType | undefined
+    if (!type || !allowedTypes.has(type)) continue
+    const termTokens = tokenSetForText(entry.termo)
+    if (!satisfiesAllSlots([termTokens], slots)) continue
+
+    const model = modelByTableId.get(`${table}\u0000${registroId}`)
+    if (!model) continue
+    upsertCandidate(candidates, table, type, model, 10, slots.length, ["index"])
   }
 
   const ordered = [...candidates.values()].sort((a, b) => {
     if (a.tier !== b.tier) return a.tier - b.tier
+    if (a.coverage !== b.coverage) return b.coverage - a.coverage
     const tableDiff = TABLE_ORDER.indexOf(a.table) - TABLE_ORDER.indexOf(b.table)
     if (tableDiff !== 0) return tableDiff
     if (a.model.id < b.model.id) return -1

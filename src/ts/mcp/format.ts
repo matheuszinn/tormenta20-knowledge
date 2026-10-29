@@ -14,6 +14,12 @@
  * `indexTermsTruncated`, `indexOccurrencesTruncated`): silently dropping
  * evidence would let a consumer claim "these are all the sources".
  *
+ * The one field passed through verbatim is `result.fields`: the curated
+ * structured block. It is already capped by the library
+ * (`knowledge/entity.ts`); compact mode applies the extra compact caps
+ * (`compactFields`) and flags them inside the block, so both transports answer
+ * mechanical questions the same way.
+ *
  * This module must not import `@modelcontextprotocol/*` — the tool layer is
  * reusable without the peer installed (amendment 4 §1).
  */
@@ -24,6 +30,7 @@ import type {
   SearchResult,
   SourceReference,
 } from "../knowledge/index.js"
+import { compactFields } from "../knowledge/entity.js"
 
 // ── Tool result envelope ──────────────────────────────────────────────────────
 
@@ -156,6 +163,7 @@ export interface SearchResultPayload {
   sourcesTruncated?: boolean
   matchedBy: string[]
   evidence?: string[]
+  fields?: Record<string, unknown>
 }
 
 /** A shaped `search_rules` result: a search result plus the rule channels. */
@@ -217,6 +225,13 @@ function shapeBase(result: SearchResult, verbose: boolean): SearchResultPayload 
     sourcesTruncated: truncated ? true : undefined,
     matchedBy: [...result.matchedBy],
     evidence: result.evidence && result.evidence.length > 0 ? [...result.evidence] : undefined,
+    // The structured block is **the answer**, so it is present in the compact
+    // payload too — but compact mode applies its own caps (`compactFields`,
+    // e.g. the first progression levels instead of all 20) and announces them
+    // in `fields.truncated`. `verbose` (and therefore `get_entity`) keeps the
+    // full curated block. Both live in the library, so MCP and REST agree.
+    fields:
+      result.fields === undefined ? undefined : verbose ? result.fields : compactFields(result.fields),
   })
   return payload
 }

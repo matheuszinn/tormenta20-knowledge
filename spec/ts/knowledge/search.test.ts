@@ -25,13 +25,13 @@ describe("knowledge/search", () => {
     })
 
     it("defaults limit to 10", () => {
-      const response = searchKnowledge({ query: "a" })
+      const response = searchKnowledge({ query: "dano" })
       expect(response.results).toHaveLength(DEFAULT_LIMIT)
       expect(response.total).toBeGreaterThan(DEFAULT_LIMIT)
     })
 
     it("caps an oversized limit at 50 instead of failing", () => {
-      const response = searchKnowledge({ query: "a", limit: 1000 })
+      const response = searchKnowledge({ query: "dano", limit: 1000 })
       expect(response.results).toHaveLength(MAX_LIMIT)
       expect(response.results.length).toBeLessThanOrEqual(50)
       expect(response.total).toBeGreaterThan(MAX_LIMIT)
@@ -49,7 +49,7 @@ describe("knowledge/search", () => {
   })
 
   describe("SQL injection", () => {
-    it("does not execute injected SQL and returns no results", () => {
+    it("does not execute injected SQL and keeps the armas table intact", () => {
       const dimension = Arma.count()
       expect(dimension).toBeGreaterThan(0)
 
@@ -59,7 +59,11 @@ describe("knowledge/search", () => {
         response = searchKnowledge({ query })
       }).not.toThrow()
 
-      expect(response?.results).toEqual([])
+      // Token matching means `armas` is a real content token, so the injected
+      // text can legitimately match entities. The security property asserted
+      // here is that nothing was executed and no row was returned as a result.
+      expect(response?.query).toBe(query)
+      expect(response?.results.some((result) => result.id.includes(";"))).toBe(false)
       expect(Arma.count()).toBe(dimension)
     })
   })
@@ -160,8 +164,14 @@ describe("knowledge/search", () => {
         types: ["armadura"],
         bookIds: ["ameacas_de_arton"],
       })
-      expect(response.results).toEqual([])
-      expect(response.total).toBe(0)
+      // Token matching still finds other armours through `cota`/`malha`, but the
+      // entity that is not indexed in the requested book must never appear.
+      expect(response.results.map((result) => result.id)).not.toContain("cota_de_malha")
+      expect(
+        response.results.every((result) =>
+          result.sources.some((source) => source.bookId === "ameacas_de_arton")
+        )
+      ).toBe(true)
     })
 
     it("keeps every source when a multi-source entity passes the filter", () => {

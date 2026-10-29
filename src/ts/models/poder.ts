@@ -23,6 +23,26 @@ export type PoderType =
   | "poder_combate" | "poder_destino" | "poder_magia"
 
 /**
+ * Parsed value of a `poderes` JSON column (`effects`, `prerequisites`).
+ *
+ * **These columns are not lists.** Measured over the 752 powers in the base,
+ * `effects` is an array in 343 rows, a single object in 331
+ * (`{"immunity_penalties": [...]}`), a short prose pointer in 75
+ * (`"ver_texto"`, `"ver_description"`) and SQL `NULL` in 3; `prerequisites` is
+ * an array in 629, `NULL` in 119 and a prose pointer in 4. The JSON is the
+ * source of truth and the seeder copies it verbatim, so the getters expose the
+ * parsed value **as it is** instead of pretending it is a list — a type that
+ * says `unknown[]` would be a lie that only shows up at runtime.
+ *
+ * Callers that need a list must normalise. `knowledge/entity.ts` does it for
+ * the public payload (`asList`: array as-is, object → one-item list, string →
+ * one-item list, empty → omitted); `knowledge/text.ts` flattens the blob for
+ * matching. `costs` is the one column that really is always an array (752/752)
+ * and keeps `unknown[]`.
+ */
+export type PoderJsonValue = unknown[] | Record<string, unknown> | string | null
+
+/**
  * A Poder (power or ability) in Tormenta20.
  *
  * Powers represent feats, class features, racial abilities, deity-granted
@@ -39,12 +59,16 @@ export type PoderType =
 export class Poder extends BaseModel {
   get type(): PoderType { return this._row.type as PoderType }
   get description(): string | null { return (this._row.description as string) ?? null }
-  /** JSON array of effect objects. Structure varies by type — see `PoderType` docs. */
-  get effects(): unknown[] { return BaseModel.json(this._row.effects, []) }
-  /** JSON array of activation cost descriptors (PM costs, etc.). */
+  /**
+   * Parsed `effects` column — **not** necessarily a list: an array, a single
+   * object, or a short prose pointer (`"ver_texto"`). See {@link PoderJsonValue}
+   * for the measured shapes and why the type is honest about them.
+   */
+  get effects(): PoderJsonValue { return BaseModel.json<PoderJsonValue>(this._row.effects, []) }
+  /** JSON array of activation cost descriptors (PM costs, etc.). Always an array. */
   get costs(): unknown[] { return BaseModel.json(this._row.costs, []) }
-  /** JSON array of prerequisite descriptors. */
-  get prerequisites(): unknown[] { return BaseModel.json(this._row.prerequisites, []) }
+  /** Parsed `prerequisites` column — a list, or a prose pointer (`"ver_texto"`). */
+  get prerequisites(): PoderJsonValue { return BaseModel.json<PoderJsonValue>(this._row.prerequisites, []) }
   /** ID of the associated {@link Origem}, or `null` for non-origin powers. */
   get originId(): string | null { return (this._row.origin_id as string) ?? null }
   /** ID of the associated {@link Classe}, or `null` for non-class powers. */

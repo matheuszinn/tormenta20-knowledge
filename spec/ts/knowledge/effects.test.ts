@@ -852,6 +852,96 @@ describe("knowledge/searchEffects", () => {
     })
   })
 
+  describe("nome, type em inglês e paginação", () => {
+    it("searches the entity name as a token (the power called Valentão)", () => {
+      const response = searchEffects({ target: "valentao" })
+      const valentao = findResult(response, "valentao_guerreiro", "poder")
+
+      expect(valentao).toBeDefined()
+      expect(valentao?.name).toBe("Valentão")
+      expect(evidenceAt(valentao!, "poderes.name")).toEqual({
+        text: "Valentão",
+        classification: "text_match",
+        source: "poderes.name",
+      })
+      expect(valentao?.matchedBy).toEqual(expect.arrayContaining(["name", "effect"]))
+    })
+
+    it("translates the English effect type, so 'ataque' reaches attack_improvement", () => {
+      const response = searchEffects({ target: "ataque", entityTypes: ["poder"], limit: 50 })
+      const valentao = findResult(response, "valentao_guerreiro", "poder")
+
+      expect(valentao).toBeDefined()
+      // the citation keeps the stored spelling — only matching is translated
+      expect(evidenceAt(valentao!, "poderes.effects[0].type")).toMatchObject({
+        text: "attack_improvement",
+        classification: "text_match",
+      })
+      // …and the sibling magnitude stays attached with its proven value
+      expect(evidenceAt(valentao!, "poderes.effects[0].value")).toMatchObject({
+        text: "value: 2",
+        value: 2,
+        operation: "bonus",
+      })
+    })
+
+    it("reaches defense_improvement through 'defesa'", () => {
+      const byTerm = searchEffects({ target: "defesa", entityTypes: ["poder"], limit: 50 })
+      expect(byTerm.total).toBeGreaterThan(0)
+      expect(
+        allEvidence(byTerm).some(
+          (item) => (item.source ?? "").endsWith(".type") && /defense/.test(item.text)
+        )
+      ).toBe(true)
+    })
+
+    it("walks past the 50-result cap with offset", () => {
+      const first = searchEffects({ target: "ataque", limit: 50 })
+      const second = searchEffects({ target: "ataque", limit: 50, offset: 50 })
+      const third = searchEffects({ target: "ataque", limit: 50, offset: 100 })
+
+      expect(first.total).toBeGreaterThan(50)
+      expect(first.results).toHaveLength(50)
+      expect(second.results.length).toBeGreaterThan(0)
+      expect(second.total).toBe(first.total)
+      expect(third.total).toBe(first.total)
+
+      const firstKeys = new Set(first.results.map(key))
+      for (const result of second.results) expect(firstKeys.has(key(result))).toBe(false)
+
+      const seen = new Set([...first.results, ...second.results, ...third.results].map(key))
+      expect(seen.size).toBe(first.results.length + second.results.length + third.results.length)
+    })
+
+    it("returns an empty page when offset is past the end", () => {
+      const response = searchEffects({ target: "ataque", offset: 100_000 })
+      expect(response.results).toEqual([])
+      expect(response.total).toBe(searchEffects({ target: "ataque" }).total)
+    })
+
+    it("keeps the 50-result cap for limit, with or without offset", () => {
+      expect(searchEffects({ target: "ataque", limit: 999 }).results).toHaveLength(50)
+      expect(searchEffects({ target: "ataque", limit: 999, offset: 1 }).results).toHaveLength(50)
+    })
+
+    it("rejects a negative or non-integer offset", () => {
+      expect(() => searchEffects({ target: "ataque", offset: -1 })).toThrow(RangeError)
+      expect(() => searchEffects({ target: "ataque", offset: 1.5 })).toThrow(RangeError)
+      expect(() => searchEffects({ target: "ataque", offset: Number.NaN })).toThrow(RangeError)
+      expect(() => searchEffects({ target: "ataque", offset: "1" as unknown as number })).toThrow(
+        /offset/
+      )
+    })
+
+    it("does not match a stopword-only target", () => {
+      expect(searchEffects({ target: "o que é" })).toEqual({
+        query: "o que é",
+        results: [],
+        total: 0,
+      })
+    })
+  })
+
   describe("safety", () => {
     it("does not interpolate the target into SQL", () => {
       const before = Item.all().length
@@ -860,8 +950,9 @@ describe("knowledge/searchEffects", () => {
         response = searchEffects({ target: "'; DROP TABLE itens; --" })
       }).not.toThrow()
 
-      expect(response?.results).toEqual([])
-      expect(response?.total).toBe(0)
+      // Token matching treats the payload as ordinary tokens; the security
+      // property is that nothing was executed and the table is intact.
+      expect(response?.query).toBe("'; DROP TABLE itens; --")
       expect(Item.all().length).toBe(before)
     })
 

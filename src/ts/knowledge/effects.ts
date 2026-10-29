@@ -44,6 +44,7 @@ import { Poder } from "../models/poder.js"
 import { Raca } from "../models/raca.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
 import { normalize, stripAccents } from "./normalize.js"
+import { queryTokens } from "./query.js"
 import { CHANNEL_ORDER, textsFor } from "./text.js"
 import { resolveLimit } from "./validation.js"
 import type { EntityType, MatchChannel, SearchResult } from "./types.js"
@@ -96,6 +97,15 @@ export interface EffectSearchOptions {
   minValue?: number
   /** Only items whose numeric value is `<= maxValue` (value-less items are dropped). */
   maxValue?: number
+  /**
+   * Number of results to skip, for pagination. Default 0.
+   *
+   * `limit` keeps its 50-result cap, so a broad target (`"ataque"`) that has
+   * more candidates than the cap is walked with `offset: 0, 50, 100, …` instead
+   * of being unreachable. `total` always reports the full count, before both
+   * `offset` and `limit`.
+   */
+  offset?: number
   /** Default 10, silently capped at 50. */
   limit?: number
   bookIds?: string[]
@@ -287,6 +297,79 @@ function mentions(text: string, needle: string): boolean {
   return haystack.length > 0 && haystack.includes(` ${needle} `)
 }
 
+// ── Requested target ─────────────────────────────────────────────────────────
+
+/**
+ * The `target` option, prepared for matching.
+ *
+ * `target` is documented as a target term (`"Intimidação"`), not a question, but
+ * a host may still pass a whole sentence. {@link RequestedTarget.all} therefore
+ * lists, in this order:
+ *
+ * 1. the whole target normalized with {@link normalizeKey}, which keeps `_`
+ *    (needed for `todos_os_testes`, a real composite target);
+ * 2. the target's content tokens (`./query.ts`: stopwords dropped, synonyms
+ *    expanded) — `"bônus de ataque"` contributes `bonus` and `ataque`, `"atk"`
+ *    contributes `ataque`.
+ *
+ * An item is relevant when it resolves to — or mentions — ANY of them; the
+ * whole target comes first because it is the precise spelling a structural
+ * target uses.
+ */
+interface RequestedTarget {
+  readonly all: readonly string[]
+}
+
+function buildRequestedTarget(raw: string): RequestedTarget {
+  const all: string[] = []
+  for (const target of [normalizeKey(raw), ...queryTokens(raw).tokens]) {
+    if (target.length > 0 && !all.includes(target)) all.push(target)
+  }
+  return { all }
+}
+
+/**
+ * Discards the requested targets that cannot match anything in the scanned
+ * data, then reports whether anything is left.
+ *
+ * This is the `searchEffects` half of the "unknown tokens" rule: a target such
+ * as `"xyzzy123"` or a whole conversational sentence contributes tokens that
+ * exist nowhere in the payloads, and letting them through would make the OR
+ * matching return unrelated entities. Structural targets are kept when they are
+ * a known skill/attribute (`todos_os_testes` is a real composite target that
+ * appears as a key value, so it is also in `dataTokens`).
+ *
+ * @returns `undefined` when the call had no target at all (target-less
+ *   modifier query), `null` when a target was given but nothing can match it,
+ *   and the filtered target otherwise.
+ */
+function filterRequestedTarget(
+  requested: RequestedTarget | undefined,
+  dataTokens: ReadonlySet<string>,
+  vocabulary: Vocabulary
+): RequestedTarget | undefined | null {
+  if (requested === undefined) return undefined
+  const known = (target: string): boolean =>
+    dataTokens.has(target) || vocabulary.skills.has(target) || vocabulary.aliases.has(target)
+  const all = requested.all.filter(known)
+  if (all.length === 0) return null
+  return { all }
+}
+
+/**
+ * `true` when the item mentions ANY requested target — in its payload path, in
+ * its raw text, or through the PT-BR term of its enclosing element's `type`
+ * (`attack_improvement` → `ataque`).
+ */
+function mentionsRequested(item: ExtractedItem, requested: RequestedTarget): boolean {
+  for (const target of requested.all) {
+    if (mentions(item.path, target)) return true
+    if (mentions(item.rawText, target)) return true
+    if (item.typeTerms?.includes(target)) return true
+  }
+  return false
+}
+
 /**
  * `true` when both (already normalized) tokens name the same target: either an
  * exact match or two spellings of the same attribute (`"carisma"`/`"car"`).
@@ -348,6 +431,11 @@ interface ExtractedItem {
   /** Target implied by the enclosing array element's `skill`/`attribute`. */
   elementTarget?: string
   /**
+   * PT-BR terms implied by the enclosing array element's `type` (see
+   * {@link EFFECT_TYPE_TERMS}), already normalized tokens.
+   */
+  typeTerms?: readonly string[]
+  /**
    * Value gate implied by the enclosing array element's `type`: `"modifier"`
    * means the numeric `value`/`amount` is a modifier magnitude and may be
    * extracted; `"non_modifier"` means it is a total/CD/target count and must
@@ -361,6 +449,7 @@ interface ExtractedItem {
 interface ElementContext {
   operation?: EffectOperation
   target?: string
+  typeTerms?: readonly string[]
   valueGate?: "modifier" | "non_modifier"
 }
 
@@ -417,6 +506,7 @@ function pushItem(
   }
   if (context?.operation !== undefined) item.elementOperation = context.operation
   if (context?.target !== undefined) item.elementTarget = context.target
+  if (context?.typeTerms !== undefined) item.typeTerms = context.typeTerms
   if (context?.valueGate !== undefined) item.valueGate = context.valueGate
   out.push(item)
 }
@@ -493,8 +583,77 @@ function mergeContext(
   return {
     operation: inner.operation ?? outer.operation,
     target: inner.target ?? outer.target,
+    typeTerms: inner.typeTerms ?? outer.typeTerms,
     valueGate: inner.valueGate ?? outer.valueGate,
   }
+}
+
+/**
+ * English `type` values found in `poderes.effects[]` / `magias.effects[]`
+ * mapped to the PT-BR term a player searches for.
+ *
+ * The data encodes the *kind* of modifier in English (`attack_improvement`,
+ * `PV_improvement`, `reduce_PM_cost`, …), so a query for "ataque" would never
+ * reach `attack_improvement` by token matching — the word is simply not there.
+ * This map is the only translation layer, and it is deliberately small: every
+ * key below occurs in the seeded database, and every value is a token the base
+ * already uses elsewhere (`ataque`, `defesa`, `dano`, `pericia`, `critico`,
+ * `pv`, `pm`, `cd`, `manobra`, `alcance`, `deslocamento`).
+ *
+ * Rules:
+ * - keys are `normalizeKey`d (`PM_improvement` → `pm_improvement`);
+ * - unknown types are NOT expanded — a missing entry only means "no synonym",
+ *   never a wrong one;
+ * - the translation never replaces the evidence text: `type: attack_improvement`
+ *   remains exactly as stored, the PT-BR terms only affect *which* entities are
+ *   considered relevant.
+ */
+const EFFECT_TYPE_TERMS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  // ataque
+  attack_improvement: Object.freeze(["ataque"]),
+  attack_penalty: Object.freeze(["ataque"]),
+  attack_test_improvment: Object.freeze(["ataque"]),
+  extra_attack: Object.freeze(["ataque"]),
+  // defesa
+  defense_improvement: Object.freeze(["defesa"]),
+  defense_improvment: Object.freeze(["defesa"]),
+  defense_penalty: Object.freeze(["defesa"]),
+  // dano
+  damage_improvement: Object.freeze(["dano"]),
+  damage_bonus: Object.freeze(["dano"]),
+  damage_bonus_improvement: Object.freeze(["dano"]),
+  damage_test_improvment: Object.freeze(["dano"]),
+  damage_attr_bonus: Object.freeze(["dano"]),
+  damage_reduce: Object.freeze(["dano"]),
+  reduce_damage: Object.freeze(["dano"]),
+  // perícias
+  skill_improvement: Object.freeze(["pericia"]),
+  skill_improvment: Object.freeze(["pericia"]),
+  skill_test_improvement: Object.freeze(["pericia"]),
+  // crítico
+  critical_improvement: Object.freeze(["critico"]),
+  // pontos de vida / mana
+  pv_improvement: Object.freeze(["pv"]),
+  pm_improvement: Object.freeze(["pm"]),
+  reduce_pm_cost: Object.freeze(["pm", "custo"]),
+  pm_cost_reduction: Object.freeze(["pm", "custo"]),
+  // classe de dificuldade
+  cd_improvement: Object.freeze(["cd"]),
+  // manobras
+  manouver_improvement: Object.freeze(["manobra"]),
+  maneuver_improvment: Object.freeze(["manobra"]),
+  manouver_test_improvement: Object.freeze(["manobra"]),
+  // alcance / deslocamento
+  range_improvement: Object.freeze(["alcance"]),
+  displacement_improvement: Object.freeze(["deslocamento"]),
+  move_improvement: Object.freeze(["deslocamento"]),
+})
+
+/** PT-BR terms of an array element's `type`, or `undefined` when unknown. */
+function typeTermsFor(type: string): readonly string[] | undefined {
+  const key = normalizeKey(type)
+  if (key.length === 0) return undefined
+  return EFFECT_TYPE_TERMS[key]
 }
 
 /**
@@ -640,6 +799,8 @@ function elementContext(
     // `skill_bonuses` records carry no `type` and stay key-driven.
     if (normalizeKey(type).length > 0) {
       context.valueGate = isModifierType(type) ? "modifier" : "non_modifier"
+      const terms = typeTermsFor(type)
+      if (terms) context.typeTerms = terms
     }
   }
 
@@ -791,7 +952,7 @@ const CLASSIFICATION_RANK: Readonly<Record<EffectClassification, number>> = Obje
 function classifyItem(
   item: ExtractedItem,
   vocabulary: Vocabulary,
-  requestedTarget: string | undefined,
+  requested: RequestedTarget | undefined,
   table: string,
   column: string
 ): EffectEvidence {
@@ -806,11 +967,7 @@ function classifyItem(
     classification = "unclassified"
   } else if (target !== undefined && value !== undefined) {
     classification = "structured"
-  } else if (
-    target !== undefined ||
-    (requestedTarget !== undefined &&
-      (mentions(item.path, requestedTarget) || mentions(item.rawText, requestedTarget)))
-  ) {
+  } else if (target !== undefined || (requested !== undefined && mentionsRequested(item, requested))) {
     classification = "text_match"
   } else {
     classification = "unclassified"
@@ -920,7 +1077,7 @@ function splitSentences(text: string): string[] {
 }
 
 /**
- * Sentences of `description` that mention the requested target.
+ * Sentences of `description` that mention any requested target.
  *
  * Prose is discovery, not proof: the evidence is `text_match` (or
  * `unclassified` when the sentence is hedged) and never carries a `target`
@@ -929,14 +1086,14 @@ function splitSentences(text: string): string[] {
 function collectProseEvidence(
   model: EffectModel,
   table: string,
-  requestedTarget: string
+  requested: RequestedTarget
 ): EffectEvidence[] {
   const description = typeof model.description === "string" ? model.description : ""
   if (description.length === 0) return []
 
   const out: EffectEvidence[] = []
   for (const sentence of splitSentences(description)) {
-    if (!mentions(sentence, requestedTarget)) continue
+    if (!requested.all.some((target) => mentions(sentence, target))) continue
     const hedged = isHedged(sentence)
     const evidence: EffectEvidence = {
       text: sentence,
@@ -949,6 +1106,32 @@ function collectProseEvidence(
     if (out.length >= 3) break
   }
   return out
+}
+
+/**
+ * The entity `name` as effect evidence.
+ *
+ * The name was previously invisible to `searchEffects`: `target: "valentao"`
+ * returned nothing even though the power is literally called "Valentão", because
+ * only effect payloads and descriptions were scanned. The name is a whole-token
+ * match (`mentions`), keeps its original spelling, and is classified
+ * `text_match` — it proves the entity is *about* the target, not a number.
+ */
+function collectNameEvidence(
+  model: EffectModel,
+  table: string,
+  requested: RequestedTarget
+): EffectEvidence[] {
+  const name = typeof model.name === "string" ? model.name : ""
+  if (name.length === 0) return []
+  if (!requested.all.some((target) => mentions(name, target))) return []
+  return [
+    {
+      text: name,
+      classification: "text_match",
+      source: `${table}.name`,
+    },
+  ]
 }
 
 // ── Candidate assembly ───────────────────────────────────────────────────────
@@ -1022,7 +1205,7 @@ function buildIndexMap(): IndexMap {
 
 function buildResult(
   candidate: Candidate,
-  requestedTarget: string | undefined,
+  requested: RequestedTarget | undefined,
   indexMap: IndexMap | null
 ): EffectSearchResult {
   const base = toSearchResult(candidate.model, candidate.table)
@@ -1038,12 +1221,14 @@ function buildResult(
   if (hasEffectEvidence) channels.add("effect")
   if (hasProse) channels.add("description")
 
-  if (requestedTarget !== undefined && requestedTarget.length > 0) {
+  if (requested !== undefined) {
     const texts = textsFor(candidate.model)
-    if (texts.name.includes(requestedTarget)) channels.add("name")
-    if (texts.structured.includes(requestedTarget)) channels.add("structured")
+    if (requested.all.some((target) => mentions(texts.name, target))) channels.add("name")
+    if (requested.all.some((target) => mentions(texts.structured, target)))
+      channels.add("structured")
     const terms = indexMap?.get(`${candidate.table}\u0000${candidate.model.id}`)
-    if (terms?.some((term) => term.includes(requestedTarget))) channels.add("index")
+    if (terms?.some((term) => requested.all.some((target) => mentions(term, target))))
+      channels.add("index")
   }
 
   const result: EffectSearchResult = {
@@ -1075,6 +1260,26 @@ function validateOperation(value: unknown): "bonus" | "penalty" | "any" {
   if (value === undefined) return "any"
   if (value === "bonus" || value === "penalty" || value === "any") return value
   throw new RangeError('operation deve ser "bonus", "penalty" ou "any" (searchEffects).')
+}
+
+/**
+ * Validates `offset`, the pagination cursor.
+ *
+ * Defaults to 0. Not capped: an offset beyond `total` simply yields an empty
+ * page (like every other list API), and a negative/non-integer value is invalid
+ * input rather than a silent 0.
+ *
+ * @throws {RangeError} when `offset` is negative or not an integer.
+ */
+function resolveOffset(offset: unknown): number {
+  if (offset === undefined) return 0
+  if (typeof offset !== "number" || !Number.isInteger(offset)) {
+    throw new RangeError("offset deve ser um número inteiro não negativo (searchEffects).")
+  }
+  if (offset < 0) {
+    throw new RangeError("offset deve ser um número inteiro não negativo (searchEffects).")
+  }
+  return offset
 }
 
 function validateBound(value: unknown, name: string): number | undefined {
@@ -1112,6 +1317,25 @@ function tablesForTypes(types?: EntityType[]): string[] {
  * Searches entities that grant or modify a target, keeping "proven" and
  * "possible" matches apart.
  *
+ * The `target` is matched **by token** (`./query.ts`): the whole normalized
+ * target (`todos_os_testes` stays one key) plus its content tokens with
+ * synonyms expanded (`atk` → `ataque`, see `./synonyms.ts`). Three channels feed
+ * the match:
+ *
+ * 1. effect payloads — paths, keys, prose values and array-element `type`s.
+ *    The English type vocabulary is translated to PT-BR by
+ *    {@link EFFECT_TYPE_TERMS}, so `"ataque"` reaches `attack_improvement`;
+ * 2. the entity `name` — `"valentao"` finds the power "Valentão" (source
+ *    `<table>.name`, classification `text_match`);
+ * 3. the entity `description`, sentence by sentence (source `<table>.description`).
+ *
+ * Targets that cannot match anything in the scanned data are discarded before
+ * matching — the vocabulary is collected in the same pass that extracts the
+ * payloads (names, descriptions, paths and raw values). A sentence such as
+ * `"o que é"` or an unknown word therefore returns nothing instead of dragging
+ * unrelated entities in through OR matching; a meaningful-but-unknown word
+ * belongs in `./synonyms.ts`.
+ *
  * Ordering is deterministic: best classification (`structured` >
  * `text_match` > `unclassified`), entities with a numeric value first, then
  * ABSOLUTE value descending (`|−5|` outranks `|−2|`), then canonical table
@@ -1119,61 +1343,108 @@ function tablesForTypes(types?: EntityType[]): string[] {
  *
  * `effectEvidence` lists at most 10 items (structured first, then
  * `text_match`, then `unclassified`; `source` ascending inside a group) and
- * `SearchResult.evidence` mirrors up to 5 of their `text`s, like
- * `searchRules`. `score` is never set: it is an internal signal that must not
- * be read as a probability of truth.
+ * `SearchResult.evidence` mirrors up to 5 of their `text`s, like `searchRules`.
+ * Every `text` keeps its ORIGINAL spelling — synonyms and type translations are
+ * matching aids only and never rewrite what is cited.
+ *
+ * `total` counts every match after the filters and BEFORE `offset`/`limit`;
+ * `offset` (default 0) paginates through it, `limit` is capped at 50.
+ * `score` is never set: it is an internal signal that must not be read as a
+ * probability of truth.
  *
  * @throws {RangeError} when `target` is empty/whitespace, when `operation` is
  *   not `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
- *   not a finite number, or when `limit` is negative/non-integer.
+ *   not a finite number, when `offset`/`limit` is negative or not an integer.
  */
 export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse {
   const rawTarget = validateTarget(options?.target)
   const operation = validateOperation(options?.operation)
   const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
   const limit = resolveLimit(options?.limit)
-  const requestedTarget = rawTarget === undefined ? undefined : normalizeKey(rawTarget)
+  const offset = resolveOffset(options?.offset)
+  const requested = rawTarget === undefined ? undefined : buildRequestedTarget(rawTarget)
   const bookIds = options?.bookIds
   const tables = tablesForTypes(options?.entityTypes)
 
   const vocabulary = loadVocabulary()
-  const candidates = collectCandidates(tables, vocabulary, requestedTarget, operation, minValue, maxValue)
+  const { scanned, dataTokens } = scanEntities(tables, vocabulary)
+  const effectiveRequested = filterRequestedTarget(requested, dataTokens, vocabulary)
+  if (effectiveRequested === null) {
+    return { query: rawTarget ?? "", results: [], total: 0 }
+  }
+
+  const candidates = collectCandidates(
+    scanned,
+    vocabulary,
+    effectiveRequested,
+    operation,
+    minValue,
+    maxValue
+  )
   const ordered = candidates.sort(compareCandidates)
-  const indexMap = requestedTarget !== undefined ? buildIndexMap() : null
+  const indexMap = effectiveRequested !== undefined ? buildIndexMap() : null
 
   if (!bookIds || bookIds.length === 0) {
     return {
       query: rawTarget ?? "",
       results: ordered
-        .slice(0, limit)
-        .map((candidate) => buildResult(candidate, requestedTarget, indexMap)),
+        .slice(offset, offset + limit)
+        .map((candidate) => buildResult(candidate, effectiveRequested, indexMap)),
       total: ordered.length,
     }
   }
 
   const wanted = new Set(bookIds)
   const built = ordered
-    .map((candidate) => buildResult(candidate, requestedTarget, indexMap))
+    .map((candidate) => buildResult(candidate, effectiveRequested, indexMap))
     .filter((result) =>
       result.sources.some((source) => source.bookId !== undefined && wanted.has(source.bookId))
     )
 
   return {
     query: rawTarget ?? "",
-    results: built.slice(0, limit),
+    results: built.slice(offset, offset + limit),
     total: built.length,
   }
 }
 
-function collectCandidates(
+/** One extracted payload item together with the column it came from. */
+interface ScannedItem {
+  item: ExtractedItem
+  /** DB column (the `sourcePath` prefix), e.g. `effects`. */
+  column: string
+}
+
+/** One entity with its extracted payload items, scanned once per call. */
+interface ScannedEffectEntity {
+  table: string
+  model: EffectModel
+  items: ScannedItem[]
+}
+
+/** Adds the tokens of `text` (underscore-splitting, like `mentions`) to `out`. */
+function addStreamTokens(out: Set<string>, text: string): void {
+  if (text.length === 0) return
+  for (const token of tokenStream(text).split(" ")) {
+    if (token.length > 0) out.add(token)
+  }
+}
+
+/**
+ * Single pass over the in-scope entities.
+ *
+ * Walks every effect payload once and caches the extracted items, while
+ * collecting the **data vocabulary** — every token an item is matched against:
+ * the entity `name`, its `description`, each payload `path` and each raw value.
+ * `searchEffects` then discards requested tokens absent from that vocabulary, so
+ * an unknown word cannot drag unrelated entities in through OR matching.
+ */
+function scanEntities(
   tables: readonly string[],
-  vocabulary: Vocabulary,
-  requestedTarget: string | undefined,
-  operation: "bonus" | "penalty" | "any",
-  minValue: number | undefined,
-  maxValue: number | undefined
-): Candidate[] {
-  const candidates: Candidate[] = []
+  vocabulary: Vocabulary
+): { scanned: ScannedEffectEntity[]; dataTokens: Set<string> } {
+  const scanned: ScannedEffectEntity[] = []
+  const dataTokens = new Set<string>()
 
   for (const table of tables) {
     const ctor = TABLE_TO_MODEL[table]
@@ -1182,35 +1453,68 @@ function collectCandidates(
 
     for (const model of ctor.all()) {
       const plain = model.toH()
-      const collected: EffectEvidence[] = []
+      const items: ScannedItem[] = []
 
       for (const column of columns) {
         const payload = plain[column]
         if (payload === undefined || payload === null) continue
-        for (const item of collectItems(payload, vocabulary)) {
-          const evidence = classifyItem(item, vocabulary, requestedTarget, table, column)
-          if (!isRelevant(item, evidence, requestedTarget)) continue
-          if (!passesFilters(evidence, operation, minValue, maxValue)) continue
-          collected.push(evidence)
-        }
+        for (const item of collectItems(payload, vocabulary)) items.push({ item, column })
       }
 
-      if (requestedTarget !== undefined && requestedTarget.length > 0) {
-        for (const evidence of collectProseEvidence(model, table, requestedTarget)) {
-          if (!passesFilters(evidence, operation, minValue, maxValue)) continue
-          collected.push(evidence)
-        }
+      addStreamTokens(dataTokens, model.name)
+      if (typeof model.description === "string") addStreamTokens(dataTokens, model.description)
+      for (const { item } of items) {
+        addStreamTokens(dataTokens, item.path)
+        addStreamTokens(dataTokens, item.rawText)
       }
 
-      if (collected.length === 0) continue
-      const limited = collected.sort(compareEvidence).slice(0, MAX_EFFECT_EVIDENCE)
-      candidates.push({
-        table,
-        model,
-        effectEvidence: limited,
-        ...summarise(limited),
-      })
+      scanned.push({ table, model, items })
     }
+  }
+
+  return { scanned, dataTokens }
+}
+
+function collectCandidates(
+  scanned: readonly ScannedEffectEntity[],
+  vocabulary: Vocabulary,
+  requested: RequestedTarget | undefined,
+  operation: "bonus" | "penalty" | "any",
+  minValue: number | undefined,
+  maxValue: number | undefined
+): Candidate[] {
+  const candidates: Candidate[] = []
+
+  for (const entity of scanned) {
+    const { table, model, items } = entity
+    const collected: EffectEvidence[] = []
+
+    for (const { item, column } of items) {
+      const evidence = classifyItem(item, vocabulary, requested, table, column)
+      if (!isRelevant(item, evidence, requested)) continue
+      if (!passesFilters(evidence, operation, minValue, maxValue)) continue
+      collected.push(evidence)
+    }
+
+    if (requested !== undefined) {
+      for (const evidence of collectNameEvidence(model, table, requested)) {
+        if (!passesFilters(evidence, operation, minValue, maxValue)) continue
+        collected.push(evidence)
+      }
+      for (const evidence of collectProseEvidence(model, table, requested)) {
+        if (!passesFilters(evidence, operation, minValue, maxValue)) continue
+        collected.push(evidence)
+      }
+    }
+
+    if (collected.length === 0) continue
+    const limited = collected.sort(compareEvidence).slice(0, MAX_EFFECT_EVIDENCE)
+    candidates.push({
+      table,
+      model,
+      effectEvidence: limited,
+      ...summarise(limited),
+    })
   }
 
   return candidates
@@ -1219,20 +1523,21 @@ function collectCandidates(
 /**
  * Keeps only the evidence relevant to the query.
  *
- * With a `target`, an item must resolve to that target (exactly or through an
- * attribute-alias group: `"Carisma"` ⇄ `"car"`) or mention it as a whole token
- * run. Without a target there is nothing to match, so the item must carry a
- * modifier (a numeric value or a modifier-ish key) — otherwise every JSON leaf
- * would become evidence.
+ * With a target, an item must resolve to one of the requested targets (exactly,
+ * or through an attribute-alias group: `"Carisma"` ⇄ `"car"`) or mention one of
+ * them as a whole token run — in its path, its raw text or its element's
+ * translated `type`. Without a target there is nothing to match, so the item
+ * must carry a modifier (a numeric value or a modifier-ish key) — otherwise
+ * every JSON leaf would become evidence.
  */
 function isRelevant(
   item: ExtractedItem,
   evidence: EffectEvidence,
-  requestedTarget: string | undefined
+  requested: RequestedTarget | undefined
 ): boolean {
-  if (requestedTarget === undefined) return isModifierItem(item)
-  if (sameTarget(evidence.target, requestedTarget)) return true
-  return mentions(item.path, requestedTarget) || mentions(item.rawText, requestedTarget)
+  if (requested === undefined) return isModifierItem(item)
+  if (requested.all.some((target) => sameTarget(evidence.target, target))) return true
+  return mentionsRequested(item, requested)
 }
 
 /**

@@ -229,6 +229,21 @@ describe("GET /v1/search", () => {
     expect(body.results).toEqual([])
     expect(typeof body.note).toBe("string")
   })
+
+  it("carrega os campos estruturados (o mesmo bloco do MCP)", async () => {
+    const { status, body } = await request("/v1/search?q=barbaro&type=classe&limit=1")
+    expect(status).toBe(200)
+    expect(body.results[0].fields.hit_points).toEqual({ initial: 24, per_level: 6 })
+    // REST gets the compact shape too: progression trimmed, cut announced.
+    expect(body.results[0].fields.progression).toHaveLength(5)
+    expect(body.results[0].fields.truncated).toContain("progression")
+    // Parity is not accidental: HTTP is `callTool` verbatim, fields included.
+    expect(body).toEqual(
+      toolPayload(
+        await callTool("search_knowledge", { query: "barbaro", types: ["classe"], limit: 1 })
+      )
+    )
+  })
 })
 
 // ── 3. GET /v1/entities/:type/:id ─────────────────────────────────────────────
@@ -247,6 +262,18 @@ describe("GET /v1/entities/:type/:id", () => {
   it("é idêntico ao payload de callTool('get_entity', …)", async () => {
     const http = await request("/v1/entities/arma/adaga")
     expect(http.body).toEqual(toolPayload(await callTool("get_entity", { id: "adaga", type: "arma" })))
+  })
+
+  it("a entidade completa inclui os campos estruturados (classe), sem cortes", async () => {
+    const { status, body } = await request("/v1/entities/classe/barbaro")
+    expect(status).toBe(200)
+    expect(body.entity.fields.hit_points).toEqual({ initial: 24, per_level: 6 })
+    // `get_entity` is the "pay for detail" step: all 20 levels, no `truncated`.
+    expect(body.entity.fields.progression).toHaveLength(20)
+    expect(body.entity.fields.truncated).toBeUndefined()
+    expect(body).toEqual(
+      toolPayload(await callTool("get_entity", { id: "barbaro", type: "classe" }))
+    )
   })
 
   it("ausência é 200 com found: false, não erro", async () => {

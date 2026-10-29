@@ -42,8 +42,21 @@ export {
   normalize,
   stripAccents,
   tokenize,
+  tokenizeQuery,
   toIdCandidate,
+  STOPWORDS,
 } from "./normalize.js";
+
+export { SYNONYMS, SYNONYMS_VERSION, expandToken, expandTokens } from "./synonyms.js";
+
+export {
+  queryTokens,
+  tokenSetOf,
+  tokenSetForText,
+  matchedSlotCount,
+  satisfiesAllSlots,
+  type QueryTokens,
+} from "./query.js";
 
 export {
   searchKnowledge,

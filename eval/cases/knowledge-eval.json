@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "updatedAt": "2026-10-29",
   "dataVersion": {
     "package": "0.0.0",
@@ -639,15 +639,13 @@
         }
       },
       "expect": {
-        "mustInclude": [],
+        "mustInclude": [
+          "pericia:intimidacao"
+        ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 0,
         "fields": {
-          "total": 0,
-          "returned": 0,
-          "results": [],
-          "note": "Nenhum resultado na base para esta consulta.",
           "indexOccurrences[0].term": "Intimidação (perícia)",
           "indexOccurrences[0].page": 120,
           "indexOccurrences[0].bookId": "t20_eja",
@@ -658,7 +656,7 @@
           "indexOccurrencesTruncated": false
         }
       },
-      "notes": "A única ocorrência é órfã (sem `tabela`/`registro_id`): o payload reporta a pista de página 120 em `indexOccurrences` e NÃO cria resultado de entidade. É exatamente a distinção `matchKind: \"content\"` × `indexOccurrences`."
+      "notes": "A ocorrência órfã (sem tabela/registro_id) é reportada em indexOccurrences com a pista de página 120, e NENHUMA entidade é fabricada para ela. Como a busca passou a casar por token, a query também encontra as perícias reais que mencionam Intimidação — o que é correto: o importante é que a pista órfã não vira resultado."
     },
     {
       "id": "surface-get-entity-multifonte-espinhosa",

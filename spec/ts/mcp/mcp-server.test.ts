@@ -224,6 +224,53 @@ describe("search_knowledge", () => {
       onlyEja.results.every((result: any) => result.sources.some((source: any) => source.bookId === "t20_eja"))
     ).toBe(true)
   })
+
+  it("o compacto carrega os campos estruturados da classe (a resposta, não a prosa)", async () => {
+    const payload = (
+      await call(client, "search_knowledge", { query: "barbaro", types: ["classe"], limit: 1 })
+    ).json<any>()
+    const barbaro = payload.results[0]
+    expect(barbaro.id).toBe("barbaro")
+    expect(barbaro.fields.hit_points).toEqual({ initial: 24, per_level: 6 })
+    expect(barbaro.fields.skills.mandatory).toHaveLength(2)
+    // The description cap did not eat the answer: the block is the answer.
+    expect(barbaro.description).toBeUndefined()
+  })
+
+  it("o compacto corta a progressão em 5 níveis e anuncia o corte", async () => {
+    const compact = (
+      await call(client, "search_knowledge", { query: "barbaro", types: ["classe"], limit: 1 })
+    ).json<any>()
+    const verbose = (
+      await call(client, "search_knowledge", {
+        query: "barbaro",
+        types: ["classe"],
+        limit: 1,
+        verbose: true,
+      })
+    ).json<any>()
+
+    // Levels 1–5 are where the class's identity abilities land — and they are
+    // enough to answer "o que o bárbaro ganha por nível?" in the default answer.
+    expect(compact.results[0].fields.progression).toHaveLength(5)
+    expect(compact.results[0].fields.progression[0]).toEqual({ level: 1, abilities: ["furia"] })
+    expect(compact.results[0].fields.truncated).toContain("progression")
+
+    // `verbose` pays for the whole table and announces no cut.
+    expect(verbose.results[0].fields.progression).toHaveLength(20)
+    expect(verbose.results[0].fields.truncated).toBeUndefined()
+
+    // Everything but `progression`/`truncated` is identical across modes.
+    const { progression: _c, truncated: _t, ...compactRest } = compact.results[0].fields
+    const { progression: _v, ...verboseRest } = verbose.results[0].fields
+    expect(compactRest).toEqual(verboseRest)
+  })
+
+  it("tipos sem conjunto curado não ganham `fields`", async () => {
+    const payload = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
+    expect(payload.results[0].type).toBe("arma")
+    expect("fields" in payload.results[0]).toBe(false)
+  })
 })
 
 // ── 3. get_entity ─────────────────────────────────────────────────────────────
@@ -257,6 +304,31 @@ describe("get_entity", () => {
     expect(wrongType.found).toBe(false)
     const rightType = (await call(client, "get_entity", { id: "adaga", type: "arma" })).json<any>()
     expect(rightType.found).toBe(true)
+  })
+
+  it("classe, raça e poder chegam com os campos estruturados", async () => {
+    const classe = (await call(client, "get_entity", { id: "barbaro", type: "classe" })).json<any>()
+    expect(classe.entity.fields.hit_points).toEqual({ initial: 24, per_level: 6 })
+    expect(classe.entity.fields.skills.choose_amount).toBe(4)
+    expect(classe.entity.fields.progression).toHaveLength(20)
+
+    const raca = (await call(client, "get_entity", { id: "anao", type: "raca" })).json<any>()
+    expect(raca.entity.fields.attribute_bonuses).toEqual({
+      constituicao: 2,
+      sabedoria: 1,
+      destreza: -1,
+    })
+    expect(raca.entity.fields.vision).toBe("visao_no_escuro")
+
+    const poder = (await call(client, "get_entity", { id: "ambidestria_guerreiro", type: "poder" }))
+      .json<any>()
+    expect(poder.entity.fields.class_id).toBe("guerreiro")
+
+    const regra = (await call(client, "get_entity", { id: "critico", type: "regra" })).json<any>()
+    expect(regra.entity.fields.data.valores_padrao).toEqual({
+      margem_ameaca: 20,
+      multiplicador: 2,
+    })
   })
 })
 
@@ -425,14 +497,17 @@ describe("entrada inválida", () => {
 // ── 7. Injeção de SQL ────────────────────────────────────────────────────────
 
 describe("injeção de SQL", () => {
-  it("não lança, devolve vazio e a base continua funcionando", async () => {
+  it("não executa nada e a base continua funcionando", async () => {
     const before = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
 
     const injection = await call(client, "search_knowledge", {
       query: "'; DROP TABLE itens; --",
     })
     expect(injection.isError).toBe(false)
-    expect(injection.json<any>().total).toBe(0)
+    // A query vira tokens comuns ("itens" existe no dado), então o resultado
+    // pode não ser vazio. A propriedade de segurança é "nada foi executado",
+    // não "lista vazia".
+    expect(injection.json<any>().results.every((r: any) => typeof r.id === "string")).toBe(true)
 
     const after = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
     expect(after).toEqual(before)
@@ -445,6 +520,7 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
   it("search_knowledge: chaves exatas do envelope e do resultado", async () => {
     const payload = (await call(client, "search_knowledge", { query: "adaga", limit: 1 })).json<any>()
     expect(Object.keys(payload).sort()).toEqual(["query", "results", "returned", "total"])
+    // `arma` has no curated structured block: the key set is unchanged.
     expect(Object.keys(payload.results[0]).sort()).toEqual([
       "description",
       "id",
@@ -455,8 +531,45 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
     ])
   })
 
+  it("search_knowledge: resultado com campos estruturados ganha exatamente `fields`", async () => {
+    // Intended contract change (payload increment): a curated type adds the
+    // `fields` key and nothing else. Frozen here so it cannot drift.
+    const payload = (
+      await call(client, "search_knowledge", { query: "barbaro", types: ["classe"], limit: 1 })
+    ).json<any>()
+    expect(Object.keys(payload.results[0]).sort()).toEqual([
+      "fields",
+      "id",
+      "matchedBy",
+      "name",
+      "sources",
+      "type",
+    ])
+    expect(Object.keys(payload.results[0].fields).sort()).toEqual([
+      "hit_points",
+      "mana_points",
+      "progression",
+      "skills",
+      // Compact mode cut the progression and said so — inside the block, so the
+      // result key set stays frozen.
+      "truncated",
+    ])
+  })
+
+  it("get_entity mantém a progressão completa (o detalhe só para a entidade que importa)", async () => {
+    const payload = (await call(client, "get_entity", { id: "barbaro", type: "classe" })).json<any>()
+    expect(payload.entity.fields.progression).toHaveLength(20)
+    expect(payload.entity.fields.truncated).toBeUndefined()
+  })
+
   it("search_knowledge vazio acrescenta apenas a nota", async () => {
-    const payload = (await call(client, "search_knowledge", { query: "zzz-nada" })).json<any>()
+    // "xyzzy123" é a fixture #9 do SPEC §9: nenhum token existe na base, logo
+    // o resultado é vazio. ("zzz-nada" deixou de servir: "nada" é palavra real
+    // em descrições, e a busca tokenizada a encontra legitimamente.)
+    const payload = (await call(client, "search_knowledge", { query: "xyzzy123" })).json<any>()
+    expect(payload.total).toBe(0)
+    expect(payload.returned).toBe(0)
+    expect(payload.results).toEqual([])
     expect(Object.keys(payload).sort()).toEqual(["note", "query", "results", "returned", "total"])
   })
 

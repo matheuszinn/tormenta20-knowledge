@@ -42,6 +42,14 @@ import {
   type KnowledgeModelLike,
 } from "./entity.js"
 import { normalize, toIdCandidate } from "./normalize.js"
+import {
+  contentSlots,
+  matchedSlotCount,
+  queryTokens,
+  satisfiesAllSlots,
+  tokenSetForText,
+  tokenSetOf,
+} from "./query.js"
 import { CHANNEL_ORDER, EFFECT_KEYS, STRUCTURED_KEYS, collectKeys, textsFor } from "./text.js"
 import { MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
 import type { EntityType, MatchChannel, SearchResult, SourceReference } from "./types.js"
@@ -146,11 +154,26 @@ interface BookInfo {
   abbreviation: string
 }
 
+/** One entity with its token sets, scanned once per call (see the vocab pass). */
+interface ScannedRuleEntity {
+  table: string
+  type: RuleEntityType
+  model: RuleModel
+  nameTokens: ReadonlySet<string>
+  structuredTokens: ReadonlySet<string>
+  descriptionTokens: ReadonlySet<string>
+  effectTokens: ReadonlySet<string>
+  /** `name === phrase` — precomputed because the phrase lives in the call scope. */
+  nameExact: boolean
+}
+
 interface Candidate {
   table: string
   type: RuleEntityType
   model: RuleModel
   tier: number
+  /** Number of query slots the entity satisfies (OR-tier ranking). */
+  coverage: number
   channels: Set<MatchChannel>
   indexTerms: RuleIndexTerm[]
   /** `true` when the entity's own content matched (any non-index channel). */
@@ -226,42 +249,52 @@ const MAX_EVIDENCE = 5
 const MAX_FRAGMENT = 200
 
 /**
- * Isolates a short quoted fragment of `original` around the match of
- * `normalizedQuery`.
+ * Isolates a short quoted fragment of `original` around the best match of the
+ * query's content tokens (`needles`).
  *
  * The haystack is normalized for the search, but the returned slice is always
  * taken from the **original** string (word windows over the raw text), so the
  * original spelling/glyphs are preserved and never the normalized form.
+ *
+ * The window is chosen deterministically: the first run of at most
+ * `needles.length + 2` words that contains the most **distinct** needles (ties
+ * go to the earliest run). A needle only matches as a whole token, exactly like
+ * the matcher that decided the entity was relevant.
  */
-function fragmentFor(original: string, normalizedQuery: string): string | undefined {
-  if (!original || !normalizedQuery) return undefined
+function fragmentFor(original: string, needles: readonly string[]): string | undefined {
+  if (!original || needles.length === 0) return undefined
   const text = original.replace(/\s+/g, " ").trim()
   if (!text) return undefined
-  if (!normalize(text).includes(normalizedQuery)) return undefined
 
   const words = text.split(" ")
-  const queryWords = normalizedQuery.split(" ").filter((word) => word.length > 0)
-  const maxWindow = Math.max(1, queryWords.length + 2)
+  const normalizedWords = words.map((word) => normalize(word))
+  const maxWindow = Math.max(1, needles.length + 2)
 
+  let bestStart = -1
+  let bestEnd = -1
+  let bestCount = 0
   for (let start = 0; start < words.length; start += 1) {
-    let joined = ""
+    const seen = new Set<string>()
     for (let end = start; end < words.length && end < start + maxWindow; end += 1) {
-      const word = normalize(words[end])
-      joined = joined.length === 0 ? word : `${joined} ${word}`
-      if (!joined.includes(normalizedQuery)) {
-        if (joined.length > normalizedQuery.length + 40) break
-        continue
+      const word = normalizedWords[end]
+      if (needles.includes(word)) seen.add(word)
+      if (seen.size > bestCount) {
+        bestCount = seen.size
+        bestStart = start
+        bestEnd = end
       }
-      const contextStart = Math.max(0, start - 6)
-      const contextEnd = Math.min(words.length, end + 7)
-      let body = words.slice(contextStart, contextEnd).join(" ")
-      if (contextStart > 0) body = `… ${body}`
-      if (contextEnd < words.length) body = `${body} …`
-      if (body.length > MAX_FRAGMENT - 3) body = `${body.slice(0, MAX_FRAGMENT - 4)}…`
-      return `"${body}"`
     }
+    if (bestCount === needles.length) break
   }
-  return undefined
+  if (bestStart < 0) return undefined
+
+  const contextStart = Math.max(0, bestStart - 6)
+  const contextEnd = Math.min(words.length, bestEnd + 7)
+  let body = words.slice(contextStart, contextEnd).join(" ")
+  if (contextStart > 0) body = `… ${body}`
+  if (contextEnd < words.length) body = `${body} …`
+  if (body.length > MAX_FRAGMENT - 3) body = `${body.slice(0, MAX_FRAGMENT - 4)}…`
+  return `"${body}"`
 }
 
 function pushEvidence(out: string[], snippet: string | undefined): void {
@@ -279,7 +312,7 @@ function pushEvidence(out: string[], snippet: string | undefined): void {
  */
 function buildEvidence(
   candidate: Candidate,
-  normalizedQuery: string,
+  needles: readonly string[],
   indexTerms: RuleIndexTerm[]
 ): string[] | undefined {
   if (!candidate.contentMatched) return undefined
@@ -288,17 +321,17 @@ function buildEvidence(
   const model = candidate.model
 
   if (candidate.channels.has("name")) {
-    pushEvidence(out, fragmentFor(model.name, normalizedQuery))
+    pushEvidence(out, fragmentFor(model.name, needles))
   }
   if (candidate.channels.has("description")) {
     const description = typeof model.description === "string" ? model.description : ""
-    pushEvidence(out, fragmentFor(description, normalizedQuery))
+    pushEvidence(out, fragmentFor(description, needles))
   }
   if (candidate.channels.has("structured")) {
     const parts: string[] = []
     collectKeys(model.toH(), STRUCTURED_KEYS, parts)
     for (const part of parts) {
-      pushEvidence(out, fragmentFor(part, normalizedQuery))
+      pushEvidence(out, fragmentFor(part, needles))
       if (out.length >= MAX_EVIDENCE) break
     }
   }
@@ -306,7 +339,7 @@ function buildEvidence(
     const parts: string[] = []
     collectKeys(model.toH(), EFFECT_KEYS, parts, true)
     for (const part of parts) {
-      pushEvidence(out, fragmentFor(part, normalizedQuery))
+      pushEvidence(out, fragmentFor(part, needles))
       if (out.length >= MAX_EVIDENCE) break
     }
   }
@@ -331,6 +364,7 @@ function upsertCandidate(
   type: RuleEntityType,
   model: RuleModel,
   tier: number,
+  coverage: number,
   channels: Iterable<MatchChannel>,
   contentMatched: boolean
 ): Candidate {
@@ -338,6 +372,7 @@ function upsertCandidate(
   const existing = candidates.get(key)
   if (existing) {
     existing.tier = Math.min(existing.tier, tier)
+    existing.coverage = Math.max(existing.coverage, coverage)
     for (const channel of channels) existing.channels.add(channel)
     existing.contentMatched = existing.contentMatched || contentMatched
     return existing
@@ -347,6 +382,7 @@ function upsertCandidate(
     type,
     model,
     tier,
+    coverage,
     channels: new Set(channels),
     indexTerms: [],
     contentMatched,
@@ -375,7 +411,7 @@ function entityTypeForTable(table: string): RuleEntityType {
 
 // ── Result assembly ──────────────────────────────────────────────────────────
 
-function buildResult(candidate: Candidate, normalizedQuery: string): RuleSearchResult {
+function buildResult(candidate: Candidate, needles: readonly string[]): RuleSearchResult {
   const base = toSearchResult(candidate.model, candidate.table)
   const indexTerms = [...candidate.indexTerms].sort(compareIndexTerms)
   const result: RuleSearchResult = {
@@ -385,7 +421,7 @@ function buildResult(candidate: Candidate, normalizedQuery: string): RuleSearchR
     matchKind: candidate.contentMatched ? "content" : "index",
     indexTerms,
   }
-  const evidence = buildEvidence(candidate, normalizedQuery, indexTerms)
+  const evidence = buildEvidence(candidate, needles, indexTerms)
   if (evidence) result.evidence = evidence
   return result
 }
@@ -396,24 +432,55 @@ function buildResult(candidate: Candidate, normalizedQuery: string): RuleSearchR
  * Searches rules, reference tables and skills by free-text query, using the
  * remissive index as a discovery source.
  *
- * Ranking (deterministic, SPEC §6.4 — the same 7 tiers as `searchKnowledge`):
- * 0. exact ID match (also accepts a slugified query);
- * 1. exact normalized `name`;
- * 2. normalized `name` substring;
- * 3. structured columns;
- * 4. `description` substring;
- * 5. `data`/`headers`/`rows` substring — the `effect` channel;
- * 6. index-only match (no content match).
+ * The query is **tokenized** (`./query.ts`): stopwords are dropped, synonyms
+ * are expanded, and every tier is evaluated per token. A query that reduces to
+ * zero content tokens matches nothing.
  *
- * Ties are broken by canonical table order (`regras`, `pericias`, `tabelas`)
- * and then by `id` using raw string comparison — never `localeCompare`.
- * Results are deduplicated by `(type, id)` and keep every source from
- * `bookReferences()`.
+ * Ranking (deterministic, SPEC §6.4 — the same tiers as `searchKnowledge`):
+ *
+ * | tier | meaning |
+ * |---|---|
+ * | 0 | exact ID match (also accepts a slugified query) |
+ * | 1 | exact normalized `name` |
+ * | 2 | `name` contains **all** content tokens |
+ * | 3 | `name` contains **any** content token |
+ * | 4 | structured columns contain **all** content tokens |
+ * | 5 | structured columns contain **any** content token |
+ * | 6 | `description` contains **all** content tokens |
+ * | 7 | `description` contains **any** content token |
+ * | 8 | `data`/`headers`/`rows` contain **all** content tokens (`effect` channel) |
+ * | 9 | `data`/`headers`/`rows` contain **any** content token (`effect` channel) |
+ * | 10 | index-only match (no content match) |
+ *
+ * Ties inside a tier are broken by how many query slots the entity satisfies
+ * (`coverage`, descending), then by canonical table order (`regras`, `pericias`,
+ * `tabelas`) and then by `id` using raw string comparison — never
+ * `localeCompare`. Results are deduplicated by `(type, id)` and keep every
+ * source from `bookReferences()`.
+ *
+ * **Tokens that do not exist in the searched data are discarded from the
+ * query** before matching, exactly like `searchKnowledge`: the vocabulary is
+ * built in the same pass that reads the models (restricted to the tables
+ * selected by `types`, plus the remissive index, which is part of this API's
+ * searchable data). When no token survives, the response is empty — an
+ * all-unknown query must never match everything (SPEC §9 fixture #10). A
+ * meaningful but unknown token belongs in `./synonyms.ts`.
+ *
+ * **A purely numeric token carries no content either** (product decision, see
+ * {@link contentSlots}): page references and table values in prose are not what
+ * the reader searched for, so `"xyzzy-inexistente-123"` is empty instead of
+ * matching "página 123". Dice strings such as `1d6` are still content. The rule
+ * is not applied to `searchEffects`.
  *
  * `matchedBy` uses the fixed channel order `name, description, effect,
  * structured, index`. Invariant: `matchKind === "index"` ⇔ `matchedBy` equals
  * `["index"]`. An index-only result is a **localization hint**, not a semantic
  * confirmation (SPEC §6.3), and therefore carries no `evidence`.
+ *
+ * The index pass requires **all** content tokens in the index term: index terms
+ * are short labels, so an OR there would return unrelated pages. Evidence
+ * snippets quote the original spelling of the matching fragment — synonyms
+ * never rewrite the user's words.
  *
  * `indexOccurrences` is a superset of every result's `indexTerms`: it includes
  * orphans and entries filtered out by `types`, `bookIds` or `limit`, and is
@@ -428,10 +495,11 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
   const types = options?.types
   const bookIds = options?.bookIds
   const includeIndex = options?.includeIndex !== false
-  const normalizedQuery = normalize(query)
+  const parsed = queryTokens(query)
 
-  // Punctuation-only queries normalize to "", which must not match everything.
-  if (normalizedQuery.length === 0) {
+  // A query with no content token (punctuation-only or stopwords-only) must
+  // never match everything.
+  if (parsed.slots.length === 0) {
     return {
       query,
       results: [],
@@ -455,12 +523,15 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
     }
   }
 
-  const idCandidate = toIdCandidate(normalizedQuery)
+  const idCandidate = toIdCandidate(parsed.phrase)
   const candidates = new Map<string, Candidate>()
   const modelByTableId = new Map<string, RuleModel>()
   const bookCache: BookCache = new Map()
 
-  // 0–5: lexical/structured content passes over the model layer.
+  // 0: one pass over the models — cache the token sets AND build the vocabulary
+  // of every token that actually exists in the searched data.
+  const scanned: ScannedRuleEntity[] = []
+  const vocabulary = new Set<string>()
   for (const table of tables) {
     const ctor = TABLE_TO_MODEL[table]
     if (!ctor) continue
@@ -470,47 +541,122 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
       modelByTableId.set(`${table}\u0000${model.id}`, model)
 
       const texts = textsFor(model)
-      const idHit = idCandidate.length > 0 && model.id === idCandidate
-      const nameExact = texts.name.length > 0 && texts.name === normalizedQuery
-      const nameHit = texts.name.length > 0 && texts.name.includes(normalizedQuery)
-      const structuredHit =
-        texts.structured.length > 0 && texts.structured.includes(normalizedQuery)
-      const descriptionHit =
-        texts.description.length > 0 && texts.description.includes(normalizedQuery)
-      const effectHit = texts.effects.length > 0 && texts.effects.includes(normalizedQuery)
-
-      if (!idHit && !nameHit && !structuredHit && !descriptionHit && !effectHit) continue
-
-      const channels: MatchChannel[] = []
-      if (nameHit) channels.push("name")
-      if (descriptionHit) channels.push("description")
-      if (effectHit) channels.push("effect")
-      if (structuredHit || idHit) channels.push("structured")
-
-      const tier = idHit
-        ? 0
-        : nameExact
-          ? 1
-          : nameHit
-            ? 2
-            : structuredHit
-              ? 3
-              : descriptionHit
-                ? 4
-                : 5
-
-      upsertCandidate(candidates, table, type, model, tier, channels, true)
+      const entry: ScannedRuleEntity = {
+        table,
+        type,
+        model,
+        nameTokens: tokenSetOf(texts.name),
+        structuredTokens: tokenSetOf(texts.structured),
+        descriptionTokens: tokenSetOf(texts.description),
+        effectTokens: tokenSetOf(texts.effects),
+        nameExact: parsed.phrase.length > 0 && texts.name === parsed.phrase,
+      }
+      scanned.push(entry)
+      for (const set of [
+        entry.nameTokens,
+        entry.structuredTokens,
+        entry.descriptionTokens,
+        entry.effectTokens,
+      ]) {
+        for (const token of set) vocabulary.add(token)
+      }
     }
   }
 
-  // 6: remissive index — discovery source. Every matching occurrence is
+  // The remissive index is part of this API's searchable data, so its terms
+  // feed the vocabulary too (loaded once, reused by the index pass).
+  const indexEntries = includeIndex ? IndiceRemissivo.all() : []
+  for (const entry of indexEntries) {
+    for (const token of tokenSetForText(entry.termo)) vocabulary.add(token)
+  }
+
+  // Discard query tokens that cannot match anything in this data set, and the
+  // bare numbers (a page reference is not a search term — see `contentSlots`).
+  const slots = contentSlots(parsed.slots, vocabulary, { dropNumeric: true })
+  if (slots.length === 0) {
+    return {
+      query,
+      results: [],
+      total: 0,
+      indexOccurrences: [],
+      indexOccurrencesTruncated: false,
+    }
+  }
+  const tokens = parsed.tokens
+
+  // 1–9: lexical/structured content passes over the cached token sets.
+  for (const entity of scanned) {
+    const { table, type, model } = entity
+    const nameTokens = entity.nameTokens
+    const structuredTokens = entity.structuredTokens
+    const descriptionTokens = entity.descriptionTokens
+    const effectTokens = entity.effectTokens
+    const sets = [nameTokens, structuredTokens, descriptionTokens, effectTokens]
+
+    const nameMatched = matchedSlotCount([nameTokens], slots)
+    const structuredMatched = matchedSlotCount([structuredTokens], slots)
+    const descriptionMatched = matchedSlotCount([descriptionTokens], slots)
+    const effectMatched = matchedSlotCount([effectTokens], slots)
+
+    const idHit = idCandidate.length > 0 && model.id === idCandidate
+    const nameExact = entity.nameExact
+    const nameAll = nameMatched === slots.length
+    const nameAny = nameMatched > 0
+    const structuredAll = structuredMatched === slots.length
+    const structuredAny = structuredMatched > 0
+    const descriptionAll = descriptionMatched === slots.length
+    const descriptionAny = descriptionMatched > 0
+    const effectAll = effectMatched === slots.length
+    const effectAny = effectMatched > 0
+
+    if (!idHit && !nameAny && !structuredAny && !descriptionAny && !effectAny) continue
+
+    const channels: MatchChannel[] = []
+    if (nameAny) channels.push("name")
+    if (descriptionAny) channels.push("description")
+    if (effectAny) channels.push("effect")
+    if (structuredAny || idHit) channels.push("structured")
+
+    const tier = idHit
+      ? 0
+      : nameExact
+        ? 1
+        : nameAll
+          ? 2
+          : nameAny
+            ? 3
+            : structuredAll
+              ? 4
+              : structuredAny
+                ? 5
+                : descriptionAll
+                  ? 6
+                  : descriptionAny
+                    ? 7
+                    : effectAll
+                      ? 8
+                      : 9
+
+    upsertCandidate(
+      candidates,
+      table,
+      type,
+      model,
+      tier,
+      matchedSlotCount(sets, slots),
+      channels,
+      true
+    )
+  }
+
+  // 10: remissive index — discovery source. Every matching occurrence is
   // reported (orphans included). Associated entries resolving to a covered
   // entity are merged into it and may be its only match.
   const indexOccurrences: RuleIndexTerm[] = []
   if (includeIndex) {
     const seenOccurrences = new Set<string>()
-    for (const entry of IndiceRemissivo.all()) {
-      if (!normalize(entry.termo).includes(normalizedQuery)) continue
+    for (const entry of indexEntries) {
+      if (!satisfiesAllSlots([tokenSetForText(entry.termo)], slots)) continue
       if (wantedBooks && !wantedBooks.has(entry.livroId)) continue
 
       const term = toIndexTerm(entry, bookCache)
@@ -534,7 +680,8 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
         table,
         type as RuleEntityType,
         model,
-        6,
+        10,
+        slots.length,
         ["index"],
         false
       )
@@ -546,6 +693,7 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
 
   const ordered = [...candidates.values()].sort((a, b) => {
     if (a.tier !== b.tier) return a.tier - b.tier
+    if (a.coverage !== b.coverage) return b.coverage - a.coverage
     const tableDiff = TABLE_ORDER.indexOf(a.table) - TABLE_ORDER.indexOf(b.table)
     if (tableDiff !== 0) return tableDiff
     if (a.model.id < b.model.id) return -1
@@ -553,7 +701,7 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
     return 0
   })
 
-  const built = ordered.map((candidate) => buildResult(candidate, normalizedQuery))
+  const built = ordered.map((candidate) => buildResult(candidate, tokens))
   const filtered = wantedBooks
     ? built.filter((result) =>
         result.sources.some(
