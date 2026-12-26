@@ -911,7 +911,7 @@ describe("knowledge/searchEffects", () => {
 
     it("returns an empty envelope when filters exclude everything", () => {
       const response = searchEffects({ target: "intimidação", entityTypes: ["condicao"] })
-      expect(response).toEqual({ query: "intimidação", results: [], total: 0 })
+      expect(response).toEqual({ query: "intimidação", results: [], total: 0, keyAttribute: { target: "carisma", name: "Carisma" } })
     })
   })
 
@@ -1155,6 +1155,7 @@ describe("knowledge/searchEffects", () => {
         query: "Intimidação",
         results: [],
         total: 0,
+        keyAttribute: { target: "carisma", name: "Carisma" },
       })
     })
 
