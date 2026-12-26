@@ -9,5 +9,6 @@
       "condition": "se receber Lendas e Histórias novamente",
       "effect": "recebe +5 ao rolar novamente um teste usando o efeito de Lendas e Histórias, em vez do poder"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

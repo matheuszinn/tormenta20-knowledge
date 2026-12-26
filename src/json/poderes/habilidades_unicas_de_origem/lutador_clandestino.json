@@ -8,5 +8,6 @@
       "trigger": "primeira vez a cada cena que faz a ação agredir",
       "effect": "ataque extra"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

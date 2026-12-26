@@ -12,5 +12,6 @@
       "effect": "escolhe um poder de combate, de destino ou de classe (cujos pré-requisitos cumpra) e pode usá-lo por uma cena",
       "duration": "até o fim da aventura ou até usar esta habilidade novamente"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

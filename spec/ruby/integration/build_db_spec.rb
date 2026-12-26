@@ -116,6 +116,14 @@ RSpec.describe "banco gerado pelo bin/build_db" do
       end
     end
 
+    it "poder de origem é do mesmo livro que a origem que o concede" do
+      wrong = Tormenta20::Models::Base.connection.select_values(<<~SQL)
+        SELECT p.id FROM poderes p JOIN origens o ON p.origin_id = o.id
+        WHERE COALESCE(p.livro_id, 't20_eja') <> COALESCE(o.livro_id, 't20_eja')
+      SQL
+      expect(wrong).to eq([])
+    end
+
     it "habilidades de raça: guarda os efeitos estruturados" do
       id = parse(File.join(json_base, "poderes/habilidades_de_raca/silfide/asas_de_borboleta.json"))["id"]
       expect(json_column("poderes", id, "effects")).to include("size" => "minúsculo", "hover_movement" => 9)

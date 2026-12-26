@@ -6,5 +6,6 @@
   "effects": {
     "initiative_bonus": 2,
     "prepared_action_bonus": 2
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

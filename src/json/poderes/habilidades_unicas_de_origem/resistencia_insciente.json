@@ -5,5 +5,6 @@
   "description": "Você recebe resistência a magia +5.",
   "effects": {
     "magic_resistance_bonus": 5
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

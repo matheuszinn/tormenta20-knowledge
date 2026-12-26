@@ -6,5 +6,6 @@
   "effects": {
     "movement_bonus": "3m",
     "resistance_test_bonus": 2
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

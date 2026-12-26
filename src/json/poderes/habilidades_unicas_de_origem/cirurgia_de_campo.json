@@ -35,5 +35,6 @@
       ],
       "side_effect": "a criatura perde 1d6 pontos de vida"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }
