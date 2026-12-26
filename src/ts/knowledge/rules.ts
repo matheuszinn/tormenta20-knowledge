@@ -51,7 +51,7 @@ import {
   tokenSetOf,
 } from "./query.js"
 import { CHANNEL_ORDER, EFFECT_KEYS, STRUCTURED_KEYS, collectKeys, textsFor } from "./text.js"
-import { MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
+import { MAX_LIMIT, resolveLimit, resolveOffset, validateQuery } from "./validation.js"
 import type { EntityType, MatchChannel, SearchResult, SourceReference } from "./types.js"
 
 /** How a rule-search result was produced. */
@@ -106,6 +106,8 @@ export interface RuleSearchOptions {
   types?: RuleEntityType[]
   /** Default 10, silently capped at 50. */
   limit?: number
+  /** Results to skip, for pagination. Default 0; `total` counts every match. */
+  offset?: number
   bookIds?: string[]
   /** Default `true`. */
   includeIndex?: boolean
@@ -496,6 +498,7 @@ function buildResult(candidate: Candidate, needles: readonly string[]): RuleSear
 export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
   const query = validateQuery(options?.query, "searchRules")
   const limit = resolveLimit(options?.limit)
+  const offset = resolveOffset(options?.offset, "searchRules")
   const types = options?.types
   const bookIds = options?.bookIds
   const includeIndex = options?.includeIndex !== false
@@ -715,7 +718,7 @@ export function searchRules(options: RuleSearchOptions): RuleSearchResponse {
     : built
 
   const total = filtered.length
-  const results = filtered.slice(0, limit)
+  const results = filtered.slice(offset, offset + limit)
 
   return {
     query,

@@ -74,7 +74,7 @@ tanna-toh-rest: o arquivo não é um banco SQLite válido: /caminho/package.json
 | Método | Rota | Ferramenta (`callTool`) | Entrada |
 |---|---|---|---|
 | `GET` | `/health` | — | — |
-| `GET` | `/v1/search` | `search_knowledge` | query string: `q`, `type`, `limit`, `bookIds`, `includeIndex`, `verbose`, `ndMin`, `ndMax`, `creatureType`, `movement` (com um filtro de criatura, `q` é opcional) |
+| `GET` | `/v1/search` | `search_knowledge` | query string: `q`, `type`, `limit`, `offset`, `bookIds`, `includeIndex`, `verbose`, `ndMin`, `ndMax`, `creatureType`, `movement` (com um filtro de criatura, `q` é opcional) |
 | `GET` | `/v1/entities/:type/:id` | `get_entity` | segmentos de caminho `type` e `id` |
 | `POST` | `/v1/effects/search` | `search_effects` | corpo JSON = argumentos da ferramenta |
 | `POST` | `/v1/rules/search` | `search_rules` | corpo JSON = argumentos da ferramenta |
@@ -131,6 +131,8 @@ curl 'http://127.0.0.1:3000/v1/search?q=Intimida%C3%A7%C3%A3o&type=item&limit=2'
 
 - `q` é obrigatório e não vazio; a resposta traz o valor original em `query`.
 - `limit` é inteiro ≥ 0 (padrão 10; acima de 50 a biblioteca limita em 50).
+- `offset` é inteiro ≥ 0 (padrão 0): quantos resultados pular. Vale também no corpo de
+  `/v1/effects/search` e `/v1/rules/search`.
 - `includeIndex` (padrão `true`) e `verbose` (padrão `false`) aceitam `true`/`false`.
 - `matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`,
   `structured`, `index` (índice remissivo = pista de localização, **não** confirmação).
@@ -387,8 +389,9 @@ fecha e a conexão com o banco é encerrada.
   padrão é loopback; para expor, coloque um proxy com auth/limites na frente.
 - **Sem rate limit e sem CORS.** Não há cabeçalhos CORS nem cotas por cliente. Se o
   navegador precisar consumir a API, um proxy resolve os dois.
-- **Sem paginação além de `limit`.** `total` diz quantos resultados existem, mas não há
-  `offset`/`cursor`: a biblioteca limita em 50 por consulta.
+- **Paginação só por `offset`.** Cada página tem no máximo 50 resultados; `total` diz
+  quantos existem e `offset` anda por eles. Não há cursor: entre duas chamadas o banco
+  não muda, então `offset` é estável.
 - **Sem streaming.** Toda resposta é um JSON único; não há SSE nem chunked progressivo.
 - **HTTP puro.** Não há TLS embutido; use um proxy (nginx, Caddy) para HTTPS.
 - **Banco somente leitura e por processo.** Não há hot-swap: um processo em execução

@@ -18,5 +18,6 @@
     "undead_alternative": {
       "effect": "recupera +1 PV por dado de dano de trevas em vez da redução de dano"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

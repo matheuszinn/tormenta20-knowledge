@@ -12,5 +12,6 @@
       "weapon_type": "armas de corte",
       "effect": "ignoram 5 pontos de redução de dano"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

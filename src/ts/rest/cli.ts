@@ -42,7 +42,7 @@ Servidor HTTP (REST) da base de conhecimento de Tormenta20.
 
 Rotas:
   GET  /health
-  GET  /v1/search?q=...&type=...&limit=10
+  GET  /v1/search?q=...&type=...&limit=10&offset=0
   GET  /v1/entities/:type/:id
   POST /v1/effects/search
   POST /v1/rules/search

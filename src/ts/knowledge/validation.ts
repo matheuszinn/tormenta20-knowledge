@@ -38,6 +38,20 @@ export function validateQuery(query: unknown, fnName: string): string {
  *
  * @throws {RangeError} when `limit` is negative or not an integer.
  */
+/**
+ * Validates `offset` (results to skip, for pagination). Default 0, no cap:
+ * `total` still reports the full count, so a caller walks `0, 50, 100, …`.
+ *
+ * @throws {RangeError} when `offset` is negative or not an integer.
+ */
+export function resolveOffset(offset: unknown, caller: string): number {
+  if (offset === undefined) return 0
+  if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) {
+    throw new RangeError(`offset deve ser um número inteiro não negativo (${caller}).`)
+  }
+  return offset
+}
+
 export function resolveLimit(limit: unknown): number {
   if (limit === undefined) return DEFAULT_LIMIT
   if (typeof limit !== "number" || !Number.isInteger(limit)) {

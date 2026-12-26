@@ -111,6 +111,7 @@ describe("tools/list", () => {
       "movement",
       "ndMax",
       "ndMin",
+      "offset",
       "query",
       "types",
       "verbose",
@@ -137,6 +138,7 @@ describe("tools/list", () => {
       "limit",
       "maxValue",
       "minValue",
+      "offset",
       "operation",
       "originId",
       "target",
@@ -153,6 +155,29 @@ describe("tools/list", () => {
     expect(searchRulesSchema.required).toEqual(["query"])
     expect(searchRulesSchema.properties.types.items.enum).toEqual(["regra", "tabela", "pericia"])
   })
+
+  it("pagina as três buscas com `offset`: as páginas somam `total`, sem repetir", async () => {
+    const calls = [
+      ["search_knowledge", { query: "Intimidação" }],
+      ["search_effects", { target: "Intimidação" }],
+      ["search_rules", { query: "teste" }],
+    ] as const
+    for (const [name, args] of calls) {
+      const first = JSON.parse((await callTool(name, { ...args, limit: 50 })).content[0]!.text)
+      expect(first.total, name).toBeGreaterThan(50)
+      const seen = new Set<string>()
+      for (let offset = 0; offset < first.total; offset += 50) {
+        const page = JSON.parse((await callTool(name, { ...args, limit: 50, offset })).content[0]!.text)
+        expect(page.total, name).toBe(first.total)
+        for (const result of page.results) seen.add(`${result.type}:${result.id}`)
+      }
+      expect(seen.size, name).toBe(first.total)
+      const past = JSON.parse((await callTool(name, { ...args, offset: first.total })).content[0]!.text)
+      expect(past.returned, name).toBe(0)
+    }
+    const invalid = await callTool("search_effects", { target: "Intimidação", offset: -1 })
+    expect(invalid.isError).toBe(true)
+  }, 60_000)
 
   it("marca as 4 ferramentas como somente-leitura (auto-aprovação no host)", async () => {
     const { tools } = await client.listTools()
@@ -418,7 +443,7 @@ describe("get_entity", () => {
 
 describe("search_effects", () => {
   it("devolve effectEvidence classificada para o alvo Intimidação", async () => {
-    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 10 })).json<any>()
+    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 20 })).json<any>()
     expect(payload.total).toBeGreaterThan(0)
     const evidence = payload.results.flatMap((result: any) => result.effectEvidence)
     expect(evidence.length).toBeGreaterThan(0)

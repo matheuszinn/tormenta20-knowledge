@@ -9,5 +9,6 @@
       "effect": "usar Diplomacia para mudar atitude",
       "action_cost": "ação livre"
     }
-  }
+  },
+  "livro_id": "herois_de_arton"
 }

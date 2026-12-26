@@ -13,6 +13,25 @@ versionamento é semântico.
 
 ## [Não publicado]
 
+### Corrigido
+
+- **`search_effects` lê bônus de perícia em lista e escritos como objeto.**
+  `{"skill": ["diplomacia", "intimidacao"], "value": 2}` e
+  `"skill_improvement": {"skill": "intimidacao", "value": 2}` eram só menção no
+  texto; agora são `structured`. Voz Poderosa, Autoridade Eclesiástica, Integrante
+  de Guilda e Pequeno, Mas Não Metade passam a aparecer no filtro de bônus de
+  Intimidação.
+- **Paginação nas três buscas.** `search_knowledge`, `search_effects` e
+  `search_rules` aceitam `offset` no MCP, no REST e na biblioteca
+  (`searchKnowledge`/`searchRules` ganham a opção; `searchEffects` já tinha). Antes
+  a IA só via os 50 primeiros resultados.
+- **Quatro magias de Deuses de Arton que faltavam** (p. 65): Toque de Megalokk,
+  Traição da Lâmina, Traição Mágica e Voz da Razão. Voz da Razão e Toque de
+  Megalokk dão +5 em Intimidação.
+- **Livro dos poderes de origem de Heróis de Arton.** 29 poderes concedidos por
+  origens de Heróis de Arton (Disciplina Carcerária, Onde Mais Dói, Advocacia…)
+  não tinham `livro_id` e apareciam como do livro básico.
+
 ## [2.0.0] - AAAA-MM-DD
 
 > **Data:** troque `AAAA-MM-DD` pela data da tag ao publicar.

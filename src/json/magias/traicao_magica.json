@@ -1,0 +1,57 @@
+{
+  "id": "traicao_magica",
+  "name": "Traição Mágica",
+  "type": "universal",
+  "circle": "2",
+  "school": "abjur",
+  "execution": "padrão",
+  "execution_details": null,
+  "range": "curto",
+  "target": {
+    "amount": 1,
+    "up_to": false,
+    "type": "criatura"
+  },
+  "effect": null,
+  "effect_details": null,
+  "area_effect": null,
+  "area_effect_details": null,
+  "counterspell": null,
+  "duration": "instantânea",
+  "duration_details": null,
+  "resistance": {
+    "effect": "reduz_à_metade",
+    "skill": "vontade"
+  },
+  "extra_costs": null,
+  "description": "Esta magia desestabiliza outras magias ativas no alvo, fazendo com que elas causem uma súbita descarga de energia mística. Para cada círculo das magias afetando o alvo, ele sofre 1d8 pontos de dano de essência. Um alvo sob efeito de Velocidade e Voo (2º e 3º círculos) sofre 5d8 pontos de dano.",
+  "enhancements": [
+    {
+      "cost": 3,
+      "type": "muda",
+      "description": "muda o alvo para criaturas escolhidas. Requer 3º círculo.",
+      "extra_details": {
+        "requirements": "3º círculo"
+      }
+    },
+    {
+      "cost": 3,
+      "type": "muda",
+      "description": "muda a resistência para nenhuma. Requer 3º círculo.",
+      "extra_details": {
+        "requirements": "3º círculo"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "dano",
+      "attribute": "essencia",
+      "amount": "1d8",
+      "resistance_requirement": "reduz_à_metade",
+      "extra_requirements": "1d8 por círculo de cada magia ativa no alvo"
+    }
+  ],
+  "page": 65,
+  "livro_id": "deuses_de_arton"
+}

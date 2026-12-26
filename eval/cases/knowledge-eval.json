@@ -151,8 +151,9 @@
             "effectEvidence[0].source": "poderes.effects.skill_bonuses[0].base"
           },
           "poder:voz_poderosa": {
-            "effectEvidence[0].classification": "text_match",
-            "effectEvidence[0].value": null
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 2,
+            "effectEvidence[0].target": "intimidacao"
           },
           "poder:adaptavel": {
             "sources[0].bookId": "ameacas_de_arton",
@@ -161,7 +162,7 @@
           }
         }
       },
-      "notes": "41 poderes citam Intimidação em `poderes.effects` ou na descrição; 11 têm valor numérico comprovado (ex.: `adaptavel`, +2, agora com `skill_bonus` estruturado). Os demais são `text_match`/`unclassified`. Poderes cuja única ligação é um pré-requisito aparecem em `search_knowledge`, mas NÃO aqui. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "41 poderes citam Intimidação em `poderes.effects` ou na descrição; 11 têm valor numérico comprovado (ex.: `adaptavel`, +2, agora com `skill_bonus` estruturado). Os demais são `text_match`/`unclassified`. Poderes cuja única ligação é um pré-requisito aparecem em `search_knowledge`, mas NÃO aqui. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Corrigido em 2026-12-26: `voz_poderosa` era `text_match` porque o classificador não lia `skill` em lista (`[\"diplomacia\", \"intimidacao\"]`); o +2 está no dado e agora é `structured`. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
     },
     {
       "id": "s9-2-search-knowledge-poderes-intimidacao",
@@ -226,22 +227,26 @@
       },
       "expect": {
         "mustInclude": [
+          "magia:voz_da_razao",
           "magia:paixao_de_marah",
+          "magia:toque_de_megalokk",
           "magia:distracao_fugaz"
         ],
         "mustExclude": [],
         "exhaustive": true,
-        "minCount": 2,
+        "minCount": 4,
         "fields": {
-          "total": 2,
-          "returned": 2,
+          "total": 4,
+          "returned": 4,
           "results[*].id": [
+            "voz_da_razao",
             "paixao_de_marah",
+            "toque_de_megalokk",
             "distracao_fugaz"
           ]
         }
       },
-      "notes": "Só duas magias citam a perícia, e nenhuma a melhora: `paixao_de_marah` a exclui do bônus e `distracao_fugaz` impõe –5 em Intimidação num aprimoramento. Era um caso de vazio honesto (zero magias) antes da mescla com o upstream; o vazio continua coberto por `s9-10-termo-inexistente`."
+      "notes": "Só duas magias citam a perícia, e nenhuma a melhora: `paixao_de_marah` a exclui do bônus e `distracao_fugaz` impõe –5 em Intimidação num aprimoramento. Era um caso de vazio honesto (zero magias) antes da mescla com o upstream; o vazio continua coberto por `s9-10-termo-inexistente`. Em 2026-12-26 entraram `voz_da_razao` (+5 em Intimidação) e `toque_de_megalokk` (+5 em Intimidação, –5 nas demais perícias de Carisma), magias de Deuses de Arton p. 65 que faltavam na base. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
     },
     {
       "id": "s9-4-regra-intimidacao-pericia",
@@ -323,7 +328,7 @@
         "exhaustive": false,
         "minCount": 50,
         "fields": {
-          "total": 756,
+          "total": 759,
           "returned": 50,
           "magia:invisibilidade": {
             "effectEvidence[0].classification": "structured",
@@ -338,7 +343,7 @@
           }
         }
       },
-      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 756 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2) → 756 (registros novos do upstream; `macabra`, +2, saiu dos 50 primeiros)."
+      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 759 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2) → 756 (registros novos do upstream; `macabra`, +2, saiu dos 50 primeiros) → 757 (2026-12-26: efeito escrito como objeto passou a ser lido; entrou `caminhos_da_natureza`, cujo aprimoramento dá +5 em Sobrevivência) → 759 (entraram `voz_da_razao` e `toque_de_megalokk`, de Deuses de Arton. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor)."
     },
     {
       "id": "s9-6-nome-exato-adaga",
@@ -808,8 +813,8 @@
         "exhaustive": false,
         "minCount": 5,
         "fields": {
-          "total": 6,
-          "returned": 6,
+          "total": 7,
+          "returned": 7,
           "magia:aparencia_perfeita": {
             "effectEvidence[*].value": [
               4,
@@ -834,7 +839,7 @@
           }
         }
       },
-      "notes": "Mesma magia, dois tipos de número: o `acc_carisma` (+4) é modificador provado (`structured`, value 4); o `set_carisma` 20 é atribuição absoluta e fica `unclassified` com `value` ausente. A projeção `effectEvidence[*].value` prova que 20 não aparece como valor em nenhuma evidência. A consulta usa o nome completo `\"Carisma\"`: o dado escreve o alvo como `car`, e o motor agora trata as duas grafias como o mesmo atributo (grupo de apelidos, com casamento por token inteiro). O `target` reportado continua sendo a grafia do DADO (`\"car\"`), nunca a da consulta — só a comparação é ampliada."
+      "notes": "Mesma magia, dois tipos de número: o `acc_carisma` (+4) é modificador provado (`structured`, value 4); o `set_carisma` 20 é atribuição absoluta e fica `unclassified` com `value` ausente. A projeção `effectEvidence[*].value` prova que 20 não aparece como valor em nenhuma evidência. A consulta usa o nome completo `\"Carisma\"`: o dado escreve o alvo como `car`, e o motor agora trata as duas grafias como o mesmo atributo (grupo de apelidos, com casamento por token inteiro). O `target` reportado continua sendo a grafia do DADO (`\"car\"`), nunca a da consulta — só a comparação é ampliada. Em 2026-12-26 o total foi de 6 para 7 com `toque_de_megalokk`, cuja penalidade nas demais perícias de Carisma aparece como menção (`text_match`), sem virar modificador de Carisma. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
     },
     {
       "id": "surface-get-entity-ausente",

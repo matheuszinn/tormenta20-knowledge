@@ -61,7 +61,7 @@ import {
 import { sourcesOf } from "./sources.js"
 import { matchesCreatureFilter, resolveCreatureFilter, type CreatureLike } from "./creature.js"
 import { CHANNEL_ORDER, collectKeys, textsFor } from "./text.js"
-import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
+import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, resolveOffset, validateQuery } from "./validation.js"
 import type {
   EntityType,
   GetEntityOptions,
@@ -286,13 +286,14 @@ function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean 
  * The index tier uses AND on purpose: index terms are short labels, so an OR
  * there would return unrelated pages without any content evidence.
  *
- * @throws {RangeError} when `query` is empty/whitespace, or when `limit` is
- *   negative or not an integer.
+ * @throws {RangeError} when `query` is empty/whitespace, or when `limit` or
+ *   `offset` is negative or not an integer.
  */
 export function searchKnowledge(options: SearchOptions): SearchResponse {
   const creatureFilter = resolveCreatureFilter(options, "searchKnowledge")
   const hasText = typeof options?.query === "string" && options.query.trim().length > 0
   const limit = resolveLimit(options?.limit)
+  const offset = resolveOffset(options?.offset, "searchKnowledge")
   const types = options?.types
   const bookIds = options?.bookIds
   const tables = creatureFilter
@@ -302,7 +303,7 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
     creatureFilter === null ||
     (table === CREATURE_TABLE && matchesCreatureFilter(model as unknown as CreatureLike, creatureFilter))
 
-  if (creatureFilter && !hasText) return listCreatures(tables, keep, bookIds, limit)
+  if (creatureFilter && !hasText) return listCreatures(tables, keep, bookIds, limit, offset)
 
   const query = validateQuery(options?.query, "searchKnowledge")
   const includeIndex = options?.includeIndex !== false
@@ -479,7 +480,7 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
   const filtered = ordered.filter((candidate) => matchesBookFilter(candidate.model, bookIds))
   const total = filtered.length
 
-  const results: SearchResult[] = filtered.slice(0, limit).map((candidate) => {
+  const results: SearchResult[] = filtered.slice(offset, offset + limit).map((candidate) => {
     const result = toSearchResult(candidate.model, candidate.table)
     result.matchedBy = CHANNEL_ORDER.filter((channel) => candidate.channels.has(channel))
     return result
@@ -500,7 +501,8 @@ function listCreatures(
   tables: readonly string[],
   keep: (table: string, model: SearchableModel) => boolean,
   bookIds: string[] | undefined,
-  limit: number
+  limit: number,
+  offset: number
 ): SearchResponse {
   const found: { table: string; model: SearchableModel }[] = []
   for (const table of tables) {
@@ -519,7 +521,7 @@ function listCreatures(
     if (nameA !== nameB) return nameA < nameB ? -1 : 1
     return a.model.id < b.model.id ? -1 : a.model.id > b.model.id ? 1 : 0
   })
-  const results = found.slice(0, limit).map(({ table, model }) => {
+  const results = found.slice(offset, offset + limit).map(({ table, model }) => {
     const result = toSearchResult(model, table)
     result.matchedBy = ["structured"]
     return result

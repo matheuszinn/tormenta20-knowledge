@@ -177,7 +177,7 @@ sem caixa).
 ```
 
 - `query` (obrigatório, não vazio), `types?`, `limit?` (padrão 10; acima de 50 a
-  biblioteca limita em 50), `bookIds?`, `includeIndex?` (padrão `true`), `verbose?`.
+  biblioteca limita em 50), `offset?` (padrão 0), `bookIds?`, `includeIndex?` (padrão `true`), `verbose?`.
 - `matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`,
   `structured`, `index` (índice remissivo = pista de localização, **não** confirmação).
 - Filtros de criatura: `ndMin?`, `ndMax?` (inclusivos), `creatureType?` (`Animal`,
@@ -289,7 +289,8 @@ Regras, tabelas de referência e perícias, com o índice remissivo como fonte d
 ```
 
 - `total` é o número de resultados **antes** de `limit`; `returned` é quantos vieram. Se
-  `total > returned`, há mais — não diga "são todos esses".
+  `total > returned`, há mais — não diga "são todos esses". As três buscas aceitam
+  `offset` (padrão 0): a próxima página é `offset` + `limit` (0, 50, 100…).
 - `search_rules` acrescenta `matchKind`, `indexTerms`, `indexOccurrences` e
   `indexOccurrencesTruncated`.
 - Resultado vazio: `{ "total": 0, "returned": 0, "results": [], "note": "Nenhum resultado na base para esta consulta." }`.

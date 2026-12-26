@@ -355,6 +355,55 @@ describe("knowledge/searchEffects", () => {
     })
   })
 
+  describe("skill modifiers in a list or in an object", () => {
+    it("gives the value to every skill of a `skill` list", () => {
+      // voz_poderosa: {"type": "skill_improvement", "value": 2, "skill": ["diplomacia", "intimidacao"]}
+      for (const [target, skill] of [
+        ["Intimidação", "intimidacao"],
+        ["Diplomacia", "diplomacia"],
+      ] as const) {
+        const voz = findResult(searchAll({ target, entityTypes: ["poder"] }), "voz_poderosa")
+        expect(voz, target).toBeDefined()
+        expect(evidenceAt(voz!, "poderes.effects[0].value"), target).toMatchObject({
+          classification: "structured",
+          value: 2,
+          operation: "bonus",
+          target: skill,
+        })
+      }
+      const bonus = searchAll({ target: "Intimidação", operation: "bonus", entityTypes: ["poder"] })
+      expect(findResult(bonus, "voz_poderosa")).toBeDefined()
+    })
+
+    it("reads `skill_improvement` written as an object", () => {
+      // pequeno_mas_nao_metade: "effects": {"skill_improvement": {"skill": "intimidacao", "value": 2}}
+      const response = searchAll({ target: "Intimidação", operation: "bonus", entityTypes: ["poder"] })
+      const nezumi = findResult(response, "pequeno_mas_nao_metade")
+      expect(nezumi).toBeDefined()
+      expect(evidenceAt(nezumi!, "poderes.effects.skill_improvement.value")).toMatchObject({
+        classification: "structured",
+        value: 2,
+        operation: "bonus",
+        target: "intimidacao",
+      })
+    })
+
+    it("does not read a saving throw or an avoided penalty as a modifier", () => {
+      // evita_penalidade: {"pericia": "cura", "penalidade_sem_item": -5} removes a penalty.
+      const cura = searchAll({ target: "cura", entityTypes: ["item"] })
+      expect(
+        allEvidence(cura).some((item) => item.classification === "structured" && item.target === "cura")
+      ).toBe(false)
+      // magias.resistance: {"skill": "vontade", …} is a saving throw, never "+N Vontade".
+      const vontade = searchAll({ target: "Vontade", entityTypes: ["magia"] })
+      expect(
+        allEvidence(vontade).some(
+          (item) => item.source?.startsWith("magias.resistance") === true && item.classification === "structured"
+        )
+      ).toBe(false)
+    })
+  })
+
   describe("target resolution", () => {
     it("does not resolve a near-miss key to the Cura skill", () => {
       const response = searchEffects({ target: "cura", entityTypes: ["item"] })
@@ -769,7 +818,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("keeps sources resolved through the shared adapter", () => {
-      const response = searchEffects({ target: "intimidacao" })
+      const response = searchEffects({ target: "intimidacao", limit: 20 })
       const macabra = findResult(response, "macabra", "melhoria")
       expect(macabra?.sources.length).toBeGreaterThan(0)
       expect(macabra?.sources.every((source) => typeof source.bookId === "string")).toBe(true)
