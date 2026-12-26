@@ -13,6 +13,12 @@ versionamento é semântico.
 
 ## [Não publicado]
 
+> **Nome novo no próximo release.** O pacote sai como
+> `biblioteca-de-tanna-toh` no npm e no RubyGems. O nome `tormenta20` no npm
+> pertence ao mantenedor do upstream, que segue publicando a linha 1.x. A troca
+> de nome (pacote, gem, comandos `tormenta20-mcp` e `tormenta20-rest`, imports)
+> ainda não foi feita no código; quando for, entra em **Breaking**.
+
 ### Adicionado
 
 - **Conteúdo do upstream até `0123a64f`**: 2.875 registros novos, com Heróis,
@@ -45,7 +51,7 @@ versionamento é semântico.
 - **Knowledge Engine** (`import { Knowledge } from "tormenta20"`, também em
   `tormenta20/knowledge`): API pública de consulta à base, 100% lexical e
   determinística, sem credenciais de IA e sem rede.
-  - `searchKnowledge` — busca geral nas 19 tabelas de entidades, com ranking
+  - `searchKnowledge` — busca geral nas tabelas de entidades (32 tipos), com ranking
     determinístico de 7 níveis, filtros por tipo/livro e normalização de
     acentos e caixa.
   - `getEntity` — lookup por ID (e opcionalmente por tipo), sem ranking.
@@ -67,13 +73,18 @@ versionamento é semântico.
   casos de referência derivados das fixtures do SPEC §9, executados pelo mesmo
   contrato que um agente usa (`callTool`), com relatório de precisão e recall
   (`scripts/eval-knowledge.ts`) e gate de regressão em CI.
-- **Livro "Ameaças de Arton"** registrado como fonte: 47 raças, magias,
-  acessórios e regras adicionais, mais 2.085 entradas de índice remissivo.
+- **Livro "Ameaças de Arton"** registrado como fonte, com raças, magias,
+  acessórios, regras adicionais e índice remissivo. As fichas de criaturas do
+  livro entram pela tabela `ameacas` (acima).
 - Referência por modelo para `pericia`, `tabela`, `pocao`, `acessorio_magico` e
   `encantamento` em `docs/ts/` e `docs/ruby/`.
 
 ### Alterado
 
+- **Criaturas no escopo.** O SPEC deixou de tratar criaturas, monstros e NPCs
+  como fora do escopo (Etapa 0.5): a tabela `ameacas` é parte da base, e as
+  perguntas 11–14 do conjunto de avaliação voltaram. O SPEC ganhou a §16, com o
+  milestone 2.0.
 - **O banco distribuído agora é publicado em modo rollback-journal.** O
   artefato npm antes saía em modo WAL, o que impedia a abertura em diretórios
   somente-leitura (`attempt to write a readonly database`). O caminho do gem já
