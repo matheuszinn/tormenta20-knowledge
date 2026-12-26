@@ -106,6 +106,33 @@ const VERBOSE_SCHEMA: JsonSchemaObject = {
     "false (padrão) = envelope compacto (descrição ≤ 200 caracteres, ≤ 3 fontes, ≤ 5 evidências de efeito, ≤ 10 termos de índice). true = payload completo (descrição inteira, todas as fontes, ≤ 10 evidências, ≤ 50 termos de índice).",
 }
 
+const CHARACTER_LEVEL_SCHEMA: JsonSchemaObject = { type: "integer", minimum: 1, maximum: 20 }
+
+const CHARACTER_SCHEMA: JsonSchemaObject = {
+  type: "object",
+  description:
+    'Personagem para anotar `eligibility` (não filtra). Ids da base, ex.: {"raca": "hynne", "classes": [{"id": "ladino", "nivel": 5}]}. Todos os campos são opcionais.',
+  properties: {
+    raca: { type: "string", minLength: 1, description: 'Id da raça, ex.: "hynne".' },
+    divindade: { type: "string", minLength: 1, description: 'Id da divindade, ex.: "khalmyr".' },
+    nivel: {
+      ...CHARACTER_LEVEL_SCHEMA,
+      description: "Nível de personagem; omitido = soma dos níveis de `classes`.",
+    },
+    classes: {
+      type: "array",
+      description: "Classes (ou classes variantes) e o nível em cada uma.",
+      items: {
+        type: "object",
+        properties: { id: { type: "string", minLength: 1 }, nivel: CHARACTER_LEVEL_SCHEMA },
+        required: ["id", "nivel"],
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+}
+
 const COMMON_NOTES = [
   "Todo resultado traz `id`, `type`, `name`, `matchedBy` e `sources` (livro + página).",
   "`score` nunca é devolvido: não existe probabilidade de verdade neste contrato.",
@@ -209,6 +236,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       `Tipos com payload de efeito (${EFFECT_ENTITY_TYPES.length}) em \`entityTypes\`: ${EFFECT_TYPE_LIST}. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
       "`operation: \"bonus\"|\"penalty\"` descarta itens sem polaridade resolvida. `minValue`/`maxValue` descartam itens sem número comprovado.",
       "`classId` restringe aos poderes daquela classe (`poderes.class_id`), o filtro que separa homônimos como Valentão (guerreiro) e Valentão (lutador). `originId` é o irmão dele (`poderes.origin_id`): restringe aos poderes concedidos por aquela origem. Sem eles o resultado é o de sempre.",
+      '"character" anota cada resultado com "eligibility": "cumpre" (o personagem pode pegar), "nao_cumpre" (motivo em "unmetRequirements") ou "nao_classificado" (há requisito que o dado não permite verificar; nunca trate como "cumpre"). "character" não filtra: a lista e "total" são os mesmos sem ele. "situational": true = bônus condicional (ver "condition"); false = fixo; null = ainda não revisado.',
       "`verbose: false` (padrão) corta a descrição em 200 caracteres e mostra até 5 evidências — `effectEvidenceTruncated: true` quando houver mais; `verbose: true` mostra a descrição inteira e até 10 evidências.",
       ...COMMON_NOTES,
     ].join(" "),
@@ -255,6 +283,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           type: "number",
           description: "Só evidências com valor comprovado ≤ maxValue (itens sem valor saem).",
         },
+        character: CHARACTER_SCHEMA,
         limit: LIMIT_SCHEMA,
         offset: OFFSET_SCHEMA,
         bookIds: BOOK_IDS_SCHEMA,

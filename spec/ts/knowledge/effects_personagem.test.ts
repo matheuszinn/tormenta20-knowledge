@@ -4,6 +4,7 @@ import { tmpdir } from "os"
 import { join } from "path"
 import Database from "better-sqlite3"
 import { database } from "../../../src/ts/database.js"
+import { RevisaoBonus } from "../../../src/ts/models/revisao_bonus.js"
 import { searchEffects, type CharacterProfile } from "../../../src/ts/knowledge/index.js"
 
 const hynne: CharacterProfile = { raca: "hynne", classes: [{ id: "ladino", nivel: 5 }], nivel: 5 }
@@ -34,7 +35,8 @@ describe("searchEffects — situacional, raça e atributo-chave", () => {
 
   it("marca situacional e condição pela revisão; sem revisão é null", () => {
     expect(by("disfarce_ilusorio")).toMatchObject({ situational: true, condition: "para disfarce" })
-    for (const r of todos.filter((r) => r.id !== "disfarce_ilusorio")) {
+    const revisados = new Set(RevisaoBonus.forAlvo("enganacao").map((r) => r.registroId))
+    for (const r of todos.filter((r) => !revisados.has(r.id))) {
       expect(r.situational).toBeNull()
       expect(r).not.toHaveProperty("condition")
     }
