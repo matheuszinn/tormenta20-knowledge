@@ -195,6 +195,8 @@ function searchKnowledgeArgs(params: URLSearchParams): Record<string, unknown> {
   if (types !== undefined) args["types"] = types
   const limit = integerParam(params, "limit")
   if (limit !== undefined) args["limit"] = limit
+  const offset = integerParam(params, "offset")
+  if (offset !== undefined) args["offset"] = offset
   const bookIds = list(params, "bookIds")
   if (bookIds !== undefined) args["bookIds"] = bookIds
   const includeIndex = booleanParam(params, "includeIndex")

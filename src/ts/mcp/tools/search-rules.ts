@@ -30,6 +30,7 @@ import {
   optionalBookIds,
   optionalBoolean,
   optionalLimit,
+  optionalOffset,
   optionalRuleTypes,
   requireQuery,
 } from "../validate.js"
@@ -39,6 +40,7 @@ export interface SearchRulesArgs {
   query: string
   types?: RuleEntityType[]
   limit?: number
+  offset?: number
   bookIds?: string[]
   includeIndex?: boolean
   verbose?: boolean
@@ -57,6 +59,8 @@ export function parseSearchRulesArgs(args: unknown): SearchRulesArgs {
   if (types) parsed.types = types
   const limit = optionalLimit(record["limit"])
   if (limit !== undefined) parsed.limit = limit
+  const offset = optionalOffset(record["offset"])
+  if (offset !== undefined) parsed.offset = offset
   const bookIds = optionalBookIds(record["bookIds"])
   if (bookIds) parsed.bookIds = bookIds
   const includeIndex = optionalBoolean(record["includeIndex"], "includeIndex")

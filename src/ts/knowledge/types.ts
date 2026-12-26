@@ -154,6 +154,11 @@ export interface SearchOptions {
   query: string;
   types?: EntityType[];
   limit?: number;
+  /**
+   * Results to skip, for pagination. Default 0. `limit` keeps its 50 cap and
+   * `total` counts every match, so a broad query is walked `0, 50, 100, …`.
+   */
+  offset?: number;
   bookIds?: string[];
   includeIndex?: boolean;
   /** ND mínimo (inclusivo). Restringe a busca a `criatura`. */

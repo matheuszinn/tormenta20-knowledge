@@ -27,6 +27,7 @@ import {
   optionalEntityTypes,
   optionalEnum,
   optionalLimit,
+  optionalOffset,
   optionalNumber,
   optionalText,
 } from "../validate.js"
@@ -41,6 +42,7 @@ export interface SearchEffectsArgs {
   minValue?: number
   maxValue?: number
   limit?: number
+  offset?: number
   bookIds?: string[]
   verbose?: boolean
 }
@@ -75,6 +77,8 @@ export function parseSearchEffectsArgs(args: unknown): SearchEffectsArgs {
   }
   const limit = optionalLimit(record["limit"])
   if (limit !== undefined) parsed.limit = limit
+  const offset = optionalOffset(record["offset"])
+  if (offset !== undefined) parsed.offset = offset
   const bookIds = optionalBookIds(record["bookIds"])
   if (bookIds) parsed.bookIds = bookIds
   const verbose = optionalBoolean(record["verbose"], "verbose")

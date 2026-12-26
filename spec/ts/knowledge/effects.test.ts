@@ -398,7 +398,7 @@ describe("knowledge/searchEffects", () => {
       const vontade = searchAll({ target: "Vontade", entityTypes: ["magia"] })
       expect(
         allEvidence(vontade).some(
-          (item) => item.source.startsWith("magias.resistance") && item.classification === "structured"
+          (item) => item.source?.startsWith("magias.resistance") === true && item.classification === "structured"
         )
       ).toBe(false)
     })

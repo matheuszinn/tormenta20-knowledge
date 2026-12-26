@@ -83,6 +83,14 @@ const LIMIT_SCHEMA: JsonSchemaObject = {
   description: "Máximo de resultados (padrão 10). Acima de 50 a biblioteca limita em 50.",
 }
 
+const OFFSET_SCHEMA: JsonSchemaObject = {
+  type: "integer",
+  minimum: 0,
+  default: 0,
+  description:
+    "Quantos resultados pular, para paginar (padrão 0). Quando `total` passa de `returned`, peça a próxima página com `offset` = offset anterior + `limit` (0, 50, 100…).",
+}
+
 const BOOK_IDS_SCHEMA: JsonSchemaObject = {
   type: "array",
   minItems: 1,
@@ -101,7 +109,7 @@ const VERBOSE_SCHEMA: JsonSchemaObject = {
 const COMMON_NOTES = [
   "Todo resultado traz `id`, `type`, `name`, `matchedBy` e `sources` (livro + página).",
   "`score` nunca é devolvido: não existe probabilidade de verdade neste contrato.",
-  "`total` é o número de resultados antes de `limit`; `returned` é quantos vieram.",
+  "`total` é o número de resultados antes de `limit`; `returned` é quantos vieram. Se `total` for maior, pagine com `offset`.",
   "Conjunto vazio significa que a base não registra o termo — é dado, não erro.",
 ]
 
@@ -135,6 +143,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           description: `Restringe a estes tipos: ${TYPE_LIST}.`,
         },
         limit: LIMIT_SCHEMA,
+        offset: OFFSET_SCHEMA,
         bookIds: BOOK_IDS_SCHEMA,
         includeIndex: {
           type: "boolean",
@@ -247,6 +256,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           description: "Só evidências com valor comprovado ≤ maxValue (itens sem valor saem).",
         },
         limit: LIMIT_SCHEMA,
+        offset: OFFSET_SCHEMA,
         bookIds: BOOK_IDS_SCHEMA,
         verbose: VERBOSE_SCHEMA,
       },
@@ -282,6 +292,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           description: "Restringe a estes tipos: regra, tabela, pericia.",
         },
         limit: LIMIT_SCHEMA,
+        offset: OFFSET_SCHEMA,
         bookIds: BOOK_IDS_SCHEMA,
         includeIndex: {
           type: "boolean",

@@ -214,6 +214,16 @@ describe("GET /v1/search", () => {
     expect(http.body).toEqual(toolPayload(await callTool("search_knowledge", args)))
   })
 
+  it("pagina com `offset`, igual a callTool", async () => {
+    const http = await request("/v1/search?q=Intimida%C3%A7%C3%A3o&limit=50&offset=50")
+    expect(http.status).toBe(200)
+    expect(http.body).toEqual(
+      toolPayload(await callTool("search_knowledge", { query: "Intimidação", limit: 50, offset: 50 }))
+    )
+    const bad = await request("/v1/search?q=adaga&offset=-1")
+    expect(bad.status).toBe(400)
+  })
+
   it("mapeia `type` repetido e separado por vírgula para `types`", async () => {
     const http = await request("/v1/search?q=adaga&type=arma,item&limit=2")
     const expected = toolPayload(

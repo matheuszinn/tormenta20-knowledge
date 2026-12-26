@@ -110,6 +110,18 @@ export function optionalLimit(value: unknown, field = "limit"): number | undefin
   return value
 }
 
+/** Optional integer ≥ 0: results to skip, for pagination. */
+export function optionalOffset(value: unknown, field = "offset"): number | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new InvalidInputError(
+      `"${field}" precisa ser um número inteiro maior ou igual a zero.`,
+      "Use 0 para a primeira página e some o `limit` para a próxima (0, 50, 100…)."
+    )
+  }
+  return value
+}
+
 /** Optional finite number (`minValue`, `maxValue`). */
 export function optionalNumber(value: unknown, field: string): number | undefined {
   if (value === undefined || value === null) return undefined

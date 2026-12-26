@@ -13,6 +13,19 @@ versionamento é semântico.
 
 ## [Não publicado]
 
+### Corrigido
+
+- **`search_effects` lê bônus de perícia em lista e escritos como objeto.**
+  `{"skill": ["diplomacia", "intimidacao"], "value": 2}` e
+  `"skill_improvement": {"skill": "intimidacao", "value": 2}` eram só menção no
+  texto; agora são `structured`. Voz Poderosa, Autoridade Eclesiástica, Integrante
+  de Guilda e Pequeno, Mas Não Metade passam a aparecer no filtro de bônus de
+  Intimidação.
+- **Paginação nas três buscas.** `search_knowledge`, `search_effects` e
+  `search_rules` aceitam `offset` no MCP, no REST e na biblioteca
+  (`searchKnowledge`/`searchRules` ganham a opção; `searchEffects` já tinha). Antes
+  a IA só via os 50 primeiros resultados.
+
 ## [2.0.0] - AAAA-MM-DD
 
 > **Data:** troque `AAAA-MM-DD` pela data da tag ao publicar.
