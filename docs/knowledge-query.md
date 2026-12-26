@@ -2444,3 +2444,83 @@ O controle fica como **limite registrado**, não como meta: são perguntas vagas
 escritas antes do ajuste, sem tipo nomeado e sem palavra do dicionário. Elas
 são o baseline para reabrir embeddings (SPEC §6.5) se jogadores passarem a
 buscar direto, sem uma IA reformulando a pergunta.
+
+## 23. Fontes de bônus por perícia (2026-12)
+
+`search_effects` responde, para as 29 perícias e os 6 atributos, de onde vem o
+bônus e se um personagem pode pegar cada fonte. Desenho em
+`docs/superpowers/specs/2026-12-26-fontes-por-pericia-design.md`. A Etapa 1
+muda contrato e lógica sobre o dado que já existe; as Etapas 2–7 revisam o dado
+em lotes por atributo (CAR, SAB, DES, INT, FOR, CON).
+
+### 23.1 Etapa 1: contrato e elegibilidade
+
+**Estado: implementada, aguardando a validação do mantenedor.** Nenhum lote de
+dado começou.
+
+#### O que entrou
+
+- Tipos de pré-requisito normalizados nos dois seeders
+  (`src/schema/prerequisitos.json`): aliases viram o tipo canônico, e
+  `character_lvl` com nota "Nº nível de <classe>" vira `class_lvl`.
+- Tabela `revisao_bonus` (`src/json/revisao_bonus/<alvo>.json`), com uma linha:
+  Disfarce Ilusório é situacional em Enganação ("para disfarce").
+- Ligação raça → habilidade racial (`grantedBy`), nas formas fixa, escolha e
+  troca.
+- `search_effects` (biblioteca, MCP, REST) aceita `character` e devolve
+  `situational`, `condition`, `grantedBy`, `eligibility`, `unmetRequirements` e,
+  no envelope, `keyAttribute`. `character` anota, não filtra.
+
+#### Antes e depois (`target: "Enganação"`)
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Fontes | 71 | 71 |
+| Com valor provado (`structured`) | 18 | 18 |
+| Sem página | 55 | 55 |
+| Sem fonte nenhuma | — | 10 |
+| Com `situational` revisado | 0 | 1 |
+| Com `grantedBy` | 0 | 8 |
+| Atributo-chave | ausente | Carisma |
+
+Com o personagem de exemplo (meio-elfo, ladino 5, devoto de Hyninn): 20
+`cumpre`, 29 `nao_cumpre`, 22 `nao_classificado`.
+
+Valor e página não mudam de propósito: são trabalho do lote CAR. Nos 35 alvos,
+`total` e a ordem da lista são os mesmos com e sem `character`.
+
+#### Decisões e exceções
+
+- **Requisitos de nível são 395** (386 `character_lvl` + 9 `class_lvl`), não os
+  393 do plano: `lvl_de_personagem` e `level` também são nível de personagem.
+- **Classe variante** cuja base é a classe exigida sai `nao_classificado`, não
+  `nao_cumpre` nem `cumpre`: a variante pode trocar a habilidade.
+- **Meio-elfo conta como elfo e meio-orc como orc** em requisito de raça (é o
+  que dizem as habilidades `sangue_elfico` e `sangue_orc`). Não vale para habilidade racial.
+- **Raças derivadas** (`golem_desperto`, `trog_anao`, `elfo_do_mar`) diante de
+  requisito da raça base saem `nao_classificado`: o livro não foi conferido.
+- **`sub_type: "soft"` é avaliado como `hard`.** São 282 requisitos, 23 deles
+  `character_lvl`. Nesses, o número parece ser nível da classe dona do poder e
+  é comparado com o nível de personagem, o que em multiclasse pode dar `cumpre`
+  a mais. Falta o mantenedor dizer o que `soft` significa.
+- **`devoto`, `devoto_de_deus_maior` e `magia`** ficaram fora da normalização
+  (formato diferente do canônico) e saem `nao_classificado`.
+- **Qualquer `note` em requisito de raça** impede o `cumpre`, mesmo quando a
+  nota não restringe a raça do personagem.
+- Carisma por Enganação aparece na lista de Enganação sem dar bônus em
+  Enganação: é vocabulário da busca, a anotar no lote CAR.
+
+#### O que o mantenedor valida
+
+```bash
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+bundle exec rake build_db && npm test && bundle exec rspec
+npx tsx scripts/check-seeder-parity.ts
+npx tsx scripts/eval-knowledge.ts
+npx tsx scripts/validate-fontes-etapa1.ts
+npx tsx scripts/lista-revisao-bonus.ts --lote CAR
+```
+
+Decidir: (1) se `soft` deve continuar negando como `hard`; (2) se as raças
+derivadas e a classe variante saem como o esperado; (3) se a lista do lote CAR
+tem o que é preciso para a revisão. Só depois começa a Etapa 2.

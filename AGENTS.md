@@ -157,7 +157,7 @@ Known translation sites (TS seeder):
 - `armaduras`/`escudos`: `preco`→`price`, `bonus_defesa`→`defense_bonus`, `penalidade_armadura`→`armor_penalty`, `espacos`→`weight`, `habilidades`→`properties`
 - `itens`: `preco`→`price`, `espacos`→`weight`, `category`/`categoria`→`category`, `efeito`→`effects` (Round 1; antes só `effects`)
 - `melhorias`, `encantamentos`, `acessorios_magicos`: `efeito`→`efeito`, `effects`→`effects` (duas colunas, nunca mescladas)
-- `poderes`: `requirements`→`prerequisites`, plus `type` is set per-directory (`PODER_DIR_TYPE_MAP`)
+- `poderes`: `requirements`→`prerequisites`, plus `type` is set per-directory (`PODER_DIR_TYPE_MAP`); typed requirement `type`s are normalized by both seeders from `src/schema/prerequisitos.json` (aliases → canonical name; a `character_lvl` whose note names a class → `class_lvl`), the JSON keeps its original spelling
 - `magias`: `resistance`→split into `resistance_effect`/`resistance_skill`, `target` flattened into `target_amount`/`target_up_to`/`target_type`, `effect_details.other_details`→`effect_other_details`, `effect_details.dimension`→`effect_dimension` (Round 3; antes `effect_dimention`)
 
 **Multi-fonte**: cada entity pode aparecer em múltiplas páginas no `indice_remissivo` (mesmo `(tabela, registro_id)`). `bookReference()` (singular) retorna a primeira; `bookReferences()` (plural, Round 3) retorna `BookReference[]` ordenado por `(livro_id, pagina)`. Exemplo: `melhorias.espinhosa` aparece em `ameacas_de_arton` p401 **e** `t20_eja` p171.
