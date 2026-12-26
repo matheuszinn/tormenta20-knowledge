@@ -4,7 +4,20 @@
   "type": "habilidade_de_raca",
   "race": "harpia",
   "description": "Você é uma criatura do tipo monstro e recebe visão no escuro e +2 em Intimidação e Sobrevivência.",
-  "effects": {},
+  "effects": {
+    "creature_type": "monstro",
+    "vision": "visao_no_escuro",
+    "skill_improvement": [
+      {
+        "skill": "intimidacao",
+        "value": 2
+      },
+      {
+        "skill": "sobrevivencia",
+        "value": 2
+      }
+    ]
+  },
   "page": 201,
   "livro_id": "ameacas_de_arton"
 }

@@ -4,7 +4,12 @@
   "type": "habilidade_de_raca",
   "race": "gnoll",
   "description": "Você recebe +2 nas rolagens de dano contra criaturas que tenham sofrido dano de outras criaturas desde seu último turno.",
-  "effects": {},
+  "effects": {
+    "conditional_damage_bonus": {
+      "value": 2,
+      "condicao": "alvo sofreu dano de outra criatura desde o último turno do gnoll"
+    }
+  },
   "page": 115,
   "livro_id": "ameacas_de_arton"
 }

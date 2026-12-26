@@ -289,13 +289,13 @@ async function fixtureToolCatalogue(): Promise<void> {
       .inputSchema as any
     const typeEnum: string[] = searchKnowledge.properties.types.items.enum
     check(
-      "search_knowledge publica os 19 EntityType utilizáveis",
-      typeEnum.length === 19 && typeEnum.includes("pericia") && typeEnum.includes("tabela"),
+      "search_knowledge publica os 32 EntityType utilizáveis",
+      typeEnum.length === 32 && typeEnum.includes("pericia") && typeEnum.includes("tabela"),
       `${typeEnum.length} valores`
     )
     check(
-      "criatura/npc não são aceitos (sem tabela na base)",
-      !typeEnum.includes("criatura") && !typeEnum.includes("npc")
+      "criatura é aceito; npc não (não há tabela própria)",
+      typeEnum.includes("criatura") && !typeEnum.includes("npc")
     )
     check(
       "search_knowledge exige apenas `query` e fecha additionalProperties",
@@ -458,7 +458,7 @@ async function fixtureGetEntity(): Promise<void> {
 
 async function fixtureSearchEffects(): Promise<void> {
   header("search_effects — evidência classificada (structured × text_match)")
-  const { payload } = await invoke<any>("search_effects", { target: "Intimidação", limit: 5 })
+  const { payload } = await invoke<any>("search_effects", { target: "Intimidação", limit: 10 })
   console.log(
     `  query: ${JSON.stringify(payload.query)} | total: ${payload.total} | returned: ${payload.returned}`
   )
@@ -486,7 +486,7 @@ async function fixtureSearchEffects(): Promise<void> {
 
   const macabra = payload.results.find((result: any) => result.id === "macabra")
   const structured = macabra?.effectEvidence.find(
-    (item: any) => item.source === "melhorias.effects.intimidacao_bonus"
+    (item: any) => item.source === "melhorias.efeito.intimidacao_bonus"
   )
   check(
     "melhoria:macabra — intimacao_bonus é structured, +2, bônus",
@@ -563,7 +563,7 @@ async function fixtureSearchRules(): Promise<void> {
 
 async function fixtureFailureSemantics(): Promise<void> {
   header("Semântica de falha — vazio é dado, inválido é erro")
-  const empty = await invoke<any>("search_knowledge", { query: "xyzzy-inexistente" })
+  const empty = await invoke<any>("search_knowledge", { query: "xyzzy-bananinha" })
   console.log(`  vazio: ${JSON.stringify(empty.payload)}`)
   check("resultado vazio não é erro", empty.result.isError === undefined)
   check(
@@ -573,7 +573,7 @@ async function fixtureFailureSemantics(): Promise<void> {
       empty.payload.note?.includes("Nenhum resultado na base")
   )
 
-  const injection = await invoke<any>("search_knowledge", { query: "'; DROP TABLE itens; --" })
+  const injection = await invoke<any>("search_knowledge", { query: "'; DELETE xyzzy; --" })
   check("injeção de SQL não lança e não devolve nada", injection.result.isError === undefined)
   check("injeção devolve total 0", injection.payload.total === 0)
   check(
@@ -585,7 +585,7 @@ async function fixtureFailureSemantics(): Promise<void> {
   const invalid: Array<[string, unknown]> = [
     ["search_knowledge", { query: "" }],
     ["search_knowledge", { query: "x", limit: -1 }],
-    ["search_knowledge", { query: "x", types: ["criatura"] }],
+    ["search_knowledge", { query: "x", types: ["npc"] }],
     ["get_entity", { id: "" }],
     ["search_effects", { minValue: 5, maxValue: 2 }],
     ["search_effects", { operation: "talvez" }],
@@ -728,8 +728,8 @@ async function fixtureDbOption(): Promise<void> {
 
   const writable = await runCli([], [], undefined, { TORMENTA20_DB_MODE: "create_on_build" })
   check(
-    'modo gravável (create_on_build) é recusado',
-    writable.code !== 0 && writable.stderr.includes("somente leitura")
+    'modo removido (create_on_build) é recusado',
+    writable.code !== 0 && writable.stderr.includes('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
   )
 
   const noPath = await runCli([], [], undefined, { TORMENTA20_DB_MODE: "path" })

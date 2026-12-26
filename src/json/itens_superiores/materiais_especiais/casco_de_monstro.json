@@ -36,5 +36,48 @@
     "esoterico"
   ],
   "page": 399,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "aparencia": "Cascos protetores de certos monstros, usados no lugar de aço e outros materiais rígidos.",
+  "origem": "Extraído de certos monstros, mais frágil que metal.",
+  "bonus_geral": {
+    "fragilidade": "ao sofrer dano de impacto, um item mundano feito de casco de monstro sofre 1 ponto a mais por dado de dano"
+  },
+  "effects": {
+    "arma": [
+      {
+        "type": "conta_como_arma_primitiva",
+        "descricao": "Conta como uma arma primitiva para a magia Armamento da Natureza e efeitos semelhantes."
+      }
+    ],
+    "armadura_leve": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 1
+      }
+    ],
+    "armadura_pesada": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 1
+      },
+      {
+        "type": "aplica_atributo_defesa",
+        "atributo": "destreza",
+        "value": 1
+      }
+    ],
+    "escudo": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 1
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "reducao_dano_proxima_rodada",
+        "value": 5,
+        "condicao": "ao lançar uma magia"
+      }
+    ]
+  }
 }

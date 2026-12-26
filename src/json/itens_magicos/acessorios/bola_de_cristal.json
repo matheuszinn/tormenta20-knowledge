@@ -16,5 +16,14 @@
       }
     ]
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Vidência",
+      "acao": "completa",
+      "efeito": "Olhar pela bola de cristal (ação completa) gera o efeito de Vidência (CD Sab).",
+      "custo_pm": 0
+    }
+  ]
 }

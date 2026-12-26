@@ -11,5 +11,13 @@
       "carisma": 2
     }
   },
-  "page": 350
+  "page": 350,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "carisma",
+      "value": 2,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

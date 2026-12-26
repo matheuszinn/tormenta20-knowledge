@@ -16,5 +16,14 @@
       }
     ]
   },
-  "page": 350
+  "page": 350,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Névoa (sem PM)",
+      "acao": "padrão",
+      "efeito": "Abra a tampa para lançar Névoa sem pagar PM. A fumaça persiste até a garrafa ser tampada.",
+      "custo_pm": 0
+    }
+  ]
 }

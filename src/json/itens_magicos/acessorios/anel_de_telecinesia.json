@@ -16,5 +16,14 @@
       }
     ]
   },
-  "page": 349
+  "page": 349,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Telecinesia",
+      "acao": "padrão",
+      "efeito": "Lança Telecinesia (CD Int). Se já conhecer a magia, custo reduzido em –1 PM.",
+      "custo_pm": 0
+    }
+  ]
 }

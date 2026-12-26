@@ -13,5 +13,12 @@
   },
   "prerequisitos": null,
   "description": "A armadura ou escudo foi feito com metais reluzentes. Além de bonita, a luz refletida ofusca inimigos. Em ambientes iluminados, o bônus de Defesa do item aumenta em +5, mas apenas na primeira rodada de combate — após isso, os inimigos se acostumam ao reflexo.",
-  "page": 172
+  "page": 172,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 5,
+      "condicao": "apenas na primeira rodada de combate, requer ambiente iluminado"
+    }
+  ]
 }

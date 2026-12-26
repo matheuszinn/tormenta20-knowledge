@@ -21,6 +21,8 @@ export class MaterialEspecial extends BaseModel {
   get priceModifier(): Record<string, unknown> { return BaseModel.json(this._row.price_modifier, {}) }
   /** JSON object with mechanical effects granted by the material. */
   get effects(): Record<string, unknown> { return BaseModel.json(this._row.effects, {}) }
+  /** Same effects as lists of typed objects, keyed by item type. `{}` when the data has none. */
+  get typedEffects(): Record<string, unknown> { return BaseModel.json(this._row.typed_effects, {}) }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */
   bookReference(): BookReference | null { return getBookReferenceFor(this.id, TABLE) }
@@ -32,6 +34,7 @@ export class MaterialEspecial extends BaseModel {
     return {
       id: this.id, name: this.name, description: this.description,
       applicable_to: this.applicableTo, price_modifier: this.priceModifier, effects: this.effects,
+      typed_effects: this.typedEffects,
     }
   }
 

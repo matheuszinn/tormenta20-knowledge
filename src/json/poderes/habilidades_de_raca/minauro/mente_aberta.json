@@ -3,8 +3,19 @@
   "name": "Mente Aberta",
   "type": "habilidade_de_raca",
   "race": "minauro",
-  "description": "Você recebe +2 em",
-  "effects": {},
+  "description": "Você recebe +2 em Diplomacia e Investigação.",
+  "effects": {
+    "skill_improvement": [
+      {
+        "skill": "diplomacia",
+        "value": 2
+      },
+      {
+        "skill": "investigacao",
+        "value": 2
+      }
+    ]
+  },
   "page": 175,
   "livro_id": "ameacas_de_arton"
 }

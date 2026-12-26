@@ -16,5 +16,12 @@
   "aviso": "Pode atrair a cobiça de ladrões.",
   "prerequisitos": null,
   "description": "É fácil ser persuadido por alguém opulento o bastante para ostentar um item cravejado de gemas. Fornece +2 em Enganação. Assim como um item banhado a ouro, um item cravejado de gemas pode atrair a cobiça de ladrões.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "Enganação",
+      "value": 2
+    }
+  ]
 }

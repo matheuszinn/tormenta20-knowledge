@@ -13,5 +13,15 @@
     "descricao_curta": "+4 ataque e +4 dano; pré-req: formidável"
   },
   "description": "A arma é encantada para desferir golpes perfeitos. Ela fornece +4 em testes de ataque e rolagens de dano. Pré-requisito: formidável. Conta como dois encantos.",
-  "page": 342
+  "page": 342,
+  "effects": [
+    {
+      "type": "bonus_ataque",
+      "value": 4
+    },
+    {
+      "type": "bonus_dano",
+      "value": 4
+    }
+  ]
 }

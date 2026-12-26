@@ -306,6 +306,9 @@ function pushEvidence(out: string[], snippet: string | undefined): void {
 /**
  * Builds at most {@link MAX_EVIDENCE} justifying snippets, in channel order.
  *
+ * One slot is kept for the index citation when there is one, so a rule with a
+ * large `data` blob never loses its page to repeated quotes.
+ *
  * Returns `undefined` when nothing can be isolated — and always `undefined` for
  * index-only matches: there is no content fragment to quote, and quoting the
  * index would fabricate a semantic confirmation (SPEC §6.3).
@@ -320,6 +323,7 @@ function buildEvidence(
   const out: string[] = []
   const model = candidate.model
 
+  const contentMax = indexTerms.length > 0 ? MAX_EVIDENCE - 1 : MAX_EVIDENCE
   if (candidate.channels.has("name")) {
     pushEvidence(out, fragmentFor(model.name, needles))
   }
@@ -332,7 +336,7 @@ function buildEvidence(
     collectKeys(model.toH(), STRUCTURED_KEYS, parts)
     for (const part of parts) {
       pushEvidence(out, fragmentFor(part, needles))
-      if (out.length >= MAX_EVIDENCE) break
+      if (out.length >= contentMax) break
     }
   }
   if (candidate.channels.has("effect")) {
@@ -340,7 +344,7 @@ function buildEvidence(
     collectKeys(model.toH(), EFFECT_KEYS, parts, true)
     for (const part of parts) {
       pushEvidence(out, fragmentFor(part, needles))
-      if (out.length >= MAX_EVIDENCE) break
+      if (out.length >= contentMax) break
     }
   }
   for (const term of indexTerms) {

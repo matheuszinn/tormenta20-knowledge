@@ -5,7 +5,12 @@
   "categoria": "vestuario",
   "preco": 90,
   "espacos": 1,
-  "description": "Feito de couro de selako. Fornece +2 em testes de Atletismo para nadar e +3m no deslocamento de natação.",
+  "description": "Feito com couro de selako, este traje fornece parte das capacidades desses predadores. Você recebe +2 em testes de Atletismo para nadar e +3m em seu deslocamento de natação.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "vestido",
+  "efeito": {
+    "bonus_atletismo_nadar": 2,
+    "bonus_deslocamento_natacao": "3m"
+  }
 }

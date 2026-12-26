@@ -4,7 +4,7 @@
 import { AcessorioMagico } from 'tormenta20'
 ```
 
-Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **73 registros** na base (`acessorios_magicos`): 21 menores, 23 médios, 27 maiores e 2 artefatos.
+Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **137 registros** na base (`acessorios_magicos`): 44 menores, 54 médios e 39 maiores.
 
 ## Atributos
 
@@ -12,12 +12,13 @@ Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou at
 |-------------|------|-----------|
 | `id` | `string` | Identificador único |
 | `name` | `string` | Nome do acessório |
-| `categoria` | `string` | Categoria de poder: `"menor"` \| `"medio"` \| `"maior"` \| `"artefato"` |
+| `categoria` | `string` | Categoria de poder: `"menor"` \| `"medio"` \| `"maior"` |
 | `preco` | `number` | Preço em tibares (`0` quando ausente) |
 | `rollMin` | `number \| null` | Menor rolagem na tabela de tesouro |
 | `rollMax` | `number \| null` | Maior rolagem na tabela de tesouro |
 | `description` | `string \| null` | Descrição do item |
 | `efeito` | `Record<string, unknown>` | Efeitos mecânicos estruturados |
+| `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries
 
@@ -27,8 +28,6 @@ AcessorioMagico.menores().all()
 AcessorioMagico.medios().all()
 AcessorioMagico.maiores().all()
 
-// artefatos não têm scope dedicado — use o Query builder
-AcessorioMagico.query().where("categoria = ?", "artefato").all()
 
 AcessorioMagico.find("anel_da_protecao")
 AcessorioMagico.count()
@@ -64,6 +63,14 @@ AcessorioMagico.maiores().all()
 
 ## Notas
 
-- `categoria` é a **faixa de poder** do acessório (menor/médio/maior/artefato), não o tipo físico do objeto. O tipo (anel, amuleto, capa) não é uma coluna — está no nome.
-- Existem 2 registros em `artefato` sem scope correspondente em `AcessorioMagico`; para eles use `AcessorioMagico.query().where("categoria = ?", "artefato")`.
+- `categoria` é a **faixa de poder** do acessório (menor/médio/maior), não o tipo físico do objeto. O tipo (anel, amuleto, capa) não é uma coluna — está no nome.
 - `efeito` é JSON livre por item (`{ "bonus_defesa": 2 }`, `{ "bonus_atributo": { "constituicao": 2 } }`) — não há schema fixo.
+
+## `efeito` e `effects`
+
+São duas colunas, e uma nunca é copiada para a outra:
+
+- `efeito`: objeto com chaves em português, a forma deste projeto.
+- `effects`: lista tipada (`[{ "type": "bonus_defesa", "value": 2 }]`), a forma do upstream.
+
+Um registro pode trazer só uma delas. A busca usa `efeito` e recorre a `effects` quando ele está vazio.

@@ -3,8 +3,11 @@
   "name": "Peças Metálicas",
   "type": "habilidade_de_raca",
   "race": "yidishan",
-  "description": "As partes mecânicas que complementam seu corpo fornecem +2 na Defesa, mas impõem uma penalidade de armadura de –2. Longevidade x5.",
-  "effects": {},
+  "description": "As partes mecânicas que complementam seu corpo fornecem +2 na Defesa, mas impõem uma penalidade de armadura de –2.",
+  "effects": {
+    "defense_bonus": 2,
+    "armor_penalty": -2
+  },
   "page": 300,
   "livro_id": "ameacas_de_arton"
 }

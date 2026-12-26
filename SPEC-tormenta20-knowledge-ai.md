@@ -460,6 +460,11 @@ A biblioteca deve exportar funções e tipos públicos de um ponto de entrada es
 
 ### Etapa 0.5 — adição do livro Ameaças de Arton — ✗ CANCELADA
 
+> **Nota (2026-12-26):** a etapa segue cancelada como plano próprio, mas as
+> fichas chegaram pela mescla com o upstream: tabela `ameacas` (564 registros),
+> publicada na busca como `criatura`. Aguarda validação do mantenedor
+> (`docs/knowledge-query.md` §20).
+
 > **Decisão registrada**: esta etapa está fora do escopo. Não serão
 > criadas `criaturas` no JSON, no schema, nos modelos nem nos seeders.
 > A busca operará sobre a base atual (Livro Básico + Ameaças como
@@ -656,9 +661,10 @@ Implementar separadamente, com decisão de escopo baseada no uso real. Manter o 
 distingue o que é prova (campo estruturado) do que é menção.
 
 > **Implementada em 2026-10-29; aguardando validação do maintainer.** Medição
-> antes/depois: pergunta crua **1/15 → 13/15**; pergunta roteada **13/15 →
-> 15/15**; resposta extraível do payload **7/15 → 15/15**. Decisões e
-> verificações em `docs/knowledge-query.md` §19.
+> antes/depois: pergunta crua **1/15 → 12/15** (o registro original dizia
+> 13/15; remedido em `docs/knowledge-query.md` §19.7); pergunta roteada
+> **13/15 → 15/15**; resposta extraível do payload **7/15 → 15/15**. Decisões
+> e verificações em `docs/knowledge-query.md` §19.
 >
 > **Embeddings seguem fora**: o gate do §6.5 continua não satisfeito — o que
 > restou são 3 perguntas (1 por dado ausente, 2 por multi-hop/ordenação), e o

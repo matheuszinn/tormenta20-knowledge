@@ -4,7 +4,14 @@
   "type": "habilidade_de_raca",
   "race": "voracis",
   "description": "Você recebe deslocamento de escalada 9m, +2 em Atletismo e recupera +1 PV por nível quando descansa.",
-  "effects": {},
+  "effects": {
+    "climb_speed": 9,
+    "skill_improvement": {
+      "skill": "atletismo",
+      "value": 2
+    },
+    "rest_recovery_bonus": "+1 PV por nível"
+  },
   "page": 270,
   "livro_id": "ameacas_de_arton"
 }

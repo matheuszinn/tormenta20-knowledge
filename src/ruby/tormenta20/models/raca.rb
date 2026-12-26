@@ -28,6 +28,8 @@ module Tormenta20
     #   @return [Integer, nil] Range of special vision in metres, or +nil+ for normal vision
     # @!attribute [rw] attribute_bonuses
     #   @return [Hash{String => Integer}] Map of attribute key to bonus value
+    # @!attribute [rw] chosen_attribute_bonus
+    #   @return [Hash, nil] +{ count:, value:, exclude: }+ — "choose N attributes" pattern (Heróis de Arton); +nil+ for fixed-bonus races
     # @!attribute [rw] skill_bonuses
     #   @return [Array] Skill bonus descriptors
     # @!attribute [rw] racial_abilities
@@ -39,13 +41,16 @@ module Tormenta20
     # @!attribute [rw] page
     #   @return [Integer, nil] Printed-book page reference
     # @!attribute [rw] livro_id
-    #   @return [String, nil] Source book slug (+nil+ for the basic book)
+    #   @return [String] Source book slug (+"t20_eja"+ for the basic book)
     # @!attribute [rw] longevidade
     #   @return [String, nil] Lifespan category from the race stat block
     #   (+nil+ when the book gives none)
     # @!attribute [rw] devotos
     #   @return [Array<String>] Deity slugs commonly worshipped;
     #   +["qualquer"]+ means any deity, +[]+ means unknown
+    # @!attribute [rw] ability_swap
+    #   @return [Hash, nil] +{ "replaces" => id, "options" => [ids] }+ — a fixed racial ability
+    #     that may be swapped for one of several variants (e.g. suraggel/Deuses de Arton); +nil+ when none exist
     class Raca < Base
       self.table_name = "racas"
 
@@ -56,6 +61,9 @@ module Tormenta20
       validates :name, presence: true
       validates :size, inclusion: { in: SIZES }
       validates :movement, numericality: { only_integer: true, greater_than: 0 }
+
+      # Name used upstream for {#devotos}.
+      alias_attribute :devocao, :devotos
 
       # Returns the racial attribute bonus for the given attribute key.
       # @param attribute [String, Symbol] Attribute key (e.g. +"DES"+, +"FOR"+)
@@ -94,6 +102,7 @@ module Tormenta20
           vision: vision,
           vision_range: vision_range,
           attribute_bonuses: attribute_bonuses || {},
+          chosen_attribute_bonus: chosen_attribute_bonus,
           skill_bonuses: skill_bonuses || [],
           racial_abilities: racial_abilities || [],
           chosen_abilities_amount: chosen_abilities_amount || 0,
@@ -101,7 +110,8 @@ module Tormenta20
           page: page,
           livro_id: livro_id,
           longevidade: longevidade,
-          devotos: devotos || []
+          devotos: devotos || [],
+          ability_swap: ability_swap
         }.compact
       end
     end

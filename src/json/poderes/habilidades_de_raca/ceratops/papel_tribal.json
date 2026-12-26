@@ -4,7 +4,17 @@
   "type": "habilidade_de_raca",
   "race": "ceratops",
   "description": "Você é treinado em uma perícia a sua escolha entre Cura, Intimidação, Ofício ou Sobrevivência.",
-  "effects": {},
+  "effects": {
+    "skill_training": {
+      "amount": 1,
+      "choices": [
+        "cura",
+        "intimidacao",
+        "oficio",
+        "sobrevivencia"
+      ]
+    }
+  },
   "page": 265,
   "livro_id": "ameacas_de_arton"
 }

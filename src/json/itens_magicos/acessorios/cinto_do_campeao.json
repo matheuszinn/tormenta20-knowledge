@@ -11,5 +11,23 @@
       "forca": 1
     }
   },
-  "page": 349
+  "page": 349,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "forca",
+      "value": 1,
+      "condicao": "somente após um dia de uso"
+    },
+    {
+      "type": "concede_habilidade",
+      "nome": "Briga",
+      "condicao": "somente após um dia de uso",
+      "se_ja_possui": "dano desarmado calculado como se possuísse quatro níveis de lutador a mais (máximo 2d12)"
+    },
+    {
+      "type": "bonus_condicional",
+      "efeito": "se possuir o poder Torcida, o bônus concedido por ele aumenta para +3"
+    }
+  ]
 }

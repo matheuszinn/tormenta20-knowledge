@@ -2,7 +2,7 @@
 
 Acesso: `Tormenta20.acessorios`
 
-Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **73 registros** na base (`acessorios_magicos`): 21 menores, 23 médios, 27 maiores e 2 artefatos.
+Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **137 registros** na base (`acessorios_magicos`): 44 menores, 54 médios e 39 maiores.
 
 ## Atributos
 
@@ -10,12 +10,13 @@ Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou at
 |----------|------|-----------|
 | `id` | String | Identificador único |
 | `name` | String | Nome do acessório |
-| `categoria` | String | Categoria de poder: `"menor"`, `"medio"`, `"maior"` ou `"artefato"` |
+| `categoria` | String | Categoria de poder: `"menor"`, `"medio"` ou `"maior"` |
 | `preco` | Integer / nil | Preço em tibares |
 | `roll_min` | Integer / nil | Menor rolagem na tabela de tesouro |
 | `roll_max` | Integer / nil | Maior rolagem na tabela de tesouro |
 | `description` | String / nil | Descrição do item |
 | `efeito` | Hash | Efeitos mecânicos estruturados |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)
 
@@ -24,8 +25,6 @@ Tormenta20.acessorios.menores
 Tormenta20.acessorios.medios
 Tormenta20.acessorios.maiores
 
-# Artefatos não têm scope dedicado
-Tormenta20.acessorios.where(categoria: "artefato")
 ```
 
 Combinando filtros:
@@ -63,11 +62,19 @@ end
 
 # Contar por categoria
 Tormenta20.acessorios.group(:categoria).count
-# => { "menor" => 21, "medio" => 23, "maior" => 27, "artefato" => 2 }
+# => { "menor" => 44, "medio" => 54, "maior" => 39 }
 ```
 
 ## Notas
 
-- `categoria` é a **faixa de poder** do acessório (menor/médio/maior/artefato), não o tipo físico do objeto. O tipo (anel, amuleto, capa) não é uma coluna — está no nome.
+- `categoria` é a **faixa de poder** do acessório (menor/médio/maior), não o tipo físico do objeto. O tipo (anel, amuleto, capa) não é uma coluna — está no nome.
 - `efeito` é lido como Hash: aceita tanto JSON cru quanto hash já parseado, e devolve `{}` quando o campo está vazio ou inválido — não levanta exceção.
-- Existem 2 registros em `artefato` sem scope correspondente; use `where(categoria: "artefato")`.
+
+## `efeito` e `effects`
+
+São duas colunas, e uma nunca é copiada para a outra:
+
+- `efeito`: objeto com chaves em português, a forma deste projeto.
+- `effects`: lista tipada (`[{ "type": "bonus_defesa", "value": 2 }]`), a forma do upstream.
+
+Um registro pode trazer só uma delas. A busca usa `efeito` e recorre a `effects` quando ele está vazio.

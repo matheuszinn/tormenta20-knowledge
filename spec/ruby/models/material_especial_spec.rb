@@ -34,6 +34,19 @@ RSpec.describe Tormenta20::Models::MaterialEspecial do
         expect(material.name).to be_present
       end
     end
+
+    it "effects is a hash keyed by category, each value typed (upstream), a bonus object (ours) or a note" do
+      described_class.find_each do |material|
+        expect(material.effects).to be_a(Hash)
+        material.effects.each_value do |category_effects|
+          expect(category_effects).to be_a(Array).or(be_a(Hash)).or(be_a(String))
+          expect(category_effects).not_to be_empty
+          next unless category_effects.is_a?(Array)
+
+          category_effects.each { |effect| expect(effect["type"]).to be_a(String) }
+        end
+      end
+    end
   end
 
   describe "instance methods" do

@@ -55,8 +55,8 @@ npx tormenta20-rest --version
 | `TORMENTA20_DB_MODE` | `built_in` (padrão), `path` | `built_in` usa o banco distribuído com o pacote; `path` lê `TORMENTA20_DB_PATH` |
 | `TORMENTA20_DB_PATH` | caminho absoluto | obrigatório quando o modo é `path` |
 
-`create_on_build` (o modo que abre o banco **gravável**, usado pelo seeder) é **recusado**:
-o servidor sai com erro em stderr. Valores vazios são tratados como ausentes.
+`create_on_build` foi **removido no 2.0.0** (abria o banco gravável): o servidor sai com
+erro em stderr, com a mesma mensagem da biblioteca. Valores vazios são tratados como ausentes.
 
 ### Opção `--db`
 
@@ -138,8 +138,8 @@ curl 'http://127.0.0.1:3000/v1/search?q=Intimida%C3%A7%C3%A3o&type=item&limit=2'
 ### `GET /v1/entities/:type/:id` — `get_entity`
 
 Consulta determinística por `id` estável, sem ranking. **Sempre completa** — não há
-`verbose`. O `:type` precisa ser um dos 19 tipos aceitos; `criatura` e `npc` são
-recusados com `400` (a ferramenta valida e devolve o erro canônico).
+`verbose`. O `:type` precisa ser um dos 32 tipos aceitos (a lista está em
+`docs/mcp.md`); `npc` é recusado com `400` (a ferramenta valida e devolve o erro canônico).
 
 ```bash
 curl http://127.0.0.1:3000/v1/entities/arma/adaga
@@ -358,7 +358,8 @@ O binário já faz isso ao receber `SIGINT`/`SIGTERM`.
   apenas `query`, `target`, `types`/`entityTypes`, `limit`, `bookIds`, `verbose` etc., e a
   query vai por binding parametrizado (nenhuma interpolação em SQL).
 - O caminho do banco só vem do CLI (`--db`) ou do ambiente — nunca de uma requisição.
-- O servidor não escreve no banco: o modo `create_on_build` é recusado na inicialização.
+- O servidor não escreve no banco: a conexão é sempre somente leitura, e o modo removido
+  `create_on_build` é recusado na inicialização.
 - O bind padrão é **loopback** (`127.0.0.1`). Expor na rede é uma decisão explícita
   (`--host 0.0.0.0`) e deve vir acompanhada de autenticação/proxy — veja as limitações.
 - Nenhum stack trace chega ao cliente. Erros inesperados viram `500` genérico; o detalhe
@@ -392,8 +393,8 @@ fecha e a conexão com o banco é encerrada.
 - **Páginas do livro básico são páginas de PDF, não do fólio impresso.** Em `t20_eja` o
   número em `sources[].page` é a página do PDF, **6 acima** da impressa — a mesma ressalva
   de `docs/mcp.md`.
-- **`criatura`/`npc` não existem** (extração de Ameaças de Arton cancelada): perguntas
-  sobre stat blocks ficam fora de escopo e esses tipos retornam `400`.
+- **`npc` não existe como tipo**: fichas de NPC são `criatura`. O tipo `npc` retorna `400`.
+- **Fonte sem página**: registros sem índice remissivo trazem o livro e omitem `page`.
 - **O servidor não chama LLM.** Ele entrega dados; quem consome escolhe o modelo.
 - **O `--host` não valida DNS.** O valor é passado ao `node:http` como está; endereços
   inválidos falham na inicialização com mensagem em stderr.

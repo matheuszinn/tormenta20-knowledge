@@ -11,5 +11,11 @@
   },
   "prerequisitos": null,
   "description": "Feito com peças medidas com precisão, o item tem a sua penalidade de armadura diminuída em 1.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "reducao_penalidade_armadura",
+      "value": 1
+    }
+  ]
 }

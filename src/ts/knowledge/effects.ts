@@ -42,7 +42,18 @@ import { Melhoria } from "../models/melhoria.js"
 import { Pericia } from "../models/pericia.js"
 import { Poder } from "../models/poder.js"
 import { Raca } from "../models/raca.js"
+import { Complicacao } from "../models/complicacao.js"
+import { ArmaMagicaEspecifica } from "../models/arma_magica_especifica.js"
+import { ArmaduraMagicaEspecifica } from "../models/armadura_magica_especifica.js"
+import { EsotericoMagico } from "../models/esoterico_magico.js"
+import { ItemLiturgico } from "../models/item_liturgico.js"
+import { Artefato } from "../models/artefato.js"
+import { BaseTipo } from "../models/base_tipo.js"
+import { Comodo } from "../models/comodo.js"
+import { Mobilia } from "../models/mobilia.js"
+import { ConstrucaoDominio } from "../models/construcao_dominio.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
+import { TABELAS_COM_EFEITO } from "../registro.js"
 import { normalize, stripAccents } from "./normalize.js"
 import { queryTokens } from "./query.js"
 import { CHANNEL_ORDER, textsFor } from "./text.js"
@@ -104,11 +115,19 @@ export interface EffectSearchOptions {
    * candidates than the 50-result cap) can be narrowed to the class the question
    * names instead of paginated through.
    *
-   * `originId` would be the natural sibling (`poderes.origin_id`, the origin
-   * that grants the power) and is deliberately **not** implemented yet: no
-   * measured question needs it.
+   * See {@link EffectSearchOptions.originId} for the sibling filter.
    */
   classId?: string
+  /**
+   * Restrict to entities whose `origin_id` column equals this id
+   * (`"batedor"`, `"capanga"`, …) — the origin that grants the power.
+   *
+   * The sibling of `classId`: only `poderes` carries `origin_id`, so every
+   * table without the column drops out and the filter is in practice
+   * `entityTypes: ["poder"]` + an origin. Match is exact on the stored id
+   * (trimmed input), and `classId` + `originId` combine as AND.
+   */
+  originId?: string
   /** Only items whose numeric value is `>= minValue` (value-less items are dropped). */
   minValue?: number
   /** Only items whose numeric value is `<= maxValue` (value-less items are dropped). */
@@ -154,28 +173,15 @@ interface EffectModelCtor {
 }
 
 /**
- * Canonical table order for this API (subset of `TABLE_TO_ENTITY_TYPE`).
- * Also the deterministic tie-breaker between entities on the same tier.
+ * Canonical table order for this API: the registry tables with effect columns
+ * (`colunasDeEfeito`), in registry order. Also the deterministic tie-breaker
+ * between entities on the same tier.
  */
-const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter((table) =>
-  [
-    "armas",
-    "armaduras",
-    "escudos",
-    "itens",
-    "melhorias",
-    "encantamentos",
-    "materiais_especiais",
-    "acessorios_magicos",
-    "magias",
-    "poderes",
-    "racas",
-    "condicoes",
-  ].includes(table)
-)
+const TABLE_ORDER: readonly string[] = TABELAS_COM_EFEITO.map((e) => e.tabela)
 
 /**
- * In-scope effect payloads, addressed by **model** key (the DB column name),
+ * In-scope effect payloads (`colunasDeEfeito` in the table registry), addressed
+ * by **model** key (the DB column name),
  * not by the JSON source key (`efeito` in the JSON becomes `effects` in the
  * DB for items/melhorias, and stays `efeito` for encantamentos/acessórios).
  *
@@ -186,24 +192,21 @@ const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter(
  *   without values.
  * - `pericias.uses` — describes when a skill is used, not a modifier.
  * - `poderes.prerequisites` — requirements, not modifiers.
- * - `pocoes`, `divindades`, `regras`, `tabelas` — no effect payload.
+ * - `ameacas` — stat blocks: absolute totals, not modifiers.
+ * - `classes_variantes.diffs` — what the variant swaps, not modifiers.
+ * - `pocoes`, `divindades`, `regras`, `tabelas`, `distincoes` — no effect payload.
  */
-const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  armas: ["properties"],
-  armaduras: ["properties"],
-  escudos: ["properties"],
-  itens: ["effects"],
-  melhorias: ["effects"],
-  encantamentos: ["efeito"],
-  materiais_especiais: ["effects"],
-  acessorios_magicos: ["efeito"],
-  magias: ["effects", "enhancements"],
-  poderes: ["effects"],
-  racas: ["attribute_bonuses", "skill_bonuses"],
-  condicoes: ["effects"],
-})
+const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  Object.fromEntries(TABELAS_COM_EFEITO.map((e) => [e.tabela, e.colunasDeEfeito])),
+)
 
-const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
+/**
+ * One model constructor per table with an effect payload; `spec/ts/registro.test.ts`
+ * checks it covers exactly the registry tables with `colunasDeEfeito`.
+ *
+ * @internal Exported only for that spec.
+ */
+export const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
   armas: Arma as unknown as EffectModelCtor,
   armaduras: Armadura as unknown as EffectModelCtor,
   escudos: Escudo as unknown as EffectModelCtor,
@@ -216,6 +219,16 @@ const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze(
   poderes: Poder as unknown as EffectModelCtor,
   racas: Raca as unknown as EffectModelCtor,
   condicoes: Condicao as unknown as EffectModelCtor,
+  complicacoes: Complicacao as unknown as EffectModelCtor,
+  armas_magicas_especificas: ArmaMagicaEspecifica as unknown as EffectModelCtor,
+  armaduras_magicas_especificas: ArmaduraMagicaEspecifica as unknown as EffectModelCtor,
+  esotericos_magicos: EsotericoMagico as unknown as EffectModelCtor,
+  itens_liturgicos: ItemLiturgico as unknown as EffectModelCtor,
+  artefatos: Artefato as unknown as EffectModelCtor,
+  bases_tipos: BaseTipo as unknown as EffectModelCtor,
+  comodos: Comodo as unknown as EffectModelCtor,
+  mobilias: Mobilia as unknown as EffectModelCtor,
+  construcoes_dominio: ConstrucaoDominio as unknown as EffectModelCtor,
 })
 
 // ── Vocabulary (built at runtime from `pericias`) ────────────────────────────
@@ -665,11 +678,25 @@ const EFFECT_TYPE_TERMS: Readonly<Record<string, readonly string[]>> = Object.fr
   move_improvement: Object.freeze(["deslocamento"]),
 })
 
+/**
+ * Typed effects that spell their modifier in PT-BR: `bonus_defesa`,
+ * `penalidade_pericia`, `reducao_custo_pm`, `aumento_cd_magia`. The prefix gives
+ * the polarity and the rest names what is modified.
+ *
+ * `bonus_inimigo` is excluded: it is a bonus for the *enemy*. So is anything
+ * temporary (`bonus_temporario`): 30 temporary PV is a total, not "+30 PV".
+ */
+const PREFIXED_MODIFIER_TYPE = /^(bonus|penalidade|reducao|aumento)_(?!inimigo$|temporari)(.+)$/
+
 /** PT-BR terms of an array element's `type`, or `undefined` when unknown. */
 function typeTermsFor(type: string): readonly string[] | undefined {
   const key = normalizeKey(type)
   if (key.length === 0) return undefined
-  return EFFECT_TYPE_TERMS[key]
+  const known = EFFECT_TYPE_TERMS[key]
+  if (known) return known
+  // `bonus_defesa` / `penalidade_pericia`: the type already names its target in PT-BR.
+  const match = PREFIXED_MODIFIER_TYPE.exec(key)
+  return match ? match[2]!.split("_") : undefined
 }
 
 /**
@@ -766,7 +793,7 @@ function isModifierType(raw: string): boolean {
   if (type.startsWith("acc_")) return true
   if (type.startsWith("set_")) return false
   if (NON_MODIFIER_TYPES.has(type)) return false
-  return MODIFIER_TYPES.has(type)
+  return MODIFIER_TYPES.has(type) || PREFIXED_MODIFIER_TYPE.test(type)
 }
 
 /** Operation implied by an array element's `type` field (rule 5). */
@@ -776,6 +803,8 @@ function operationForType(type: string): EffectOperation | undefined {
   const value = normalizeKey(type)
   if (value === "penalidade" || value === "penalty" || value === "attack_penalty") return "penalty"
   if (value === "bonus" || value === "aumenta") return "bonus"
+  const prefix = PREFIXED_MODIFIER_TYPE.exec(value)?.[1]
+  if (prefix) return prefix === "penalidade" || value.includes("_penalidade") && prefix === "aumento" ? "penalty" : "bonus"
   if (
     value === "dano" ||
     value === "outro" ||
@@ -820,14 +849,14 @@ function elementContext(
     }
   }
 
-  const skill = element["skill"]
+  const skill = element["skill"] ?? element["pericia"]
   if (typeof skill === "string") {
     const resolved = resolveTargetValue(skill, vocabulary)
     if (resolved) context.target = resolved
   }
 
   if (context.target === undefined) {
-    const attribute = element["attribute"]
+    const attribute = element["attribute"] ?? element["atributo"]
     if (typeof attribute === "string") {
       for (const token of attribute.split(/[,\s]+/)) {
         if (token.length === 0) continue
@@ -972,7 +1001,10 @@ function classifyItem(
   table: string,
   column: string
 ): EffectEvidence {
-  const gatedOut = item.valueGate === "non_modifier" || isBookkeepingLeaf(item.path)
+  const gatedOut =
+    item.valueGate === "non_modifier" ||
+    isBookkeepingLeaf(item.path) ||
+    (column === "properties" && OBJECT_STAT_KEY.test(item.ownKey))
   const hedged = isHedged(item.rawText)
   const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value))
   const operation = gatedOut ? "neutral" : detectOperation(item)
@@ -1000,6 +1032,12 @@ function classifyItem(
   return evidence
 }
 
+/**
+ * The object's own numbers inside `properties`: a shield's hit points and damage
+ * reduction, the CD to escape a net. They describe the object, not a bonus.
+ */
+const OBJECT_STAT_KEY = /^(pv|rd|cd)$/
+
 function sourcePath(table: string, column: string, path: string): string {
   const base = `${table}.${column}`
   if (path.length === 0) return base
@@ -1023,7 +1061,7 @@ const MODIFIER_SEGMENT =
  * `movement[0].value` is rejected too).
  */
 const NON_MODIFIER_SEGMENT =
-  /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|target|id|created_at|updated_at)$/
+  /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|duracao|duration|target|id|created_at|updated_at)$/
 
 /**
  * Bookkeeping **prefixes**: the same fields when they carry a qualifier
@@ -1035,10 +1073,9 @@ const NON_MODIFIER_SEGMENT =
  *
  * `duracao_`/`duration_` are here because a duration in rounds is a length of
  * time, not a magnitude (`duracao_rodadas: 3` on the poison items). Bare
- * `duracao`/`duration` are NOT listed: they only ever hold prose in this data,
- * so they never produce a value in the first place. No `duracao_*`/`duration_*`
- * key in the data is a genuine modifier (checked: only `duracao_rodadas` and
- * `duration_details` exist).
+ * `duracao`/`duration` are in {@link NON_MODIFIER_SEGMENT} ("1 rodada"). No
+ * `duracao_*`/`duration_*` key in the data is a genuine modifier (checked: only
+ * `duracao_rodadas` and `duration_details` exist).
  */
 const NON_MODIFIER_PREFIX =
   /^(custo_|preco_|price_|peso_|weight_|espaco_|pagina_|roll_min_|roll_max_|duracao_|duration_)/
@@ -1273,19 +1310,19 @@ function validateTarget(value: unknown): string | undefined {
 }
 
 /**
- * Validates `classId`, the owning-class filter.
+ * Validates an id filter (`classId`, `originId`) that names a real column
+ * value (`poderes.class_id`, `poderes.origin_id`).
  *
- * Omitted/`null` = no filter. Unlike `target`, `classId` names a real column
- * value (`poderes.class_id`), so the value is trimmed and compared exactly —
- * a class that does not exist simply yields an empty page, like any other
- * filter that matches nothing.
+ * Omitted/`null` = no filter. Unlike `target`, the value is trimmed and
+ * compared exactly — an id that does not exist simply yields an empty page,
+ * like any other filter that matches nothing.
  *
- * @throws {RangeError} when `classId` is not a non-empty string.
+ * @throws {RangeError} when `value` is not a non-empty string.
  */
-function validateClassId(value: unknown): string | undefined {
+function validateIdFilter(value: unknown, name: string): string | undefined {
   if (value === undefined || value === null) return undefined
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new RangeError("classId não pode ser vazio ou conter apenas espaços (searchEffects).")
+    throw new RangeError(`${name} não pode ser vazio ou conter apenas espaços (searchEffects).`)
   }
   return value.trim()
 }
@@ -1389,17 +1426,20 @@ function tablesForTypes(types?: EntityType[]): string[] {
  * `classId` filters entities by their `class_id` column (only `poderes` has
  * one), so "qual poder de guerreiro aumenta ataque e dano?" can be narrowed to
  * the owning class instead of walking every `"ataque"` candidate past the
- * 50-result cap. Without it the behaviour is exactly the one described above.
+ * 50-result cap. `originId` does the same for `poderes.origin_id`, the origin
+ * that grants the power; both may be combined (AND). Without them the behaviour
+ * is exactly the one described above.
  *
- * @throws {RangeError} when `target` is empty/whitespace, when `classId` is not
- *   a non-empty string, when `operation` is not
+ * @throws {RangeError} when `target` is empty/whitespace, when `classId` or
+ *   `originId` is not a non-empty string, when `operation` is not
  *   `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
  *   not a finite number, when `offset`/`limit` is negative or not an integer.
  */
 export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse {
   const rawTarget = validateTarget(options?.target)
   const operation = validateOperation(options?.operation)
-  const classId = validateClassId(options?.classId)
+  const classId = validateIdFilter(options?.classId, "classId")
+  const originId = validateIdFilter(options?.originId, "originId")
   const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
   const limit = resolveLimit(options?.limit)
   const offset = resolveOffset(options?.offset)
@@ -1408,7 +1448,7 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   const tables = tablesForTypes(options?.entityTypes)
 
   const vocabulary = loadVocabulary()
-  const { scanned, dataTokens } = scanEntities(tables, vocabulary, classId)
+  const { scanned, dataTokens } = scanEntities(tables, vocabulary, { classId, originId })
   const effectiveRequested = filterRequestedTarget(requested, dataTokens, vocabulary)
   if (effectiveRequested === null) {
     return { query: rawTarget ?? "", results: [], total: 0 }
@@ -1480,15 +1520,15 @@ function addStreamTokens(out: Set<string>, text: string): void {
  * `searchEffects` then discards requested tokens absent from that vocabulary, so
  * an unknown word cannot drag unrelated entities in through OR matching.
  *
- * `classId` narrows the scan to the entities that carry that `class_id`
- * (`poderes` is the only table with the column). Filtering here rather than
- * after classification keeps the data vocabulary consistent with the filtered
- * scope.
+ * `classId`/`originId` narrow the scan to the entities that carry that
+ * `class_id`/`origin_id` (`poderes` is the only table with the columns).
+ * Filtering here rather than after classification keeps the data vocabulary
+ * consistent with the filtered scope.
  */
 function scanEntities(
   tables: readonly string[],
   vocabulary: Vocabulary,
-  classId: string | undefined
+  filters: { classId: string | undefined; originId: string | undefined }
 ): { scanned: ScannedEffectEntity[]; dataTokens: Set<string> } {
   const scanned: ScannedEffectEntity[] = []
   const dataTokens = new Set<string>()
@@ -1500,15 +1540,22 @@ function scanEntities(
 
     for (const model of ctor.all()) {
       const plain = model.toH()
-      if (classId !== undefined) {
+      if (filters.classId !== undefined) {
         const owner = typeof plain["class_id"] === "string" ? plain["class_id"] : null
-        if (owner !== classId) continue
+        if (owner !== filters.classId) continue
+      }
+      if (filters.originId !== undefined) {
+        const origin = typeof plain["origin_id"] === "string" ? plain["origin_id"] : null
+        if (origin !== filters.originId) continue
       }
       const items: ScannedItem[] = []
 
       for (const column of columns) {
         const payload = plain[column]
         if (payload === undefined || payload === null) continue
+        // `efeito` and `effects` describe the SAME effect in two shapes: the
+        // second is only read when the first is empty, never added to it.
+        if (column === "effects" && columns.includes("efeito") && items.length > 0) continue
         for (const item of collectItems(payload, vocabulary)) items.push({ item, column })
       }
 

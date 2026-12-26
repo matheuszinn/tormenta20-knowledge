@@ -15,8 +15,14 @@
     "alongada",
     "desarmar"
   ],
-  "especial": {},
-  "description": "Chicote espinhoso e pesado forjado com técnicas cruéis dos trolls nobres de Finntroll.",
+  "especial": {
+    "efeito_adicional": {
+      "penalidade_pericia_e_dano": -2,
+      "duracao": "1 rodada",
+      "tipo": "metabolismo"
+    }
+  },
+  "description": "Feito de tiras de couro com farpas de aço nas pontas, é também um instrumento de tortura. Uma criatura que sofra dano do açoite sofre -2 em testes de perícia e rolagens de dano por 1 rodada (metabolismo).",
   "page": 394,
   "livro_id": "ameacas_de_arton"
 }

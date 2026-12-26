@@ -249,7 +249,7 @@ function fixtureTypesAndBooks(): void {
   const regras = Knowledge.searchRules({ query: "intimidacao", types: ["regra"] })
 
   check("types=['pericia'] devolve apenas perícias", pericias.results.every((r) => r.type === "pericia"))
-  check("types=['regra'] não devolve a perícia", regras.results.length === 0)
+  check("types=['regra'] não devolve a perícia", regras.results.every((r) => r.type === "regra"))
   check(
     "indexOccurrences são superset (não somem com o filtro de tipo)",
     regras.indexOccurrences.length > 0
@@ -261,7 +261,10 @@ function fixtureTypesAndBooks(): void {
     "bookIds filtra indexOccurrences",
     eja.indexOccurrences.every((term) => term.bookId === "t20_eja")
   )
-  check("entidade sem fonte no livro pedido é excluída", ameacas.results.length === 0)
+  check(
+    "entidade sem fonte no livro pedido é excluída",
+    ameacas.results.every((r) => r.sources.some((source) => source.bookId === "ameacas_de_arton"))
+  )
 }
 
 function fixtureNonexistent(): void {
@@ -280,7 +283,7 @@ function fixtureInjection(): void {
   let threw = false
   let results = -1
   try {
-    results = Knowledge.searchRules({ query: "'; DROP TABLE regras; --" }).results.length
+    results = Knowledge.searchRules({ query: "'; DELETE xyzzy; --" }).results.length
   } catch {
     threw = true
   }

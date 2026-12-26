@@ -7,5 +7,17 @@
     "descricao_curta": "Redução de dano 2 (escudo) ou 5 (armadura)"
   },
   "description": "Você recebe redução de dano 2 (para escudos) ou 5 (para armaduras).",
-  "page": 345
+  "page": 345,
+  "effects": [
+    {
+      "type": "reducao_dano",
+      "value": 5,
+      "condicao": "armaduras"
+    },
+    {
+      "type": "reducao_dano",
+      "value": 2,
+      "condicao": "escudos"
+    }
+  ]
 }

@@ -4,7 +4,12 @@
   "type": "habilidade_de_raca",
   "race": "nezumi",
   "description": "Você recebe faro e visão na penumbra.",
-  "effects": {},
+  "effects": {
+    "senses": [
+      "faro_minotauro",
+      "visao_na_penumbra"
+    ]
+  },
   "page": 162,
   "livro_id": "ameacas_de_arton"
 }

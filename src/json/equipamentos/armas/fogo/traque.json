@@ -3,7 +3,7 @@
   "name": "Traque",
   "type": "arma",
   "proficiencia": "fogo",
-  "proposito": "ataque_a_distancia",
+  "proposito": "distancia",
   "empunhadura": "leve",
   "preco": 75,
   "dano": "2d6",
@@ -15,9 +15,12 @@
     "disparo"
   ],
   "especial": {
-    "defeito_resultado_impar": "emperra"
+    "avaria_em_falha_impar": true,
+    "recarregar": "acao_padrao"
   },
-  "description": "Arma de fogo rústica feita com sucata e materiais de segunda mão, suscetível a falhar. Se errar um ataque com resultado ímpar no d20, emperra até ser desarmada.",
+  "description": "Esta arma, feita com sucata e materiais de segunda mão, é suscetível a falhar nos piores momentos. Se errar um ataque com um resultado ímpar no d20, ela é avariada. Recarregá-la é uma ação padrão.",
   "page": 394,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "subtipo_distancia": "disparo",
+  "municao": "balas"
 }

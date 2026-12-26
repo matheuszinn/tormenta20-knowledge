@@ -113,7 +113,6 @@
     "fascinar_em_massa",
     "golpe_elemental",
     "golpe_magico",
-    "ispiracao_marcial",
     "lendas_e_historias",
     "manipular",
     "manipular_em_massa",
@@ -123,7 +122,8 @@
     "cancao_assustadora",
     "melodia_curativa",
     "parodia",
-    "prestidigitacao"
+    "prestidigitacao",
+    "inspiracao_marcial"
   ],
   "progression": [
     {

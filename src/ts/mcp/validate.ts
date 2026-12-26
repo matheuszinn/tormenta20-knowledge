@@ -13,33 +13,14 @@
  */
 
 import type { EntityType, RuleEntityType } from "../knowledge/index.js"
+import { TIPOS_COM_TABELA } from "../registro.js"
 
 /**
- * The `EntityType` values the base can actually return, in the documented
- * order. `criatura` and `npc` are reserved placeholders (the Ameaças creature
- * extraction was cancelled) and are rejected on purpose.
+ * The `EntityType` values the base can actually return: one per table of the
+ * registry (`src/schema/tabelas.json`), in its order. `npc` is a reserved
+ * placeholder (NPC stat blocks are `criatura`) with no table, so it is rejected.
  */
-export const USABLE_ENTITY_TYPES: readonly EntityType[] = Object.freeze([
-  "arma",
-  "armadura",
-  "escudo",
-  "item",
-  "melhoria",
-  "encantamento",
-  "material_especial",
-  "pocao",
-  "acessorio_magico",
-  "magia",
-  "poder",
-  "classe",
-  "origem",
-  "raca",
-  "divindade",
-  "condicao",
-  "regra",
-  "pericia",
-  "tabela",
-])
+export const USABLE_ENTITY_TYPES: readonly EntityType[] = TIPOS_COM_TABELA
 
 const USABLE_ENTITY_TYPE_SET: ReadonlySet<string> = new Set(USABLE_ENTITY_TYPES)
 
@@ -196,7 +177,7 @@ function validateTypeList<T extends EntityType>(
   return types
 }
 
-/** Validates `types` (any of the 19 usable `EntityType` values). */
+/** Validates `types` (any of the 32 usable `EntityType` values). */
 export function optionalEntityTypes(value: unknown, field = "types"): EntityType[] | undefined {
   return validateTypeList(value, field, USABLE_ENTITY_TYPE_SET)
 }

@@ -20,6 +20,7 @@ Acesso: `Tormenta20.magias`
 | `counterspell` | String | Contramagia |
 | `enhancements` | Array | Aprimoramentos disponíveis |
 | `effects` | Array | Efeitos da magia |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ### Atributos de Alvo
 

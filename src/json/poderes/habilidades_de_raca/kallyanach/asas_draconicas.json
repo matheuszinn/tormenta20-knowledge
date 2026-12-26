@@ -4,7 +4,13 @@
   "type": "habilidade_de_raca",
   "race": "kallyanach",
   "description": "Você pode gastar 1 PM por rodada para voar com deslocamento de 9m. Enquanto estiver voando desta forma, você fica vulnerável.",
-  "effects": {},
+  "effects": {
+    "flight": {
+      "movement": 9,
+      "cost_pm_per_round": 1,
+      "condition_while_active": "vulneravel"
+    }
+  },
   "page": 151,
   "livro_id": "ameacas_de_arton"
 }

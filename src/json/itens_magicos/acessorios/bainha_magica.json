@@ -16,5 +16,14 @@
       }
     ]
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Arma Mágica (sem PM)",
+      "acao": "padrão",
+      "efeito": "Lança Arma Mágica em qualquer arma na bainha sem pagar PM.",
+      "custo_pm": 0
+    }
+  ]
 }

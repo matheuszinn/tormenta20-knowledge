@@ -6,7 +6,12 @@
   "subcategoria": "catalisador",
   "preco": 30,
   "espacos": 0.5,
-  "description": "Glândulas que podem ser usadas como catalisador que fornece +1 na CD dos testes de Fortitude para resistir a suas magias.",
+  "description": "Glândulas que podem ser usadas como um catalisador que fornece +1 na CD dos testes de Fortitude para resistir a suas magias.",
   "page": 397,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "requer_misticismo": true,
+  "uso": "empunhado",
+  "efeito": {
+    "bonus_cd_fortitude": 1
+  }
 }

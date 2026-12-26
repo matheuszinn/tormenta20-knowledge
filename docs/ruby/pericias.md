@@ -16,6 +16,7 @@ Perícias do sistema: atributo governante, exigência de treinamento, penalidade
 | `resistance_skill` | Integer | 1 se é usada como teste de resistência |
 | `description` | String / nil | Descrição da perícia |
 | `uses` | Array | Usos, cada um com `name`, `cd`, `trained_only` e `description` |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Atributos Válidos
 

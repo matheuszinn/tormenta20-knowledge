@@ -17,7 +17,12 @@
   "devotees": {
     "races": [
       "elfos",
+      "finntrolls",
+      "kallyanach",
+      "kobolds",
       "medusas",
+      "nagah",
+      "naidora",
       "sulfure"
     ],
     "classes": [

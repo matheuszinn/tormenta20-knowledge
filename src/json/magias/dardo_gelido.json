@@ -8,33 +8,44 @@
   "range": "curto",
   "target": {
     "amount": 1,
+    "up_to": false,
     "type": "criatura"
   },
   "duration": "instantânea",
   "resistance": {
-    "effect": "Fortitude parcial",
+    "effect": "reduz_parcial",
     "skill": "fortitude"
   },
-  "description": "Você dispara um dardo de gelo que causa 2d6 pontos de dano de frio e deixa o alvo lento por 1 rodada (Fortitude reduz dano à metade e evita a condição).",
+  "description": "Você dispara um dardo de gelo contra o alvo, que sofre 2d6 pontos de dano de frio e fica lento por 1 rodada. Passar no teste de resistência reduz o dano à metade e evita a condição.",
   "enhancements": [
     {
       "cost": 1,
       "type": "aumenta",
-      "description": "aumenta o dano em +1d6."
+      "description": "aumenta o dano em +1d6.",
+      "extra_details": null
     },
     {
       "cost": 1,
       "type": "aumenta",
-      "description": "aumenta o número de alvos em +1 (limitado pelo círculo máximo)."
+      "description": "aumenta o número de alvos em +1 (total de alvos limitado pelo círculo máximo de magia que você pode lançar).",
+      "extra_details": null
     }
   ],
   "effects": [
     {
       "type": "dano",
+      "attribute": "pv",
       "amount": "2d6",
-      "damage_type": "frio"
+      "resistance_requirement": "fortitude",
+      "extra_requirements": "fica lento por 1 rodada"
     }
   ],
   "page": 406,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "execution_details": null,
+  "effect": null,
+  "effect_details": null,
+  "counterspell": null,
+  "duration_details": null,
+  "extra_costs": null
 }

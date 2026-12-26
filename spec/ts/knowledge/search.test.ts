@@ -142,7 +142,6 @@ describe("knowledge/search", () => {
     })
 
     it("returns no results for reserved types without tables", () => {
-      expect(searchKnowledge({ query: "adaga", types: ["criatura"] }).results).toEqual([])
       expect(searchKnowledge({ query: "adaga", types: ["npc"] }).results).toEqual([])
     })
   })

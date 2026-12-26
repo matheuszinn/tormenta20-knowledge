@@ -15,9 +15,16 @@
   "preferred_weapon_note": "Ao usar um efeito que dependa de arma preferida, qualquer arma (ou outro objeto!) pode aparecer, de acordo com o mestre",
   "devotees": {
     "races": [
+      "duendes",
+      "gnolls",
       "goblins",
+      "naidora",
+      "orcs",
       "qareen",
-      "sílfides"
+      "sátiros",
+      "sílfides",
+      "tabrachi",
+      "yidishan"
     ],
     "classes": [
       "arcanistas",
@@ -25,7 +32,8 @@
       "bardos",
       "bucaneiros",
       "inventores",
-      "ladinos"
+      "ladinos",
+      "treinadores"
     ]
   },
   "granted_powers": [

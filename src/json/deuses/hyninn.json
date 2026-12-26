@@ -16,8 +16,16 @@
   "preferred_weapon": "Adaga",
   "devotees": {
     "races": [
-      "hynne",
+      "duendes",
+      "elfos-do-mar",
+      "gnolls",
       "goblins",
+      "harpias",
+      "hynne",
+      "kappa",
+      "nagah",
+      "naidora",
+      "sátiros",
       "sílfides"
     ],
     "classes": [

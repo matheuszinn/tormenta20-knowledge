@@ -9,5 +9,12 @@
   "efeito": {
     "bonus_pv": 10
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "bonus_pv",
+      "value": 10,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

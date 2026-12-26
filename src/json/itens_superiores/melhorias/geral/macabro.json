@@ -16,5 +16,17 @@
   },
   "prerequisitos": null,
   "description": "O macabro é pintado com sangue seco, esculpido na forma de uma caveira ou decorado com pedaços de orelhas, dedos e olhos. Essa aparência assustadora fornece +2 em Intimidação, mas impõe uma penalidade de –2 em Diplomacia.",
-  "page": 171
+  "page": 171,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "Intimidação",
+      "value": 2
+    },
+    {
+      "type": "penalidade_pericia",
+      "pericia": "Diplomacia",
+      "value": -2
+    }
+  ]
 }

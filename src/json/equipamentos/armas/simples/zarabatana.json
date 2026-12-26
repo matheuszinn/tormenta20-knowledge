@@ -3,7 +3,7 @@
   "name": "Zarabatana",
   "type": "arma",
   "proficiencia": "simples",
-  "proposito": "ataque_a_distancia",
+  "proposito": "distancia",
   "empunhadura": "uma_mao",
   "preco": 5,
   "dano": "1d3",
@@ -15,9 +15,16 @@
     "disparo"
   ],
   "especial": {
-    "inoculacao_veneno_bonus_cd": 2
+    "bonus_cd_veneno_inoculado": 2,
+    "pacote_municao": {
+      "quantidade": 20,
+      "preco": 2,
+      "espacos": 0.5
+    }
   },
-  "description": "Tubo longo através do qual pequenos dardos são soprados. Ideal para inocular venenos; a CD para resistir ao veneno dos dardos aumenta em +2.",
+  "description": "Pequeno tubo oco usado para disparar dardos. Causa dano mínimo, mas é excelente para inocular venenos; a CD para resistir ao veneno dos dardos aumenta em +2. Um pacote de munição contém 20 dardos, custa T$ 2 e ocupa 0,5 espaço.",
   "page": 394,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "subtipo_distancia": "disparo",
+  "municao": "dardos"
 }

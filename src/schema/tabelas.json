@@ -1,0 +1,398 @@
+{
+  "$comentario": [
+    "Registro único das tabelas de entidade. Lido por src/ts/registro.ts (seeder TS, knowledge, MCP/REST) e por bin/build_db.",
+    "Ordem: a ordem do array é a ordem canônica (desempate da busca, lista de tipos publicada nas tools).",
+    "tabela: nome em db/schema.sql. tipo: EntityType público. pasta: origem em src/json; recursiva: o seeder desce nas subpastas.",
+    "aliases: palavras (normalizadas, singular e plural) que o interpretador lê como esse tipo.",
+    "colunasDeEfeito: colunas lidas por search_effects; vazio = sem payload de efeito.",
+    "seed: 'simples' = os dois seeders leem o JSON pelas colunas de 'colunas' (valor = padrão quando o JSON omite); 'proprio' = transformação própria em cada seeder.",
+    "indice_remissivo e livros são metadados e não entram aqui."
+  ],
+  "tabelas": [
+    {
+      "tabela": "armas",
+      "tipo": "arma",
+      "pasta": "equipamentos/armas",
+      "recursiva": true,
+      "aliases": ["arma", "armas"],
+      "colunasDeEfeito": ["properties"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "armaduras",
+      "tipo": "armadura",
+      "pasta": "equipamentos/armaduras",
+      "recursiva": true,
+      "aliases": ["armadura", "armaduras"],
+      "colunasDeEfeito": ["properties"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "escudos",
+      "tipo": "escudo",
+      "pasta": "equipamentos/escudos",
+      "recursiva": false,
+      "aliases": ["escudo", "escudos"],
+      "colunasDeEfeito": ["properties"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "itens",
+      "tipo": "item",
+      "pasta": "equipamentos/itens",
+      "recursiva": true,
+      "aliases": ["item", "itens"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "melhorias",
+      "tipo": "melhoria",
+      "pasta": "itens_superiores/melhorias",
+      "recursiva": true,
+      "aliases": ["melhoria", "melhorias"],
+      "colunasDeEfeito": ["efeito", "effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "encantamentos",
+      "tipo": "encantamento",
+      "pasta": "itens_superiores/encantamentos",
+      "recursiva": true,
+      "aliases": ["encantamento", "encantamentos"],
+      "colunasDeEfeito": ["efeito", "effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "materiais_especiais",
+      "tipo": "material_especial",
+      "pasta": "itens_superiores/materiais_especiais",
+      "recursiva": false,
+      "aliases": ["material", "materiais"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "pocoes",
+      "tipo": "pocao",
+      "pasta": "itens_magicos/pocoes",
+      "recursiva": false,
+      "aliases": ["pocao", "pocoes"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "acessorios_magicos",
+      "tipo": "acessorio_magico",
+      "pasta": "itens_magicos/acessorios",
+      "recursiva": false,
+      "aliases": ["acessorio", "acessorios"],
+      "colunasDeEfeito": ["efeito", "effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "magias",
+      "tipo": "magia",
+      "pasta": "magias",
+      "recursiva": false,
+      "aliases": ["magia", "magias"],
+      "colunasDeEfeito": ["effects", "enhancements"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "poderes",
+      "tipo": "poder",
+      "pasta": "poderes",
+      "recursiva": true,
+      "aliases": ["poder", "poderes"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "classes",
+      "tipo": "classe",
+      "pasta": "classes",
+      "recursiva": false,
+      "aliases": ["classe", "classes"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "origens",
+      "tipo": "origem",
+      "pasta": "origens",
+      "recursiva": false,
+      "aliases": ["origem", "origens"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "racas",
+      "tipo": "raca",
+      "pasta": "racas",
+      "recursiva": false,
+      "aliases": ["raca", "racas"],
+      "colunasDeEfeito": ["attribute_bonuses", "skill_bonuses"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "divindades",
+      "tipo": "divindade",
+      "pasta": "deuses",
+      "recursiva": false,
+      "aliases": ["divindade", "divindades"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "condicoes",
+      "tipo": "condicao",
+      "pasta": "condicoes",
+      "recursiva": false,
+      "aliases": ["condicao", "condicoes"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "regras",
+      "tipo": "regra",
+      "pasta": "regras",
+      "recursiva": false,
+      "aliases": ["regra", "regras"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "pericias",
+      "tipo": "pericia",
+      "pasta": "pericias",
+      "recursiva": false,
+      "aliases": ["pericia", "pericias"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "tabelas",
+      "tipo": "tabela",
+      "pasta": "tabelas",
+      "recursiva": false,
+      "aliases": ["tabela", "tabelas"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "ameacas",
+      "tipo": "criatura",
+      "pasta": "ameacas",
+      "recursiva": true,
+      "aliases": ["criatura", "criaturas", "ameaca", "ameacas", "monstro", "monstros"],
+      "colunasDeEfeito": [],
+      "seed": "proprio"
+    },
+    {
+      "tabela": "distincoes",
+      "tipo": "distincao",
+      "pasta": "distincoes",
+      "recursiva": false,
+      "aliases": ["distincao", "distincoes"],
+      "colunasDeEfeito": [],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "admissao": null,
+        "marca_nome": null,
+        "marca_descricao": null,
+        "nivel_minimo": null
+      }
+    },
+    {
+      "tabela": "classes_variantes",
+      "tipo": "classe_variante",
+      "pasta": "classes_variantes",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": [],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "base_class_id": null,
+        "description": null,
+        "diffs": []
+      }
+    },
+    {
+      "tabela": "complicacoes",
+      "tipo": "complicacao",
+      "pasta": "complicacoes",
+      "recursiva": false,
+      "aliases": ["complicacao", "complicacoes"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "categoria": "geral",
+        "effects": []
+      }
+    },
+    {
+      "tabela": "armas_magicas_especificas",
+      "tipo": "arma_magica_especifica",
+      "pasta": "itens_magicos/armas_especificas",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "base_weapon": null,
+        "preco": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "armaduras_magicas_especificas",
+      "tipo": "armadura_magica_especifica",
+      "pasta": "itens_magicos/armaduras_especificas",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "subtipo": "armadura",
+        "base_item": null,
+        "preco": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "esotericos_magicos",
+      "tipo": "esoterico_magico",
+      "pasta": "itens_magicos/esotericos",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "categoria": null,
+        "preco": null,
+        "roll_min": null,
+        "roll_max": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "itens_liturgicos",
+      "tipo": "item_liturgico",
+      "pasta": "itens_magicos/itens_liturgicos",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "deities": [],
+        "subtipo": null,
+        "base_item": null,
+        "classificacao": null,
+        "preco": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "artefatos",
+      "tipo": "artefato",
+      "pasta": "itens_magicos/artefatos",
+      "recursiva": false,
+      "aliases": ["artefato", "artefatos"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "bases_tipos",
+      "tipo": "base_tipo",
+      "pasta": "bases_tipos",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "effects": []
+      }
+    },
+    {
+      "tabela": "comodos",
+      "tipo": "comodo",
+      "pasta": "comodos",
+      "recursiva": false,
+      "aliases": ["comodo", "comodos"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "effects": [],
+        "prerequisito": null
+      }
+    },
+    {
+      "tabela": "mobilias",
+      "tipo": "mobilia",
+      "pasta": "mobilias",
+      "recursiva": false,
+      "aliases": ["mobilia", "mobilias"],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "effects": [],
+        "preco": null,
+        "comodo_alvo": null
+      }
+    },
+    {
+      "tabela": "construcoes_dominio",
+      "tipo": "construcao_dominio",
+      "pasta": "construcoes_dominio",
+      "recursiva": false,
+      "aliases": [],
+      "colunasDeEfeito": ["effects"],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "description": null,
+        "categoria": null,
+        "custo": null,
+        "effects": [],
+        "prerequisito": null
+      }
+    }
+  ]
+}

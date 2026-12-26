@@ -9,9 +9,8 @@
 /**
  * The kinds of entities the knowledge base can return.
  *
- * `criatura` and `npc` are reserved for a future extension (Etapa 0.5 of the
- * SPEC was cancelled — see `docs/knowledge-query.md`). They are accepted here
- * for forward compatibility but will not appear in results today.
+ * `criatura` is any stat block of the `ameacas` table, NPCs included. `npc` stays
+ * reserved: the base has no separate NPC table, so it never appears in results.
  *
  * `pericia`, `tabela` and `acessorio_magico` are not enumerated in the SPEC
  * §5.1 union but are real tables in the database with public `EntityType`s.
@@ -36,8 +35,20 @@ export type EntityType =
   | "regra"
   | "pericia"
   | "tabela"
-  | "criatura" // reserved — Etapa 0.5 cancelled
-  | "npc"; // reserved — Etapa 0.5 cancelled
+  | "criatura"
+  | "distincao"
+  | "classe_variante"
+  | "complicacao"
+  | "arma_magica_especifica"
+  | "armadura_magica_especifica"
+  | "esoterico_magico"
+  | "item_liturgico"
+  | "artefato"
+  | "base_tipo"
+  | "comodo"
+  | "mobilia"
+  | "construcao_dominio"
+  | "npc"; // reserved — no table; creatures and NPCs alike are `criatura`
 
 /**
  * A single place where an entity appears: a book and page.

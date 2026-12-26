@@ -11,5 +11,13 @@
       "sabedoria": 1
     }
   },
-  "page": 351
+  "page": 351,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "sabedoria",
+      "value": 1,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

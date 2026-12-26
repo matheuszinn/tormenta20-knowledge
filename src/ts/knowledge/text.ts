@@ -48,6 +48,19 @@ export const STRUCTURED_KEYS: ReadonlySet<string> = new Set([
   "proficiencies",
   "applicable_to",
   "longevidade",
+  // ameacas
+  "tipo",
+  "subtipo",
+  "tamanho",
+  "grupo",
+  "visao",
+  // demais tabelas vindas do upstream
+  "base_weapon",
+  "base_item",
+  "base_class_id",
+  "classificacao",
+  "comodo_alvo",
+  "marca_nome",
   "devotos",
 ])
 
@@ -88,6 +101,20 @@ export const EFFECT_KEYS: ReadonlySet<string> = new Set([
   "target",
   "resistance",
   "extra_costs",
+  // ameacas
+  "ataques",
+  "poderes_especiais",
+  "imunidades",
+  "resistencias",
+  "vulnerabilidades",
+  "pericias",
+  "equipamento",
+  "tesouro",
+  // distincoes / classes_variantes / construcoes_dominio
+  "admissao",
+  "marca_descricao",
+  "diffs",
+  "prerequisito",
 ])
 
 /** Order used when emitting `matchedBy` (stable and documented). */

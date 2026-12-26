@@ -28,6 +28,8 @@ module Tormenta20
     #   @return [String, nil] Price modifier when using this material
     # @!attribute [rw] effects
     #   @return [Array<String>, nil] Effects provided by this material
+    # @!attribute [rw] typed_effects
+    #   @return [Hash] Same effects as lists of typed objects, keyed by item type
     class MaterialEspecial < Base
       self.table_name = "materiais_especiais"
 
@@ -44,7 +46,8 @@ module Tormenta20
           description: description,
           applicable_to: applicable_to,
           price_modifier: price_modifier,
-          effects: effects
+          effects: effects,
+          typed_effects: typed_effects
         }.compact
       end
     end

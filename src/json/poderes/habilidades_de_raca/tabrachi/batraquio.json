@@ -4,7 +4,10 @@
   "type": "habilidade_de_raca",
   "race": "tabrachi",
   "description": "Você recebe visão na penumbra e deslocamento de natação igual ao seu deslocamento terrestre.",
-  "effects": {},
+  "effects": {
+    "vision": "baixa_luminosidade",
+    "swim_speed_equals_land_speed": true
+  },
   "page": 37,
   "livro_id": "ameacas_de_arton"
 }

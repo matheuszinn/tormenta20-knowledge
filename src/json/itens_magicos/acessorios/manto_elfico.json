@@ -11,5 +11,12 @@
       "furtividade": 5
     }
   },
-  "page": 351
+  "page": 351,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "Furtividade",
+      "value": 5
+    }
+  ]
 }

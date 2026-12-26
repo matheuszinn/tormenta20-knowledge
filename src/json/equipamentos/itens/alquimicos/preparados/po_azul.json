@@ -6,7 +6,14 @@
   "subcategoria": "preparado",
   "preco": 150,
   "espacos": 0.5,
-  "description": "Composto estimulante de mana que permite recuperar 1d4 PM quando consumido.",
+  "description": "Saquinho de couro com pó feito a partir de uma planta exótica de Galrasia, capaz de absorver energia mágica ambiente. Inalar o pó é uma ação completa e recupera 2d4 PM.",
   "page": 398,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "inalado",
+  "acoes": {
+    "inalar": "completa"
+  },
+  "efeito": {
+    "recupera_pm": "2d4"
+  }
 }

@@ -16,7 +16,10 @@
   "preferred_weapon": "Adaga",
   "devotees": {
     "races": [
-      "medusas"
+      "finntrolls",
+      "medusas",
+      "nagah",
+      "tabrachi"
     ],
     "classes": [
       "arcanistas",

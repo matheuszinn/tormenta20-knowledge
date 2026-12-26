@@ -11,5 +11,11 @@
     "precisa"
   ],
   "description": "A arma é feita com material denso, fazendo com que seus golpes tenham impacto terrível. O multiplicador de crítico da arma aumenta em 1 ponto. Uma arma não pode ser maciça e precisa.",
-  "page": 171
+  "page": 171,
+  "effects": [
+    {
+      "type": "multiplicador_critico",
+      "value": 1
+    }
+  ]
 }

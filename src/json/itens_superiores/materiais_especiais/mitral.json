@@ -42,5 +42,46 @@
     "esoterico"
   ],
   "description": "Metal raro e valioso, o mitral é prateado, brilhante e mais leve que aço. Itens de mitral ocupam –1 espaço (mínimo 1).",
-  "page": 173
+  "page": 173,
+  "effects": {
+    "arma": [
+      {
+        "type": "margem_ameaca",
+        "value": 1
+      }
+    ],
+    "armadura_leve": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 2
+      }
+    ],
+    "armadura_pesada": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 2
+      },
+      {
+        "type": "aplica_atributo_defesa",
+        "atributo": "destreza",
+        "value": 2
+      }
+    ],
+    "escudo": [
+      {
+        "type": "reducao_penalidade_armadura",
+        "value": 2
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "custo_extra_pm",
+        "value": 2
+      },
+      {
+        "type": "aumento_cd_magia",
+        "value": 2
+      }
+    ]
+  }
 }

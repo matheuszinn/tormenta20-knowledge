@@ -8,34 +8,59 @@
   "range": "pessoal",
   "duration": "sustentada",
   "resistance": {
-    "effect": "Reflexos reduz parcial",
+    "effect": "reduz_parcial",
     "skill": "reflexos"
   },
-  "description": "Um açoite de fogo surge em sua mão. Como ação padrão causa 2d6 pontos de dano de fogo em alcance curto e deixa o alvo em chamas e enredado enquanto durarem as chamas (Reflexos reduz à metade e evita chamas).",
+  "description": "Um açoite de fogo surge em uma de suas mãos com a qual possa empunhar uma arma (essa mão fica ocupada pela duração da magia). Você pode usar uma ação padrão para causar 2d6 pontos de dano de fogo com o açoite em uma criatura em alcance curto e deixá-la em chamas e enredada enquanto estiver em chamas dessa forma. Passar na resistência reduz o dano à metade e evita as chamas.",
   "enhancements": [
     {
       "cost": 2,
       "type": "muda",
-      "description": "muda a execução para movimento."
+      "description": "muda a execução para movimento.",
+      "extra_details": null
     },
     {
       "cost": 2,
       "type": "muda",
-      "description": "muda o dano para 4d6. Requer 2º círculo."
+      "description": "muda o dano para 4d6. Requer 2º círculo.",
+      "extra_details": {
+        "requirement": "2_circulo"
+      }
     },
     {
       "cost": 5,
       "type": "muda",
-      "description": "muda o dano para 6d6. Requer 3º círculo."
+      "description": "muda o dano para 6d6. Requer 3º círculo.",
+      "extra_details": {
+        "requirement": "3_circulo"
+      }
     }
   ],
   "effects": [
     {
       "type": "dano",
+      "attribute": "pv",
       "amount": "2d6",
-      "damage_type": "fogo"
+      "resistance_requirement": "reflexos",
+      "extra_requirements": "deixa em chamas e enredada"
     }
   ],
   "page": 406,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "execution_details": null,
+  "target": {
+    "amount": 1,
+    "up_to": false,
+    "type": "criatura"
+  },
+  "effect": "açoite de chamas criado em sua mão",
+  "effect_details": {
+    "shape": null,
+    "dimension": null,
+    "size": null,
+    "other_details": "a mão que empunha o açoite fica ocupada pela duração da magia"
+  },
+  "counterspell": null,
+  "duration_details": null,
+  "extra_costs": null
 }

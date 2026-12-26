@@ -33,7 +33,8 @@
   },
   "files": [
     "dist",
-    "db/tormenta20.sqlite3"
+    "db/tormenta20.sqlite3",
+    "src/schema/tabelas.json"
   ],
   "scripts": {
     "build": "tsc",
@@ -43,6 +44,7 @@
     "coverage": "vitest run --coverage",
     "docs": "typedoc",
     "seed": "tsx src/ts/seeder.ts",
+    "sync:upstream": "tsx scripts/sync-upstream.ts",
     "dev": "tsx src/ts/index.ts",
     "prepublishOnly": "npm run seed && npm run build"
   },

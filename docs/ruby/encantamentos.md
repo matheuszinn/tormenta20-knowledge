@@ -2,7 +2,7 @@
 
 Acesso: `Tormenta20.encantamentos`
 
-Encantamentos mágicos aplicáveis a armas ou a armaduras e escudos. Diferente de `Melhoria`, que é para itens superiores. **53 registros** na base (`encantamentos`): 28 de arma e 25 de armadura/escudo.
+Encantamentos mágicos aplicáveis a armas, armaduras e escudos, esotéricos e acessórios. Diferente de `Melhoria`, que é para itens superiores. **161 registros** na base (`encantamentos`): 65 de arma, 62 de armadura/escudo, 26 de esotérico e 8 de acessório; 32 são maldições.
 
 ## Atributos
 
@@ -11,11 +11,13 @@ Encantamentos mágicos aplicáveis a armas ou a armaduras e escudos. Diferente d
 | `id` | String | Identificador único |
 | `name` | String | Nome do encantamento |
 | `description` | String / nil | Descrição completa |
-| `categoria` | String | `"arma"` ou `"armadura"` |
+| `categoria` | String | `"arma"`, `"armadura"`, `"esoterico"` ou `"acessorio"` |
 | `escudo_only` | Integer | 1 se só se aplica a escudos |
 | `conta_como_dois` | Integer | 1 se ocupa dois slots de encantamento |
 | `prerequisitos` | Array | IDs de encantamentos exigidos |
 | `efeito` | Hash | Efeitos mecânicos estruturados |
+| `maldicao` | Integer | É maldição |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)
 
@@ -66,7 +68,7 @@ end
 
 # Contar por categoria
 Tormenta20.encantamentos.group(:categoria).count
-# => { "arma" => 28, "armadura" => 25 }
+# => { "acessorio" => 8, "arma" => 65, "armadura" => 62, "esoterico" => 26 }
 ```
 
 ## Notas
@@ -74,3 +76,12 @@ Tormenta20.encantamentos.group(:categoria).count
 - `categoria` é `"armadura"` tanto para armaduras quanto para escudos; `escudo_only` separa os exclusivos de escudo (2 registros).
 - `prerequisitos` é uma lista de `id`s de outros encantamentos (ex.: `guardiao` exige `defensor`), não de objetos.
 - `efeito` é JSON livre — as chaves variam por encantamento (`dano_extra`, `descricao_curta`, …).
+
+## `efeito` e `effects`
+
+São duas colunas, e uma nunca é copiada para a outra:
+
+- `efeito`: objeto com chaves em português, a forma deste projeto.
+- `effects`: lista tipada (`[{ "type": "bonus_defesa", "value": 2 }]`), a forma do upstream.
+
+Um registro pode trazer só uma delas. A busca usa `efeito` e recorre a `effects` quando ele está vazio.

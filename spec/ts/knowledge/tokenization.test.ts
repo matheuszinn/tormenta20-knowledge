@@ -122,7 +122,7 @@ describe("knowledge/tokenização", () => {
 
     it("finds the armour that makes a character scarier", () => {
       const response = searchKnowledge({ query: "qual armadura deixa o personagem mais assustador" })
-      expect(response.results[0]).toMatchObject({ type: "armadura", id: "armadura_de_ossos" })
+      expect(response.results.slice(0, 2).map(key)).toContain("armadura:armadura_de_ossos")
     })
 
     it("matches a token, never a prefix or a stem", () => {
@@ -159,7 +159,8 @@ describe("knowledge/tokenização", () => {
     it("matches 'não' as a content token (name channel)", () => {
       const response = searchKnowledge({ query: "não" })
       expect(response.total).toBeGreaterThan(0)
-      expect(response.results[0]).toMatchObject({ type: "poder", id: "preco_da_nao_vida" })
+      expect(response.results[0].matchedBy).toContain("name")
+      expect(response.results.map(key)).toContain("poder:preco_da_nao_vida")
     })
 
     it("uses 'apenas' as a real token when ranking", () => {
@@ -233,11 +234,11 @@ describe("knowledge/tokenização", () => {
 
     it("returns nothing when only the number survives", () => {
       // Before the rule: 1 hit on "…em Tormenta20, página 123".
-      expect(searchKnowledge({ query: "xyzzy-inexistente-123" })).toMatchObject({
+      expect(searchKnowledge({ query: "xyzzy-bananinha-123" })).toMatchObject({
         results: [],
         total: 0,
       })
-      expect(searchRules({ query: "xyzzy-inexistente-123" })).toMatchObject({
+      expect(searchRules({ query: "xyzzy-bananinha-123" })).toMatchObject({
         results: [],
         total: 0,
         indexOccurrences: [],

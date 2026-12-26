@@ -18,8 +18,12 @@
     "races": [
       "aggelus",
       "elfos",
+      "gnolls",
       "hynne",
-      "qareen"
+      "qareen",
+      "pteros",
+      "sátiros",
+      "velocis"
     ],
     "classes": [
       "bardos",

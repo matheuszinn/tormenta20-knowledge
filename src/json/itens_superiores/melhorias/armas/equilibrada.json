@@ -8,5 +8,11 @@
   },
   "prerequisitos": null,
   "description": "Uma arma equilibrada é forjada com o balanço perfeito, o que facilita movimentos complexos. Ela fornece +2 em testes de manobras (desarmar, quebrar etc.).",
-  "page": 171
+  "page": 171,
+  "effects": [
+    {
+      "type": "bonus_manobra",
+      "value": 2
+    }
+  ]
 }

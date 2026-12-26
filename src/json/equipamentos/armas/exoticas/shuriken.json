@@ -3,7 +3,7 @@
   "name": "Shuriken",
   "type": "arma",
   "proficiencia": "exotica",
-  "proposito": "ataque_a_distancia",
+  "proposito": "distancia",
   "empunhadura": "leve",
   "preco": 1,
   "dano": "1d4",
@@ -15,9 +15,14 @@
     "arremesso"
   ],
   "especial": {
-    "ataque_adicional": "Uma vez por rodada ao atacar com shuriken, gaste 1 PM para um ataque adicional contra o mesmo alvo."
+    "ataque_adicional_mesmo_alvo": {
+      "custo_pm": 1,
+      "frequencia": "1x_por_rodada",
+      "gratis_com": "arremesso_multiplo"
+    }
   },
-  "description": "Projéteis de arremesso em forma de estrela. Permite desferir rajadas rápidas contra o mesmo alvo.",
+  "description": "Pequenos projéteis metálicos para arremesso, em forma de estrelas ou dardos. Uma vez por rodada, quando ataca com uma shuriken, você pode gastar 1 PM para fazer um ataque adicional de shuriken contra o mesmo alvo. Se tiver Arremesso Múltiplo, em vez disso você não paga PM para usar esse poder.",
   "page": 394,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "subtipo_distancia": "arremesso"
 }

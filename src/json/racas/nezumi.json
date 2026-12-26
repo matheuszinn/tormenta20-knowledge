@@ -1,10 +1,10 @@
 {
   "id": "nezumi",
   "name": "Nezumi",
-  "description": "Humanoides ratos sobreviventes nativos das ilhas de Tamu-ra, conhecidos pela resiliência, velocidade e engenho rústico.",
+  "description": "Pessoas-ratos de pelagem cinzenta, grandes orelhas, focinhos alongados, olhos vermelhos e garras ameaçadoras, quase todos marcados por cicatrizes e pedaços faltantes de orelhas e caudas. Antigos rivais dos humanos pela posse de Tamu-ra, hoje tentam deixar as diferenças de lado para reconstruir a ilha. Para os nezumi, considerar alguém \"inimigo\" é um sinal de respeito — uma vida sem adversários é uma vida vazia.",
   "size": "pequeno",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "constituicao": 2,
@@ -14,6 +14,7 @@
   "skill_bonuses": [],
   "racial_abilities": [
     "empunhadura_poderosa_nezumi",
+    "pequeno_mas_nao_metade",
     "roedor",
     "sentidos_murideos"
   ],

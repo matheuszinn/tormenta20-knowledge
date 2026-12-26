@@ -36,6 +36,8 @@ module Tormenta20
     #   @return [String, nil] Associated origin ID (for unique origin powers)
     # @!attribute [rw] deities
     #   @return [Array<String>] Deities that grant this power
+    # @!attribute [rw] data
+    #   @return [Hash] Remaining JSON fields without a column (+race+, +choices+, +race_scope+…)
     class Poder < Base
       self.table_name = "poderes"
       self.inheritance_column = nil
@@ -53,6 +55,9 @@ module Tormenta20
         poder_combate
         poder_destino
         poder_magia
+        poder_de_raca
+        poder_de_grupo
+        poder_distincao
       ].freeze
 
       validates :id, presence: true, uniqueness: true
@@ -124,6 +129,33 @@ module Tormenta20
       #   @return [ActiveRecord::Relation<Poder>]
       scope :by_deity, ->(deity_id) { where("json_extract(deities, '$') LIKE ?", "%#{deity_id}%") }
 
+      # @!method poderes_distincao
+      #   Filter distinction powers.
+      #   @return [ActiveRecord::Relation<Poder>]
+      scope :poderes_distincao, -> { where(type: "poder_distincao") }
+
+      # @!method by_distincao(distincao_id)
+      #   Filter powers belonging to a specific distinction.
+      #   @param distincao_id [String] Distinction ID
+      #   @return [ActiveRecord::Relation<Poder>]
+      scope :by_distincao, ->(distincao_id) { where(distincao_id: distincao_id) }
+
+      # @!method by_class(class_id)
+      #   Filter class powers belonging to a specific class.
+      #   @param class_id [String] Class ID
+      #   @return [ActiveRecord::Relation<Poder>]
+      scope :by_class, ->(class_id) { where(class_id: class_id) }
+
+      # @!method poderes_de_raca
+      #   Filter race-restricted general powers (Heróis de Arton).
+      #   @return [ActiveRecord::Relation<Poder>]
+      scope :poderes_de_raca, -> { where(type: "poder_de_raca") }
+
+      # @!method poderes_de_grupo
+      #   Filter group powers (Heróis de Arton).
+      #   @return [ActiveRecord::Relation<Poder>]
+      scope :poderes_de_grupo, -> { where(type: "poder_de_grupo") }
+
       # @!endgroup
 
       # Convert power to a hash representation.
@@ -136,9 +168,13 @@ module Tormenta20
           type: type,
           description: description,
           effects: effects,
+          costs: costs,
           prerequisites: prerequisites,
           origin_id: origin_id,
-          deities: deities
+          class_id: class_id,
+          distincao_id: distincao_id,
+          deities: deities,
+          data: data
         }.compact
       end
     end

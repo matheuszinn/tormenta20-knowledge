@@ -11,9 +11,9 @@
       "value": 10
     },
     {
-      "type": "feature",
+      "type": "skill_training",
       "sub_type": "hard",
-      "id": "guerra"
+      "skill": "guerra"
     }
   ],
   "effects": "ver_texto",

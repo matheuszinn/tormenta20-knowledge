@@ -10,7 +10,7 @@ describe("Encantamento", () => {
     for (const e of Encantamento.all()) {
       expect(e.id).toBeTruthy()
       expect(e.name).toBeTruthy()
-      expect(["arma", "armadura"]).toContain(e.categoria)
+      expect(["arma", "armadura", "esoterico", "acessorio"]).toContain(e.categoria)
     }
   })
 
@@ -32,12 +32,23 @@ describe("Encantamento", () => {
       result.forEach((e) => expect(e.categoria).toBe("armadura"))
     })
 
-    it("armas + armadurasEscudos cover every encantamento", () => {
-      expect(Encantamento.armas().count() + Encantamento.armadurasEscudos().count()).toBe(Encantamento.count())
+    it("the four categories cover every encantamento", () => {
+      const known = new Set(["arma", "armadura", "esoterico", "acessorio"])
+      for (const e of Encantamento.all()) expect(known).toContain(e.categoria)
+      expect(Encantamento.armas().count()).toBeGreaterThan(0)
+      expect(Encantamento.armadurasEscudos().count()).toBeGreaterThan(0)
     })
 
     it("escudoOnly returns only shield-exclusive enchantments", () => {
       Encantamento.escudoOnly().all().forEach((e) => expect(e.escudoOnly).toBe(true))
+    })
+
+    it("maldicoes returns only cursed enchantments", () => {
+      Encantamento.maldicoes().all().forEach((e) => expect(e.maldicao).toBe(true))
+    })
+
+    it("naoMaldicoes excludes cursed enchantments", () => {
+      Encantamento.naoMaldicoes().all().forEach((e) => expect(e.maldicao).toBe(false))
     })
   })
 
@@ -46,5 +57,16 @@ describe("Encantamento", () => {
     const h = e.toH()
     expect(typeof h.escudo_only).toBe("boolean")
     expect(typeof h.conta_como_dois).toBe("boolean")
+    expect(typeof h.maldicao).toBe("boolean")
+  })
+
+  it("every encantamento has a non-empty effects array of typed objects", () => {
+    for (const e of Encantamento.all()) {
+      expect(Array.isArray(e.effects)).toBe(true)
+      expect(e.effects.length).toBeGreaterThan(0)
+      for (const effect of e.effects as Record<string, unknown>[]) {
+        expect(typeof effect.type).toBe("string")
+      }
+    }
   })
 })

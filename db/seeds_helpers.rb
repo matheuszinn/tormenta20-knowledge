@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
-# Shared helpers for the two seeders (bin/build_db and db/seeds.rb).
+# Helpers for the Ruby seeder (bin/build_db). The TypeScript seeder
+# (src/ts/seeder.ts) has its own copy of the same transforms; parity between the
+# two is enforced by scripts/check-seeder-parity.ts.
 #
-# This file is intentionally dependency-free so it can be loaded by both the
-# raw-SQL seeder (bin/build_db) and the ActiveRecord seeder (db/seeds.rb).
+# This file is intentionally dependency-free so it can be loaded by bin/build_db
+# and by unit specs without opening the database.
 module Tormenta20
-  # Import helpers shared by the JSON seeders (bin/build_db, db/seeds.rb).
+  # Import helpers for the Ruby JSON seeder (bin/build_db).
   module Seeds
     # Top-level item JSON keys that represent animal partner blocks. They are
     # not columns of the `itens` table, so they must be folded into the
@@ -21,9 +23,9 @@ module Tormenta20
     # `restricoes`) and the `isento_restricao_cavalgar_combate` flag are merged
     # into the same payload.
     #
-    # Accepts either string-keyed (bin/build_db) or symbol-keyed (db/seeds.rb)
-    # hashes; the returned hash is keyed with symbols at the top level (nested
-    # values keep the key type they came in with).
+    # Accepts either string-keyed (bin/build_db) or symbol-keyed hashes; the
+    # returned hash is keyed with symbols at the top level (nested values keep
+    # the key type they came in with).
     #
     # @param data [Hash] raw item JSON (string- or symbol-keyed)
     # @return [Hash{Symbol => Object}] effects payload (empty hash when the item

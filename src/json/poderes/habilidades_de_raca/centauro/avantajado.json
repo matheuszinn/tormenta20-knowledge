@@ -4,7 +4,10 @@
   "type": "habilidade_de_raca",
   "race": "centauro",
   "description": "Seu tamanho é Grande e seu deslocamento é 12m.",
-  "effects": {},
+  "effects": {
+    "size": "grande",
+    "movement": 12
+  },
   "page": 105,
   "livro_id": "ameacas_de_arton"
 }

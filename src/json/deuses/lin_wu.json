@@ -16,7 +16,11 @@
   "preferred_weapon": "Katana",
   "devotees": {
     "races": [
-      "anões"
+      "anões",
+      "kaijin",
+      "kappa",
+      "mashin",
+      "tengu"
     ],
     "classes": [
       "cavaleiros",

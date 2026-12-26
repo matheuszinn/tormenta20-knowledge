@@ -17,7 +17,9 @@
   "devotees": {
     "races": [
       "golens",
-      "kliren"
+      "kliren",
+      "mashin",
+      "tengu"
     ],
     "classes": [
       "arcanistas",

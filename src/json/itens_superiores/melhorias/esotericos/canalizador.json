@@ -8,5 +8,11 @@
   },
   "prerequisitos": null,
   "description": "O esotérico possui uma gema mística que permite que você canalize mais mana do que normalmente seria capaz. O máximo de PM que você pode gastar em magias aumenta em +1.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "aumento_limite_pm",
+      "value": 1
+    }
+  ]
 }

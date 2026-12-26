@@ -4,18 +4,59 @@ Compact notes for OpenCode sessions working in this repo. Skip what's obvious fr
 
 ## What this repo is
 
-Tri-language library (Ruby, TypeScript, Python) exposing Tormenta20 TTRPG data through the **same SQLite database** (`db/tormenta20.sqlite3`). JSON files in `src/json/` are the source of truth; the DB and the language bindings are generated artifacts.
+Two-language library (Ruby, TypeScript) exposing Tormenta20 TTRPG data through the **same SQLite database** (`db/tormenta20.sqlite3`). JSON files in `src/json/` are the source of truth; the DB and the language bindings are generated artifacts.
 
 - `src/json/**` — gold-master data
 - `db/schema.sql` — single schema
 - `db/tormenta20.sqlite3` — **generated** (gitignored content; `npm run seed` / `rake build_db`)
 - `src/ruby/tormenta20/**` — Ruby models + entrypoint (`require 'tormenta20'`)
 - `src/ts/**` — TS models + entrypoint (re-exports from `src/ts/index.ts`)
-- `src/python/**` — Python bindings (lightweight)
-- `db/seeds.rb` and `src/ts/seeder.ts` — **two parallel seeders** writing the same DB
-- `docs/{ruby,ts}/` — referência por model, **escrita à mão** (21 models × 2 linguagens), servida por `docs/viewer.html`; `npm run docs` (typedoc) gera `docs/typedoc/`
+- `src/python/**` — placeholder; there are no working Python bindings
+- `bin/build_db` (Ruby) and `src/ts/seeder.ts` (TS) — **exactly two seeders**, writing the same DB, both covered by the parity check (see gotchas 4 and 9). There is no runtime seeder: a missing `.sqlite3` raises `Tormenta20::DatabaseMissingError`
+- `src/ts/knowledge/**` — Knowledge Engine: lexical, deterministic search over the same DB (`searchKnowledge`, `getEntity`, `searchRules`, `searchEffects`, `interpretQuestion`)
+- `src/ts/mcp/**` — MCP server over the knowledge tools (`bin: tormenta20-mcp`, stdio); SDK is an optional peer dep
+- `src/ts/rest/**` — REST server delegating to the same tool contract (`bin: tormenta20-rest`, `node:http`)
+- `docs/{ruby,ts}/` — referência por model, **escrita à mão** (34 models × 2 linguagens), servida por `docs/viewer.html`; `npm run docs` (typedoc) gera `docs/typedoc/`
+- `docs/{knowledge-query,mcp,rest,release}.md` — audit/state of the Knowledge Engine, MCP, REST and the release procedure; `eval/` + `scripts/` — versioned evaluation sets and verification scripts
 
-Three parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`.
+- `upstream/**` + `scripts/sync-upstream.ts` — how this project absorbs data from its upstream (see "Upstream")
+
+- `src/schema/tabelas.json` — **table registry**: one entry per entity table (table, public `EntityType`, source folder, interpreter aliases, effect columns, simple vs own seed). Read by both seeders, the Knowledge Engine and MCP/REST (`src/ts/registro.ts`); ships in the npm package
+
+The parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`. For a new table, follow "Adding a table" below.
+
+## Adding a table
+
+Lists of tables are derived from the registry, not repeated by hand: the simple seeders (`SIMPLE_TABLES` in both), `TABLE_TO_ENTITY_TYPE`, the `search_effects` scope and `SOURCE_COLUMNS`, `EFFECT_ENTITY_TYPES` (the MCP descriptions), `USABLE_ENTITY_TYPES`, the interpreter's type words, the `bin/build_db` summary and the key-coverage spec. A new table whose JSON keys are its column names (`seed: "simples"`) needs:
+
+1. `db/schema.sql` — the `CREATE TABLE` (and its indexes).
+2. `src/schema/tabelas.json` — one entry: `tabela`, `tipo`, `pasta`, `recursiva`, `aliases` (normalized singular/plural; `[]` if the interpreter should not route to it), `colunasDeEfeito`, `seed: "simples"` and `colunas` (column → value stored when the JSON omits it). Order matters: it is the canonical tie-breaker and the order the tools publish.
+3. `src/ts/knowledge/types.ts` — the value in the `EntityType` union, and the same key in `UNION_SEM_NPC` in `spec/ts/registro.test.ts` (`tsc -p tsconfig.check.json` fails until both agree).
+4. TS model: `src/ts/models/<nome>.ts` + export in `src/ts/index.ts`, and its entry in `TABLE_TO_MODEL` of `src/ts/knowledge/search.ts` (and of `effects.ts` when `colunasDeEfeito` is not empty).
+5. Ruby model: `src/ruby/tormenta20/models/<nome>.rb` (loaded by the glob) + the accessor in `src/ruby/tormenta20.rb`.
+6. Recommended: curated fields in `src/ts/knowledge/entity.ts`, model specs, `docs/{ts,ruby}/<tabela>.md`, `docs/nav.js`, the README table.
+
+A table with its own transform (`seed: "proprio"`) also needs its `seed<X>` function in `src/ts/seeder.ts` **and** in `bin/build_db`. `spec/ts/registro.test.ts` fails if the schema has a table the registry lacks, if a declared column does not exist, if a folder with JSON has no table, or if the model maps do not cover the registry. Then: delete `db/tormenta20.sqlite3`, `npm run seed`, `npx tsx scripts/check-seeder-parity.ts`, `npm test`.
+
+## Upstream
+
+This is its own project, not a mirror: it started as a fork and keeps pulling new records from upstream. **Read `upstream/README.md` before touching anything that came from there.**
+
+- Never resolve `src/json/**` with git's line merge. `npm run sync:upstream` does a field-level three-way merge (base = last synced upstream commit, in `upstream/sync.json`); it is a dry run until you pass `-- --aplicar`.
+- Conflicts keep **our** value. A field where upstream is right goes in `upstream/regras.json` with a `motivo`; never hand-patch the result, the next sync would undo it.
+- `upstream/DIVERGENCIAS.md` is generated. Do not edit it.
+- Same content, two shapes: `efeito` is ours (keyed object), `effects` is upstream's (typed list). `melhorias`, `encantamentos` and `acessorios_magicos` have both columns; `materiais_especiais` has `effects` (ours) and `typed_effects`. Never copy one into the other.
+- Leftover keys without a column go to `poderes.data` / `itens.data`, so no field is lost silently.
+
+## Knowledge Engine, MCP, REST — the contract
+
+All three layers share one contract: results carry `sources` (book/page), `matchedBy`, and evidence, and an AI host calls the same 4 tools (`search_knowledge`, `get_entity`, `search_effects`, `search_rules`) via `callTool(name, args)` in `src/ts/mcp/tools/index.ts`. REST routes and MCP handlers both delegate to `callTool`, so their payloads are identical (tested).
+
+- **No LLM, no network, no AI credentials in this repo.** Search is lexical + deterministic; synonyms live in the versioned `src/ts/knowledge/synonyms.ts`; NL routing in `src/ts/knowledge/interpreter.ts`.
+- **Evidence classes are part of the API**: `matchKind: "content" | "index"` (rules) and `classification: "structured" | "text_match" | "unclassified"` (effects). Never promote a prose mention to proven data; never infer `+N` without a numeric field.
+- **Provenance without a page**: a record with no index row reports the book from `livro_id` and omits `page`. `livro_id = "t20_eja"` with no index row reports nothing, because it is also the column default. Never guess a page.
+- **Page convention** for extracted data is the printed folio (see below); basic-book files still carry PDF numbers (conversion pending).
+- Full state, measurements and decisions: `docs/knowledge-query.md` (§18–§19 for Etapas 7–8).
 
 ## Workflow — per-step validation (knowledge engine work)
 
@@ -44,11 +85,21 @@ step individually** discipline:
    before the human has validated it.
 
 Validation scripts live under `scripts/`. Naming: `validate-etapa<N>.ts`
-matching the Etapa being shipped.
+matching the Etapa being shipped (`validate-etapa1.ts` … `validate-etapa5.ts`
+exist; Etapas 6–8 are validated through the eval scripts and the suites).
+
+## Estado das Etapas (SPEC §11)
+
+- **0–5 ✓ concluídas.** Etapa 0 (audit/baseline), 1 (result model), 2 (search API), 3 (rules/index), 4 (effects), 5 (MCP).
+- **6 — implementada, aguardando validação do maintainer.** Gate adiado; o próximo release decidido é **2.0.0** (ids únicos por poder são breaking).
+- **7 — REST entregue; embeddings descartados** (gate do SPEC §6.5 não satisfeito pela medição); **LLM no repositório não entra** (a IA vive no cliente).
+- **8 — implementada, aguardando validação do maintainer.** Busca em linguagem natural: tokenização, sinônimos, campos curados no payload, interpretador determinístico.
+- **Backlog aberto:** `docs/knowledge-query.md` §19.6 (conversão de páginas do livro básico para folio impresso, 5 entradas de índice, ampliar golden NL). Itens 1 (embeddings) e 4 (`originId`) foram feitos — §19.7 e §19.8.
+- **Never mark an Etapa ✓ in the SPEC before the maintainer validates it.**
 
 ## JSON key convention: follow the basic book
 
-**There is no single rule — each entity has its own house style.** Look at the existing basic book entries (`livro_id: null` or `livro_id: "t20_eja"`) in the same directory and mirror the same key names. The two seeders (`db/seeds.rb`, `src/ts/seeder.ts`) handle the translation to DB columns; the JSON itself stays in the convention its directory uses.
+**There is no single rule — each entity has its own house style.** Look at the existing basic book entries (`livro_id: null` or `livro_id: "t20_eja"`) in the same directory and mirror the same key names. The two active seeders (`bin/build_db`, `src/ts/seeder.ts`) handle the translation to DB columns; the JSON itself stays in the convention its directory uses.
 
 **The pattern per directory, as it actually exists today:**
 
@@ -66,9 +117,11 @@ matching the Etapa being shipped.
 | `equipamentos/escudos/` | Same as armaduras, plus `ataque` object with Portuguese keys | `type` is always `"escudo"` |
 | `equipamentos/itens/**/` | English (`id`, `name`, `type`, `description`, `page`); Portuguese core (`categoria`, `preco`, `espacos`); extra Portuguese fields per item type (`cd_fabricacao`, `uso`, `conta_como_vestido`, `doses_veneno_armazenadas`, etc.) | Look at siblings in the same leaf folder before adding new fields. `animais/` files carry a `parceiro` block with `tipo[]` (array: `montaria`/`perseguidor`/`especial`/`besta_de_carga`), `porte`, `pagina_criatura`, `patamares.{iniciante,veterano,mestre}` (per-tier `movement[]`/`damage[]`/`attack[]`/`defense[]`/`skill_bonus[]`/`saving_throw[]`/`senses[]`/`maneuvers[]`/`powers[]`/`extra_actions[]`/`terreno[]`/`special[]`), plus optional `besta_de_carga`, `alternativo`, `restricoes[]`, `isento_restricao_cavalgar_combate`. Both seeders merge these into the `itens.effects` JSON column. |
 | `itens_superiores/materiais_especiais/` | English (`id`, `name`, `description`, `page`); Portuguese (`type`, `aparencia`, `origem`, `precos_adicionais`, `efeitos` — plural, with per-item-type nested objects) | No `applicable_to` array |
-| `itens_superiores/melhorias/**/` | English (`id`, `name`, `description`, `page`); Portuguese (`type`, `categoria`, `efeito` — singular, `prerequisitos`) | Both seeders agora leem `efeito \|\| effects` (Round 1). 35/37 melhorias usam `efeito` e populam `melhorias.effects`. Gotcha #6 resolvido. |
+| `itens_superiores/melhorias/**/` | English (`id`, `name`, `description`, `page`); Portuguese (`type`, `categoria`, `efeito` — singular, `prerequisitos`) | `efeito` (object) and `effects` (typed list from upstream) go to separate columns. |
 | `itens_superiores/encantamentos/**/` | English (`id`, `name`, `description`, `page`); Portuguese (`type`, `categoria`, `efeito` — singular) | Inside `efeito`: Portuguese keys like `dano_extra`, `tipo_dano_extra` |
 | `itens_magicos/pocoes/` | Portuguese-heavy: `subtipo`, `pm_cost`, `categoria`, `preco`, `roll_min`, `roll_max`, `aprimoramento`; English: `id`, `name`, `spell_id`, `description`, `page` | |
+| `ameacas/` | Portuguese (`nd`, `tipo`, `tamanho`, `pv`, `defesa`, `ataques[]`, `poderes_especiais[]`, `salvaguardas`, …); English only in `id`, `name`, `description` | Creatures **and** NPCs. `deslocamento` is an object by mode, `visao` an array |
+| `distincoes/`, `complicacoes/`, `classes_variantes/`, `bases_tipos/`, `comodos/`, `mobilias/`, `construcoes_dominio/`, `itens_magicos/{armas_especificas,armaduras_especificas,esotericos,itens_liturgicos,artefatos}/` | Upstream's shape: `id`, `name`, `description`, `effects[]` (typed, `type` + Portuguese keys) plus per-table columns | Came from upstream; keep its shape so the sync stays clean |
 | `itens_magicos/acessorios/` | English (`id`, `name`, `description`, `page`); Portuguese (`categoria`, `preco`, `roll_min`, `roll_max`, `efeito` — singular) | `categoria` is `menor`/`medio`/`maior`/`artefato` |
 | `condicoes/` | English (`id`, `name`, `description`, `effects`, `condition_type`, `escalates_to`, `page`) | `effects` is a loose list of Portuguese effect descriptions, not structured |
 | `regras/` | English core (`id`, `name`, `description`, `page`, `livro_id`) + free-form per-rule keys (e.g. `categorias`, `margens`, `multiplicadores`) | Free-form keys collapse into the `regra.data` JSON column. Treat them as English field names, but the *values* are typically Portuguese. |
@@ -87,19 +140,20 @@ matching the Etapa being shipped.
 
 Legacy status, so you know what you're looking at:
 
-- Basic-book files (`livro_id` absent): values are **PDF numbers** (verified: adaga 152, hynne 33). Convert to printed on touch.
+- Basic-book files (`livro_id` absent): values are still **PDF numbers** (verified: adaga 152, hynne 33). The conversion to printed folio is still pending (≈1,130 files; `docs/knowledge-query.md` §19.6). Convert to printed on touch.
 - Ameaças files edited/created after Oct 2026: already printed. Older untouched Ameaças files are mixed — verify against the PDF before trusting.
+- The page numbering is therefore **mixed** until the conversion lands: a file extracted lately (e.g. `src/json/regras/penalidade_de_armadura.json`) already uses the printed folio.
 - Never add a `page_source`/`page_type` field. If you verified a value, it's printed, full stop.
 
 ## Free-form reference: how the DB columns relate to JSON keys
 
-The two active seeders (`bin/build_db` em Ruby, `src/ts/seeder.ts` em TS) traduzem per-table. `db/seeds.rb` é mantido em sincronia mas é código morto (não-executável em runtime). Some mappings are clean 1:1 (e.g. `pericias.atributo` → `pericias.atributo`); others have aliases (`armas.proficiencia` → `armas.category` via `ARMA_CATEGORY_MAP`). When you change a JSON key, check `seeder.ts` to see if you also broke a column.
+The two seeders (`bin/build_db` em Ruby, `src/ts/seeder.ts` em TS) traduzem per-table. Some mappings are clean 1:1 (e.g. `pericias.atributo` → `pericias.atributo`); others have aliases (`armas.proficiencia` → `armas.category` via `ARMA_CATEGORY_MAP`). When you change a JSON key, check `seeder.ts` to see if you also broke a column.
 
 Known translation sites (TS seeder):
 - `armas`: `proficiencia`→`category`, `preco`→`price`, `dano`→`damage`, `tipo_dano`→`damage_type`, `critico`→`critical`, `alcance`→`range`, `espacos`→`weight`, `[habilidades, especial]`→`properties` (Round 1)
 - `armaduras`/`escudos`: `preco`→`price`, `bonus_defesa`→`defense_bonus`, `penalidade_armadura`→`armor_penalty`, `espacos`→`weight`, `habilidades`→`properties`
 - `itens`: `preco`→`price`, `espacos`→`weight`, `category`/`categoria`→`category`, `efeito`→`effects` (Round 1; antes só `effects`)
-- `melhorias`: `efeito`→`effects` (Round 1; antes só `effects`)
+- `melhorias`, `encantamentos`, `acessorios_magicos`: `efeito`→`efeito`, `effects`→`effects` (duas colunas, nunca mescladas)
 - `poderes`: `requirements`→`prerequisites`, plus `type` is set per-directory (`PODER_DIR_TYPE_MAP`)
 - `magias`: `resistance`→split into `resistance_effect`/`resistance_skill`, `target` flattened into `target_amount`/`target_up_to`/`target_type`, `effect_details.other_details`→`effect_other_details`, `effect_details.dimension`→`effect_dimension` (Round 3; antes `effect_dimention`)
 
@@ -107,21 +161,23 @@ Known translation sites (TS seeder):
 
 ## Critical gotchas
 
-1. **Runtime DB is read-only.** `src/ruby/tormenta20/models/base.rb:41` makes every ActiveRecord model `readonly? = true`; class-level writes (`create`, `update_all`, `delete_all`, …) raise `ReadOnlyError`. The DB ships pre-populated. Re-run the seeder to apply data changes — do not try to write through ActiveRecord.
+1. **Runtime DB is read-only.** `src/ruby/tormenta20/models/base.rb:41` makes every ActiveRecord model `readonly? = true`; class-level writes (`create`, `update_all`, `delete_all`, …) raise `ReadOnlyError`. The DB ships pre-populated. Re-run the seeder to apply data changes — do not try to write through ActiveRecord. There is no write escape hatch any more (the runtime `Tormenta20::Seeder` and `Thread.current[:tormenta20_seeding]` were removed): `readonly?` is always true, `Database.reset` and the `exe/tormenta20` CLI are gone, the `create_on_build` mode was removed in 2.0.0 from both libraries (Ruby raises `ArgumentError`, TS throws from `database.mode`; the TS connection is always read-only), and a missing DB file raises `Tormenta20::DatabaseMissingError` ("banco não encontrado em <caminho>; rode `bundle exec rake build_db`").
 
 2. **JSON is the source of truth, not the models.** Editing only `src/ts/models/*` or `src/ruby/tormenta20/models/*` has zero runtime effect on consumers (they read the seeded DB). To change data: edit `src/json/**` and re-seed.
 
 3. **Build order matters.** Both CI jobs run `bundle exec rake build_db` / `npm run seed` **before** tests, because specs exercise the seeded DB. Locally the same applies: `rake` auto-runs `build_db` via `Rakefile:24` (`Rake::Task[:spec].enhance([:build_db])`), but TS does **not** — `npm test` requires `npm run seed` to have been run first in this checkout. If a TS spec fails with "no such table", the DB wasn't rebuilt.
 
-4. **Two seeders must agree.** `bin/build_db` (Ruby, used by CI test-ruby via `rake build_db` → `bin/test` → `bin/ci`) and `src/ts/seeder.ts` (TS, used by CI test-ts + `npm run seed` + npm publish) write the same `.sqlite3` from the same `src/json/`. **`db/seeds.rb` is dead code** (não referenciado por nenhum workflow, bin/* ou Rakefile) — é mantido em sincronia por política "JSON é fonte da verdade" e cobre as 21 tabelas, mas `Models::Base#readonly? = true` impede `save!` em runtime; sua lógica é exercitada via testes de unidade. When you add a new top-level JSON folder or a new column, update both **active** seeders — or whichever one CI actually runs locally. Field renames (e.g. `proficiencia` → `category`, `preco` → `price` in `armas`/`armaduras`) live in the seeder transforms; the JSON keeps the basic-book keys. After Round 1+2, ambos os seeders canônicos produzem DBs idênticos byte-a-byte nos dados (paridade verificada via `comm` em `indice_remissivo`).
+4. **Two seeders must agree.** `bin/build_db` (Ruby, used by CI test-ruby via `rake build_db` → `bin/test` → `bin/ci`) and `src/ts/seeder.ts` (TS, used by CI test-ts + `npm run seed` + npm publish) write the same `.sqlite3` from the same `src/json/`. **These are the only two seeders**: `db/seeds.rb` (dead code) and the runtime `Tormenta20::Seeder` were removed; their data checks now run against the built DB in `spec/ruby/integration/build_db_spec.rb`. `db/seeds_helpers.rb` stays — it is a helper of `bin/build_db`. When you add a new top-level JSON folder or a new column, update **both** seeders; `spec/ts/seeder_cobertura_pastas.test.ts` and `spec/ts/seeder_cobertura_chaves.test.ts` fail when a folder or a key has no destination. Both seeders use plain `INSERT`, so a duplicate id in one table fails the build, and `bin/build_db` exits non-zero when any file fails to import. Field renames (e.g. `proficiencia` → `category`, `preco` → `price` in `armas`/`armaduras`) live in the seeder transforms; the JSON keeps the basic-book keys. After Round 1+2, ambos os seeders canônicos produzem DBs idênticos byte-a-byte nos dados (paridade verificada via `comm` em `indice_remissivo`).
 
 5. **`Rakefile:24` enhancements apply to user-run `rake` but not `rspec` directly.** `bundle exec rake` builds the DB then runs specs; `bundle exec rspec spec/models/regra_spec.rb` does not — it expects a pre-built DB at `db/tormenta20.sqlite3` or it fails. Use `bin/test` or `bin/ci` wrappers that build first.
 
-6. ~~**Melhorias `efeito` is dropped by the TS seeder.**~~ **Resolvido (Round 1)** — TS agora lê `efeito ?? effects ?? {}` via `mapMelhoria` em `src/ts/seeder.ts`. Ruby `bin/build_db` já lia `efeito || effects`. 35 arquivos que usavam `efeito` agora populam `melhorias.effects`. `materiais_especiais.applicable_to` ainda é `[]` em alguns caminhos — verificar caso a caso.
-
-8. **Builds refuse when any JSON has `needs_review`.** All three build paths (`npm run seed`, `bin/build_db`, `db/seeds.rb`) deep-scan `src/json/**` for a `needs_review` key (any truthy value, at any depth) and abort listing every flagged file:line before touching the DB (guard em `src/ts/seeder.ts:56` e `bin/build_db:618`). **Hoje nenhum arquivo está marcado** — as cinco entradas que apareciam aqui (`deuses/hippion.json`, `equipamentos/itens/animais/elefante.json` em `$.besta_de_carga`, `racas/mashin.json`, `racas/soterrado.json`, `racas/trog_anao.json`) tiveram o dado corrigido e a flag removida, e `grep -rn needs_review src/json` volta vazio. O guard continua valendo: marcar um arquivo **bloqueia o build inteiro** até o dado ser corrigido. Nunca contorne o guard — corrija o JSON e apague a flag.
+6. **`Melhoria.effects` mudou de forma.** O objeto que ficava em `melhorias.effects` está em `melhorias.efeito`; `effects` é a lista tipada do upstream. `materiais_especiais.applicable_to` ainda é `[]` em alguns caminhos — verificar caso a caso.
 
 7. ~~`npm run seed` aborts on `racas` ("no column named page")~~ — fixed by adding `page`, `livro_id`, `longevidade`, `devotos` columns and making `seedRacas` map explicitly. **Round 1**: `livro_id TEXT REFERENCES livros(id)` agora tem FK. If you change `db/schema.sql`, delete the local `db/tormenta20.sqlite3` (gitignored, generated) before re-seeding — `CREATE TABLE IF NOT EXISTS` will not add columns to an existing DB file.
+
+8. **Builds refuse when any JSON has `needs_review`.** Both build paths (`npm run seed`, `bin/build_db`) deep-scan `src/json/**` for a `needs_review` key (any truthy value, at any depth) and abort listing every flagged file:line before touching the DB (guard em `src/ts/seeder.ts:56` e `bin/build_db:618`). **Hoje nenhum arquivo está marcado** — as cinco entradas que apareciam aqui (`deuses/hippion.json`, `equipamentos/itens/animais/elefante.json` em `$.besta_de_carga`, `racas/mashin.json`, `racas/soterrado.json`, `racas/trog_anao.json`) tiveram o dado corrigido e a flag removida, e `grep -rn needs_review src/json` volta vazio. O guard continua valendo: marcar um arquivo **bloqueia o build inteiro** até o dado ser corrigido. Nunca contorne o guard — corrija o JSON e apague a flag.
+
+9. **Seeders must agree, and parity is enforced.** `npx tsx scripts/check-seeder-parity.ts` compares the Ruby and TS seeder outputs over the whole DB (currently 0 divergences in 34 tables, 6.602 lines) and fails on any divergence. Run it after touching either seeder or `db/schema.sql`.
 
 ## Commands
 
@@ -140,6 +196,15 @@ Known translation sites (TS seeder):
 | JSON lint | `find src/json -name "*.json" \| xargs bundle exec jsonlint` (install via `gem install jsonlint`) |
 | Full local CI | `bin/ci` |
 | Override DB path (TS) | `TORMENTA20_DB_PATH=/some/path.db npm run seed` |
+| Knowledge golden (22 cases) | `npx tsx scripts/eval-knowledge.ts` (gate; exit 0) |
+| NL→tool golden (15 questions) | `npx tsx scripts/eval-nl.ts` (R1 measured, R2 gate, R3 report) |
+| Compare with upstream (dry run) | `npm run sync:upstream` (add `-- --aplicar` to write) |
+| Seeder parity check | `npx tsx scripts/check-seeder-parity.ts` |
+| Etapa validation scripts | `npx tsx scripts/validate-etapa<N>.ts` (1–5) |
+| MCP server | `npx tormenta20-mcp` |
+| REST server | `npx tormenta20-rest` |
+
+Subpath exports (ESM-only, `exports` map in `package.json`): `tormenta20`, `tormenta20/knowledge`, `tormenta20/mcp`, `tormenta20/mcp/tools`, `tormenta20/rest`.
 
 ## Project layout rules
 

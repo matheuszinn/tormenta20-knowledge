@@ -8,5 +8,11 @@
   },
   "prerequisitos": null,
   "description": "A CD para resistir a suas magias aumenta em +1.",
-  "page": 172
+  "page": 172,
+  "effects": [
+    {
+      "type": "aumento_cd_magia",
+      "value": 1
+    }
+  ]
 }

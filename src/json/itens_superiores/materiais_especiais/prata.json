@@ -33,5 +33,69 @@
     "esoterico"
   ],
   "page": 400,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "aparencia": "Metal maleável usado para revestir objetos e conceder propriedades quase mágicas.",
+  "origem": "Metal precioso comum.",
+  "bonus_geral": {
+    "combinavel": "por ser usada como revestimento, a prata pode ser combinada com um segundo material especial (cada um contando como uma melhoria separada)"
+  },
+  "effects": {
+    "arma": [
+      {
+        "type": "bonus_dano_contra",
+        "value": 2,
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      },
+      {
+        "type": "considerada_magica_contra",
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      }
+    ],
+    "armadura_leve": [
+      {
+        "type": "reducao_de_dano_contra",
+        "value": 5,
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      }
+    ],
+    "armadura_pesada": [
+      {
+        "type": "reducao_de_dano_contra",
+        "value": 10,
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      }
+    ],
+    "escudo": [
+      {
+        "type": "reducao_de_dano_contra",
+        "value": 5,
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "bonus_dano_magia_contra",
+        "value": 2,
+        "alvo": [
+          "espiritos",
+          "mortos_vivos"
+        ]
+      }
+    ]
+  }
 }

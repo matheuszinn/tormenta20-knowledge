@@ -3,8 +3,13 @@
   "name": "Escamas Elementais",
   "type": "habilidade_de_raca",
   "race": "kallyanach",
-  "description": "Sua pele é recoberta de escamas resistentes e brilhantes, que fornecem +2 na Defesa e aumentam a RD de sua Herança Dracônica para 10.",
-  "effects": {},
+  "description": "Sua pele é recoberta de escamas resistentes e brilhantes, que fornecem +2 na Defesa e aumentam a redução de dano de sua Herança Dracônica para 10.",
+  "effects": {
+    "defense_bonus": 2,
+    "upgrades": {
+      "heranca_draconica_damage_reduction": 10
+    }
+  },
   "page": 151,
   "livro_id": "ameacas_de_arton"
 }

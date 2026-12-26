@@ -1,10 +1,10 @@
 {
   "id": "tengu",
   "name": "Tengu",
-  "description": "Humanoides com feições e asas de corvo de Tamu-ra, esgrimistas graciosos e ilusionistas naturais.",
+  "description": "Povo alado de homens-corvos, vulto humanoide escuro coberto de penas profundamente negras, cabeça de corvo e grandes asas às costas. Guerreiros habilidosos e orgulhosos de suas técnicas, honrados no passado, mas os horrores da Tormenta os levaram a atuar como bandoleiros. Seguem o Caminho do Céu: viajar pelos céus de forma nômade em busca de novidades e vivências, enfrentando guerreiros e cavaleiros bem equipados sem nenhum temor.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "visao_no_escuro",
   "vision_range": null,
   "attribute_bonuses": {
     "destreza": 2,
@@ -13,7 +13,6 @@
   "skill_bonuses": [],
   "racial_abilities": [
     "asas_desorientadoras",
-    "aprimorada",
     "caminhante_do_ceu",
     "espirito_corvino"
   ],

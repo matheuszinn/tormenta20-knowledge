@@ -7,5 +7,11 @@
   "espacos": 1,
   "description": "Quando lança uma magia de evocação, você recebe +1 PM para gastar em aprimoramentos.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "requer_misticismo": true,
+  "uso": "empunhado",
+  "efeito": {
+    "condicao": "ao lançar uma magia de evocação",
+    "beneficio": "+1 PM para gastar em aprimoramentos"
+  }
 }

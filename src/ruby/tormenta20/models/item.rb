@@ -30,6 +30,8 @@ module Tormenta20
     #   @return [String, nil] Item description
     # @!attribute [rw] effects
     #   @return [Array<String>, nil] Special effects or uses
+    # @!attribute [rw] data
+    #   @return [Hash] Remaining JSON fields without a column (+uso+, +acoes+, +ingredientes+…)
     class Item < Base
       self.table_name = "itens"
 
@@ -53,7 +55,8 @@ module Tormenta20
           price: price,
           weight: weight,
           description: description,
-          effects: effects
+          effects: effects,
+          data: data
         }.compact
       end
     end

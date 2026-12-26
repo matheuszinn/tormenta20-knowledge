@@ -4,7 +4,12 @@
   "type": "habilidade_de_raca",
   "race": "orc",
   "description": "Você recebe +2 em Fortitude e soma sua Força em seu total de pontos de vida.",
-  "effects": {},
+  "effects": {
+    "skill_bonus": {
+      "fortitude": 2
+    },
+    "extra_hp": "forca_modifier"
+  },
   "page": 33,
   "livro_id": "ameacas_de_arton"
 }

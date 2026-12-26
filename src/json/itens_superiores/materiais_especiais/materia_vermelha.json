@@ -65,5 +65,55 @@
     "lefeu"
   ],
   "description": "Qualquer material de origem lefeu — desde suas garras e carapaças, até minérios e partes de estruturas encontradas em áreas de Tormenta — apresenta propriedades parecidas, sendo conhecido como 'matéria vermelha'. Estes itens assustadores impõem ao usuário penalidade de –2 em perícias baseadas em Carisma (exceto Intimidação).",
-  "page": 173
+  "page": 173,
+  "effects": {
+    "arma": [
+      {
+        "type": "dano_extra",
+        "dados": "1d6",
+        "tipo_dano": null,
+        "automatico": true
+      },
+      {
+        "type": "desvantagem",
+        "efeito": "perde 1 PV ao acertar"
+      },
+      {
+        "type": "imune_penalidade",
+        "condicao": [
+          "lefou",
+          "lefeu"
+        ]
+      }
+    ],
+    "armadura_leve": [
+      {
+        "type": "chance_falha_ataque",
+        "percentual": 10
+      }
+    ],
+    "armadura_pesada": [
+      {
+        "type": "chance_falha_ataque",
+        "percentual": 25,
+        "cumulativo_com_escudo": true
+      }
+    ],
+    "escudo": [
+      {
+        "type": "chance_falha_ataque",
+        "percentual": 10
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "penalidade_resistencia_magica",
+        "value": -2,
+        "afeta": [
+          "usuario",
+          "inimigos_alcance_curto"
+        ]
+      }
+    ]
+  }
 }

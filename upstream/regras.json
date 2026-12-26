@@ -1,0 +1,31 @@
+{
+  "//": "Regras de convivência com o upstream. Ver upstream/README.md antes de editar.",
+  "caminhos": {
+    "poderes/habilidades_de_raca/kobold/": "poderes/habilidades_de_raca/kobolds/",
+    "racas/kobold.json": "racas/kobolds.json"
+  },
+  "chaves": {
+    "*": { "livro": "livro_id" },
+    "racas": { "devocao": "devotos" }
+  },
+  "ortografia": { "resistence": "resistance", "dimention": "dimension" },
+  "valores": {
+    "racas": {
+      "vision": { "penumbra": "baixa_luminosidade", "visao_na_penumbra": "baixa_luminosidade", "escuro": "visao_no_escuro" },
+      "size": { "medio": "médio" },
+      "devotos": { "kally": "kallyadranoch", "kallyanadroch": "kallyadranoch" }
+    },
+    "equipamentos/armas": { "tipo_dano": { "perfuração": "perfuracao" } }
+  },
+  "sempreNosso": ["page", "livro_id"],
+  "preferirUpstream": [
+    {
+      "registro": "poderes/habilidades_de_classe/guerreiro/golpe_pessoal.json",
+      "campos": ["effects.options"],
+      "motivo": "a lista do upstream traz os efeitos do livro; a nossa era resumida"
+    }
+  ],
+  "preferirNosso": [
+    { "registro": "racas/", "campos": ["vision", "size", "movement"], "motivo": "conferidos no texto do Ameaças de Arton" }
+  ]
+}

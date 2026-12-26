@@ -1,7 +1,7 @@
 {
   "id": "finntroll",
   "name": "Finntroll",
-  "description": "Trolls nobres cultos e cruéis com fisiologia vegetal regenerativa, mestres de magia e escravagistas temidos.",
+  "description": "Troll nobre, monstro degenerado e arrogante que governa um vasto império subterrâneo, convencido de ser a criatura mais perfeita da existência e de que todos os outros seres existem para servi-lo. Sofisticados praticantes de magia arcana, capazes de rivalizar com as artes élficas em seu auge, delegam o combate físico a trolls e outros servos escravizados. Personagens jogadores finntroll são sempre membros da raça que abandonaram o Império Trollkyrka e rejeitam suas práticas escravistas.",
   "size": "médio",
   "movement": 9,
   "vision": "visao_no_escuro",
@@ -16,8 +16,7 @@
     "corpo_vegetal",
     "presenca_arcana",
     "regeneracao_vegetal",
-    "intolerancia_a_luz",
-    "vegetal"
+    "intolerancia_a_luz"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

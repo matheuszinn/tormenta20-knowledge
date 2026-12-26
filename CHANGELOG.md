@@ -15,6 +15,27 @@ versionamento é semântico.
 
 ### Adicionado
 
+- **Conteúdo do upstream até `0123a64f`**: 2.875 registros novos, com Heróis,
+  Deuses e Atlas de Arton. São 13 tabelas novas: `ameacas` (564 criaturas e
+  NPCs), `distincoes`, `complicacoes`, `classes_variantes`, `artefatos`,
+  `armas_magicas_especificas`, `armaduras_magicas_especificas`,
+  `esotericos_magicos`, `itens_liturgicos`, `bases_tipos`, `comodos`,
+  `mobilias` e `construcoes_dominio`, com modelos em Ruby e TypeScript.
+- **`npm run sync:upstream`**: mescla de três vias, por campo, entre este
+  projeto e o upstream. Mantém o que foi corrigido aqui e lista as divergências
+  em `upstream/DIVERGENCIAS.md`. Procedimento em
+  [upstream/README.md](upstream/README.md).
+- **A busca cobre as tabelas novas**: 13 tipos a mais em `searchKnowledge`,
+  `getEntity`, MCP e REST (32 no total) e 10 a mais em `searchEffects` (22).
+- **Fonte sem página**: registro sem índice remissivo devolve o livro de
+  `livro_id` e omite `page`.
+- `poderes.data`, `itens.data` e `materiais_especiais.typed_effects` guardam os
+  campos que antes não tinham coluna.
+- **Registro de tabelas** (`src/schema/tabelas.json`): uma entrada por tabela
+  de entidade, lida pelos dois seeders, pelo Knowledge Engine e pelo MCP/REST.
+  As listas de tabelas e tipos saem dele; o pacote npm passa a incluir o
+  arquivo. Passo a passo para tabela nova em `AGENTS.md` ("Adding a table").
+
 - **Servidor REST** (`npx tormenta20-rest`): rotas `/health`, `/v1/search`,
   `/v1/entities/:type/:id`, `/v1/effects/search`, `/v1/rules/search` sobre
   **HTTP nativo** (`node:http`), **sem dependência nova** e sem o SDK do MCP.
@@ -34,7 +55,8 @@ versionamento é semântico.
   - `searchEffects` — busca por modificador, com classificação de evidência
     (`structured` / `text_match` / `unclassified`). Um `+N` só é reportado
     quando o número é extraível de um campo de dado; o `type` do item decide
-    se o número é modificador ou total.
+    se o número é modificador ou total. `classId` e `originId` restringem aos
+    poderes daquela classe ou origem (`poderes.class_id` / `poderes.origin_id`).
 - **Servidor MCP** (`npx tormenta20-mcp`, sobre stdio): expõe
   `search_knowledge`, `get_entity`, `search_effects` e `search_rules` para
   qualquer cliente MCP, sem API key de LLM. O SDK do MCP é **peer dependency
@@ -71,12 +93,41 @@ versionamento é semântico.
 
 ### Removido
 
+- **Seeder de runtime do gem (`Tormenta20::Seeder`) e `db/seeds.rb`.** Havia
+  quatro caminhos que escreviam o banco; agora há exatamente dois,
+  `bin/build_db` e `src/ts/seeder.ts`, ambos cobertos pela checagem de
+  paridade. `db/seeds.rb` era código morto; o `Seeder` só rodava quando o
+  `.sqlite3` faltava e não passava pela paridade.
+- **CLI `exe/tormenta20`.** Não ia no gem (o `spec.files` não incluía `exe/`),
+  não era documentado e dependia do `Seeder`; `seed` e `import` já não
+  funcionavam com o banco só leitura. O banco é gerado por
+  `bundle exec rake build_db` (ou `npm run seed`).
 - **`seed` saiu da exportação pública do pacote.** Ele resolve `src/json/**` e
   `db/schema.sql`, que não são publicados — logo, era inútil (e quebrado) para
   quem instalou o pacote. Continua disponível como ferramenta de build via
   `npm run seed`.
 
 ### Breaking
+
+- **Gem: banco ausente é erro.** Sem o `.sqlite3`, `require "tormenta20"`
+  levanta `Tormenta20::DatabaseMissingError` ("banco não encontrado em
+  <caminho>; rode `bundle exec rake build_db`") em qualquer modo, em vez de
+  recriar o banco em runtime.
+- **`TORMENTA20_DB_MODE=create_on_build` foi removido (gem e npm).** No gem
+  levanta `ArgumentError`; no npm, `database.mode`/`database.db` lançam
+  `Error`. A mensagem diz para usar `built_in` (padrão) ou `path` com
+  `TORMENTA20_DB_PATH`. No npm a conexão passa a ser sempre somente leitura
+  (o modo abria o banco gravável, em WAL) e `database.schemaPath` saiu. Os
+  CLIs MCP e REST, que já recusavam o modo, usam a mesma mensagem.
+- **Gem: `Tormenta20::Database.reset` foi removido.** Ele apagava o banco e o
+  recriava pelo seeder de runtime, que não existe mais.
+- **`Melhoria.effects` mudou de forma.** O objeto que ele devolvia está em
+  `Melhoria.efeito`; `effects` agora é a lista tipada do upstream. O mesmo vale
+  para `fields.efeito` e para as evidências (`melhorias.efeito.*`) na busca.
+- **`criatura` virou tipo aceito** no MCP e no REST (antes era recusado). `npc`
+  continua recusado: fichas de NPC são `criatura`.
+- **Cinco itens mágicos mudaram de tabela**, de `acessorios_magicos` para
+  `armas_magicas_especificas`, `armaduras_magicas_especificas` e `artefatos`.
 
 - **Os ids de poder passaram a ser únicos por poder.** O mesmo id era usado por
   2–14 arquivos (o mesmo nome de poder em classes/raças diferentes: `devoto`
@@ -190,6 +241,40 @@ Não há registro detalhado das versões publicadas entre `0.1.0` e `1.0.1`
 (npm: `0.2.22`–`1.0.1`; gem: `0.2.1`–`1.0.1`; 20 tags de data no git): elas
 publicaram atualizações de dados e correções pontuais, e o changelog não era
 mantido. A partir desta versão o changelog volta a ser alimentado.
+
+### Adicionado
+
+- Suporte a vários livros: tabela `livros`, coluna `livro_id` em todos os registros, scope `do_livro` e associação `livro` em todos os modelos Ruby, `livroId` nos modelos TypeScript.
+- Conteúdo de **Heróis de Arton**: raças, Treinador, classes variantes, origens, distinções, complicações, poderes de raça e de grupo, equipamentos, encantamentos, esotéricos, itens mágicos, tipos de base, cômodos, mobílias e construções de domínio.
+- Conteúdo de **Deuses de Arton**: deuses menores, Frade, poderes concedidos, distinções, itens litúrgicos, artefatos e magias.
+- Conteúdo de **Ameaças de Arton**: bestiário por grupo, raças jogáveis, montarias, mascotes e familiares, equipamentos, materiais especiais, regras de ameaças e tabelas de encontros aleatórios.
+- Conteúdo do **Atlas de Arton**: 66 origens regionais.
+- Bestiário do livro básico e modelos novos: `Ameaca`, `ClasseVariante`, `Distincao`, `Complicacao`, `BaseTipo`, `Comodo`, `Mobilia`, `ConstrucaoDominio`, `EsotericoMagico`, `ArmaMagicaEspecifica`, `ArmaduraMagicaEspecifica`, `ItemLiturgico`, `Artefato`, `Tabela#dice`/`roll`.
+- Ruby: `Tormenta20.classes_variantes`; scopes `Poder.by_class`, `habilidades_de_raca`, `poderes_combate`, `poderes_destino`, `poderes_magia`, `poderes_de_raca`, `poderes_de_grupo`; `Ameaca.up_to_nd`.
+- TypeScript: `ClasseVariante` exportado; tipos `ConstrucaoDominioCategoria` e `ItemLiturgicoSubtipo` exportados.
+- Documentação de todos os 34 modelos em `docs/ruby` e `docs/ts`.
+
+### Corrigido
+
+- Seeder TypeScript equivalente ao `bin/build_db`: colunas com chave errada (`efeito`, `penalidade`, `category`, `habilidades`), `livro_id` ausente, tabelas que não eram populadas e valores JSON que eram gravados como texto cru (`cura_acelerada`, `reducao_de_dano`, `familiar`, efeitos `"ver_texto"`).
+- `bin/build_db` descartava `costs` dos poderes, `precos_adicionais` dos materiais especiais, as propriedades dos escudos e o Broquel inteiro.
+- `Melhoria#applicable_to` vinha como lista dentro de lista.
+- `Pocao.medias()` (TypeScript) filtrava `"media"` em vez de `"medio"` e sempre retornava vazio.
+- `Pericia#trained_only?`, `#armor_penalty?` e `#resistance_skill?` eram privados.
+
+### Problemas conhecidos
+
+- Nenhum JSON de classe tem `spellcasting`: `Classe.conjuradores` retorna vazio.
+- O poder `esgrimista` existe em `guerreiro` e `bucaneiro` com o mesmo id; só um deles fica no banco.
+- O índice remissivo cobre apenas parte do livro básico; `book_reference` é `nil` para o restante.
+
+## [0.2.1] - 2024-12-06
+
+- Corrige a busca do caminho do banco de dados.
+
+## [0.2.0] - 2024-12-06
+
+- Adiciona magias ao módulo Ruby.
 
 ## [0.1.0] - 2024-12-05
 

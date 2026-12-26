@@ -6,7 +6,23 @@
   "subcategoria": "preparado",
   "preco": 15,
   "espacos": 0.5,
-  "description": "Emite nuvem de fumaça espessa de 6m de raio que obscurece a visão até o fim da cena (camuflagem leve até 1,5m e total a partir de 3m).",
+  "description": "Saco de estopa com pavio, contendo uma pólvora especial que produz mais fumaça do que fogo. Segue as mesmas regras da bomba, mas, em vez de causar dano, emite uma nuvem de fumaça espessa com 6m de raio, que obscurece toda a visão e dura até o fim da cena. Criaturas a até 1,5m têm camuflagem leve e criaturas a partir de 3m têm camuflagem total.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "empunhado",
+  "acoes": {
+    "acender": "movimento",
+    "arremessar": "padrao"
+  },
+  "alcance": "curto",
+  "area": {
+    "tipo": "esfera",
+    "raio": 6
+  },
+  "efeito": {
+    "nao_causa_dano": true,
+    "camuflagem_leve": "até 1,5m",
+    "camuflagem_total": "a partir de 3m",
+    "duracao": "fim da cena"
+  }
 }

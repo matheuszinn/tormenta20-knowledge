@@ -2,29 +2,46 @@
 
 require "active_record"
 require "sqlite3"
-require "fileutils"
 
 module Tormenta20
+  # Raised when the SQLite file is not where the gem expects it. The database is
+  # built from `src/json/**` by `bin/build_db` (`bundle exec rake build_db`) and
+  # shipped with the gem; it is never built at runtime.
+  class DatabaseMissingError < StandardError
+    # @param path [String] where the database was looked for
+    def initialize(path)
+      super("banco não encontrado em #{path}; rode `bundle exec rake build_db`")
+    end
+  end
+
   # Database connection and setup management for Tormenta20.
   #
   # Configuration via environment variables:
-  # - TORMENTA20_DB_MODE: "built_in" (default), "create_on_build", or "path"
+  # - TORMENTA20_DB_MODE: "built_in" (default) or "path"
   # - TORMENTA20_DB_PATH: Custom path (required when mode is "path")
+  #
+  # The database is never created at runtime: when the file is missing every mode
+  # raises {Tormenta20::DatabaseMissingError}; build it with
+  # `bundle exec rake build_db`. The `create_on_build` mode was removed in 2.0.0
+  # and raises an ArgumentError that says so.
   #
   # @example Using built-in database (default)
   #   # No configuration needed, uses pre-built database from gem
   #   require 'tormenta20'
-  #
-  # @example Creating database on build
-  #   # Set before requiring the gem:
-  #   # TORMENTA20_DB_MODE=create_on_build
   #
   # @example Using custom path
   #   # TORMENTA20_DB_MODE=path
   #   # TORMENTA20_DB_PATH=/my/custom/path.sqlite3
   module Database
     # Valid database modes
-    MODES = %w[built_in create_on_build path].freeze
+    MODES = %w[built_in path].freeze
+
+    # Modes that existed before 2.0.0 → why they are gone.
+    REMOVED_MODES = {
+      "create_on_build" => 'TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0 (o banco não é mais ' \
+                           'criado em runtime); use "built_in" (padrão) ou "path" com TORMENTA20_DB_PATH, ' \
+                           "e gere o banco com `bundle exec rake build_db`"
+    }.freeze
 
     class << self
       # @return [String] Current database mode
@@ -40,11 +57,12 @@ module Tormenta20
       # Initialize and configure the database connection.
       #
       # @return [void]
+      # @raise [DatabaseMissingError] when the SQLite file does not exist
       def setup
         validate_mode!
-        @setup_done = true
+        raise DatabaseMissingError, db_path unless File.exist?(db_path)
 
-        ensure_database_exists if mode == "create_on_build"
+        @setup_done = true
         connect_to_database
       end
 
@@ -70,17 +88,6 @@ module Tormenta20
       def disconnect
         Models::Base.remove_connection if connected?
         @connected = false
-      end
-
-      # Reset database by dropping and recreating it.
-      #
-      # @return [void]
-      # @note This will delete all data in the database
-      def reset
-        disconnect
-        File.delete(db_path) if File.exist?(db_path)
-        ensure_database_exists
-        connect_to_database
       end
 
       # Get the default database file path.
@@ -112,6 +119,7 @@ module Tormenta20
 
       def validate_mode!
         return if MODES.include?(mode)
+        raise ArgumentError, REMOVED_MODES[mode] if REMOVED_MODES.key?(mode)
 
         raise ArgumentError, "Invalid TORMENTA20_DB_MODE: #{mode}. Valid: #{MODES.join(", ")}"
       end
@@ -128,33 +136,6 @@ module Tormenta20
         Models::Base.logger = nil
 
         @connected = true
-      end
-
-      def ensure_database_exists
-        db_dir = File.dirname(db_path)
-        FileUtils.mkdir_p(db_dir) unless Dir.exist?(db_dir)
-
-        return if File.exist?(db_path)
-
-        SQLite3::Database.new(db_path).close
-        run_schema if schema_exists?
-        seed_database
-      end
-
-      def seed_database
-        return if Seeder.seeded?
-
-        Seeder.seed_all(verbose: false)
-      end
-
-      def schema_exists?
-        File.exist?(schema_path)
-      end
-
-      def run_schema
-        connect_to_database
-        sql = File.read(schema_path)
-        Models::Base.connection.raw_connection.execute_batch(sql)
       end
     end
   end

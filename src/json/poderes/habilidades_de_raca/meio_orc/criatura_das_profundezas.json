@@ -4,7 +4,14 @@
   "type": "habilidade_de_raca",
   "race": "meio_orc",
   "description": "Você recebe visão no escuro e +2 em testes de Percepção e Sobrevivência realizados no subterrâneo.",
-  "effects": {},
+  "effects": {
+    "vision": "visao_no_escuro",
+    "conditional_skill_bonus": {
+      "percepcao": 2,
+      "sobrevivencia": 2,
+      "condition": "subterraneo"
+    }
+  },
   "page": 31,
   "livro_id": "ameacas_de_arton"
 }

@@ -9,5 +9,15 @@
     "descricao_curta": "+2 ataque e +2 dano"
   },
   "description": "A arma é encantada para desferir golpes precisos. Ela fornece +2 em testes de ataque e rolagens de dano.",
-  "page": 342
+  "page": 342,
+  "effects": [
+    {
+      "type": "bonus_ataque",
+      "value": 2
+    },
+    {
+      "type": "bonus_dano",
+      "value": 2
+    }
+  ]
 }

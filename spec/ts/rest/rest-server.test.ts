@@ -86,12 +86,13 @@ function spawnRest(args: string[]): SpawnedRest {
 /** Runs the CLI to completion (for --help, --version and fatal paths). */
 function runCli(
   args: string[],
-  timeoutMs = 20_000
+  timeoutMs = 20_000,
+  extraEnv: NodeJS.ProcessEnv = {}
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolveRun, rejectRun) => {
     const child = spawn(process.execPath, ["--import", "tsx", CLI_SOURCE, ...args], {
       cwd: REPO_ROOT,
-      env: cleanEnv(),
+      env: { ...cleanEnv(), ...extraEnv },
       stdio: ["ignore", "pipe", "pipe"],
     })
     let stdout = ""
@@ -300,8 +301,8 @@ describe("GET /v1/entities/:type/:id", () => {
     expect(typeof body.note).toBe("string")
   })
 
-  it("tipo reservado (`criatura`) vira o erro INVALID_INPUT da ferramenta (400)", async () => {
-    const { status, body } = await request("/v1/entities/criatura/x")
+  it("tipo reservado (`npc`) vira o erro INVALID_INPUT da ferramenta (400)", async () => {
+    const { status, body } = await request("/v1/entities/npc/x")
     expect(status).toBe(400)
     expect(body.error).toBe("INVALID_INPUT")
     expect(typeof body.message).toBe("string")
@@ -347,6 +348,28 @@ describe("POST /v1/effects/search", () => {
     expect(status).toBe(400)
     expect(body.error).toBe("INVALID_INPUT")
     expect(body.message).toContain("classId")
+  })
+
+  it("aceita originId no corpo com paridade HTTP↔callTool", async () => {
+    const args = {
+      target: "Intimidação",
+      entityTypes: ["poder"],
+      originId: "capanga",
+      limit: 50,
+    }
+    const http = await postJson("/v1/effects/search", args)
+    expect(http.status).toBe(200)
+    expect(http.body).toEqual(toolPayload(await callTool("search_effects", args)))
+
+    const ids = http.body.results.map((result: any) => result.id)
+    expect(ids).toContain("confissao")
+  })
+
+  it("originId vazio → 400 com o erro da ferramenta", async () => {
+    const { status, body } = await postJson("/v1/effects/search", { originId: " " })
+    expect(status).toBe(400)
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toContain("originId")
   })
 })
 
@@ -437,6 +460,13 @@ describe("semântica de erro e status", () => {
 // ── 7. CLI ────────────────────────────────────────────────────────────────────
 
 describe("CLI `tormenta20-rest`", () => {
+  it('recusa o modo removido TORMENTA20_DB_MODE="create_on_build"', async () => {
+    const result = await runCli([], 20_000, { TORMENTA20_DB_MODE: "create_on_build" })
+    expect(result.code).not.toBe(0)
+    expect(result.stderr).toContain('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
+    expect(result.stdout).toBe("")
+  })
+
   it("--db com caminho inexistente sai != 0, mensagem clara em stderr e sem stack trace", async () => {
     const result = await runCli(["--db", resolve(REPO_ROOT, "db/nao-existe.sqlite3")])
     expect(result.code).not.toBe(0)

@@ -129,8 +129,8 @@ Para usar outra cópia do banco:
 | `TORMENTA20_DB_MODE` | `built_in` (padrão), `path` | `built_in` usa o banco distribuído com o pacote; `path` lê `TORMENTA20_DB_PATH` |
 | `TORMENTA20_DB_PATH` | caminho absoluto | obrigatório quando o modo é `path` |
 
-`create_on_build` (o modo que abre o banco **gravável**, usado pelo seeder) é
-**recusado**: o servidor sai com erro em stderr. Valores vazios são tratados como ausentes.
+`create_on_build` foi **removido no 2.0.0** (abria o banco gravável): o servidor sai com
+erro em stderr, com a mesma mensagem da biblioteca. Valores vazios são tratados como ausentes.
 
 ### Opção `--db`
 
@@ -150,11 +150,15 @@ conjunto de avaliação sobre eles). Todos os resultados trazem `id`, `type`, `n
 `matchedBy` e `sources` (livro + página). O campo `score` **nunca** aparece: ele é sinal
 interno de ordenação, não probabilidade de verdade.
 
-Tipos de entidade aceitos (19): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
+Tipos de entidade aceitos (32; a fonte é o registro `src/schema/tabelas.json`): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
 `encantamento`, `material_especial`, `pocao`, `acessorio_magico`, `magia`, `poder`,
-`classe`, `origem`, `raca`, `divindade`, `condicao`, `regra`, `pericia`, `tabela`.
-`criatura` e `npc` não existem nesta base (a extração de Ameaças de Arton foi cancelada) e
-são recusados.
+`classe`, `origem`, `raca`, `divindade`, `condicao`, `regra`, `pericia`, `tabela`,
+`criatura`, `distincao`, `classe_variante`, `complicacao`,
+`arma_magica_especifica`, `armadura_magica_especifica`, `esoterico_magico`, `item_liturgico`,
+`artefato`, `base_tipo`, `comodo`, `mobilia`,
+`construcao_dominio`.
+`criatura` cobre todas as fichas da tabela `ameacas`, inclusive NPCs; `npc` não existe como
+tipo próprio e é recusado.
 
 ### `search_knowledge`
 
@@ -209,6 +213,9 @@ que é só menção textual.
 
 - `target` é opcional: sem ele a consulta varre modificadores sem alvo.
 - `operation`: `bonus` (ajuda), `penalty` (prejudica), `any` (padrão).
+- `classId`/`originId` restringem aos poderes daquela classe/origem
+  (`poderes.class_id`/`poderes.origin_id`); só `poder` tem essas colunas e os
+  dois filtros combinam como AND.
 - `minValue`/`maxValue` descartam itens **sem valor comprovado**.
 - Cada item de `effectEvidence` traz `classification`:
   - `structured` — alvo e valor demonstráveis pelos campos de dados;
@@ -218,9 +225,13 @@ que é só menção textual.
     `não`/`sem`/`exceto`).
 - `value` só existe quando o número é extraível de um campo de dado. **Nunca infira `+N` de
   um item sem `value`.** `source` é o caminho do dado (`itens.effects.bonus_intimidacao`).
-- Tipos com payload de efeito (12): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
+- Tipos com payload de efeito (22): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
   `encantamento`, `material_especial`, `acessorio_magico`, `magia`, `poder`, `raca`,
-  `condicao`.
+  `condicao`, `complicacao`, `arma_magica_especifica`, `armadura_magica_especifica`,
+  `esoterico_magico`, `item_liturgico`, `artefato`, `base_tipo`, `comodo`, `mobilia`,
+  `construcao_dominio`. A fonte é `colunasDeEfeito` no registro `src/schema/tabelas.json` (`EFFECT_ENTITY_TYPES` em `src/ts/registro.ts`);
+  as descrições da tool são geradas dela, então o texto que o cliente recebe está
+  sempre certo — esta lista é uma cópia para leitura.
 
 ### `search_rules`
 
@@ -258,7 +269,7 @@ Regras, tabelas de referência e perícias, com o índice remissivo como fonte d
         {
           "classification": "structured",
           "text": "intimidacao_bonus: 2",
-          "source": "melhorias.effects.intimidacao_bonus",
+          "source": "melhorias.efeito.intimidacao_bonus",
           "value": 2,
           "operation": "bonus",
           "target": "intimidacao"
@@ -318,7 +329,8 @@ recusada pelo SDK antes do handler — a mensagem nesse caso vem do validador do
   (nenhuma interpolação em SQL).
 - O caminho do banco só vem do CLI (`--db`) ou do ambiente do host — nunca de um argumento
   de ferramenta.
-- O servidor não escreve no banco: o modo `create_on_build` é recusado na inicialização.
+- O servidor não escreve no banco: a conexão é sempre somente leitura, e o modo removido
+  `create_on_build` é recusado na inicialização.
 - stdout é exclusivamente protocolo JSON-RPC; qualquer log vai para stderr.
 
 ## Logs
@@ -358,8 +370,9 @@ o servidor — não há hot-swap.
   conversão é verificável — mas ela **não** foi aplicada: converter em massa os 1.130 JSONs
   que têm `page` exige revisar caso a caso, porque parte dos arquivos pode já estar no fólio
   impresso. É tarefa separada e revisada.
-- **`criatura`/`npc` não existem** (extração de Ameaças de Arton cancelada): perguntas sobre
-  stat blocks ficam fora de escopo.
+- **Fonte sem página.** Heróis, Deuses e Atlas de Arton ainda não têm índice remissivo, e o
+  mesmo vale para as criaturas: a fonte traz o livro (`bookId`, `bookName`) e omite `page`.
+  A página nunca é estimada.
 - **Busca é lexical, não vetorial.** Sem acentos/caixa é resolvido por normalização; não há
   embeddings nem sinônimos por dicionário.
 - **`classification` não é confiança.** `structured` significa "alvo e valor demonstráveis

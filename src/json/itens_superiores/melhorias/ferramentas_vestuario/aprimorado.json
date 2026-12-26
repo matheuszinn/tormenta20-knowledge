@@ -15,5 +15,13 @@
   },
   "prerequisitos": null,
   "description": "O item é construído de forma cuidadosa e com os melhores materiais. Esta melhoria só pode ser aplicada a uma ferramenta ou vestuário que modifique uma perícia (reduza uma penalidade ou forneça um bônus) e fornece um bônus de +1 nessa perícia (ou aumenta o bônus fornecido em +1). Por exemplo, uma maleta de medicamentos aprimorada fornece +1 em Cura e uma luva de pelica aprimorada fornece +2 em Ladinagem.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "a_escolha_na_aplicacao",
+      "value": 1,
+      "condicao": "item que já modifica uma perícia; aumenta o bônus existente em +1 se já houver um"
+    }
+  ]
 }

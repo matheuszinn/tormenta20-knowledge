@@ -17,5 +17,18 @@
   },
   "prerequisitos": null,
   "description": "O item é disfarçado como outro item inócuo (como um florete escondido em uma bengala) ou modificado para ser telescópico (podendo se dobrar em si mesmo para ocupar menos espaço). O item ocupa –1 espaço (mínimo 1) e fornece +5 em testes de Ladinagem para ser ocultado.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "reducao_espacos",
+      "value": 1,
+      "minimo": 1
+    },
+    {
+      "type": "bonus_pericia",
+      "pericia": "Ladinagem",
+      "value": 5,
+      "condicao": "para ocultar o item"
+    }
+  ]
 }

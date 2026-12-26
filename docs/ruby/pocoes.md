@@ -19,6 +19,7 @@ Itens mágicos consumíveis que replicam o efeito de uma magia: poções, óleos
 | `roll_max` | Integer / nil | Maior rolagem na tabela de tesouro |
 | `aprimoramento` | String / nil | Identificador do aprimoramento |
 | `description` | String / nil | Descrição do item |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)
 

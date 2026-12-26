@@ -1,20 +1,20 @@
 {
   "id": "minauro",
   "name": "Minauro",
-  "description": "Descendentes da mistura de minotauros com humanos ou outras raças, mantendo chifres e determinação mas sem a fobia de labirintos.",
+  "description": "Meio-minotauro, fruto da união entre um minotauro e uma fêmea humana, élfica ou qareen (filhas dessa união nascem com a forma da mãe; apenas raramente nasce um minauro verdadeiro). Lembra um humano robusto com cabeça bovina, olhos grandes e expressivos, focinho curto e chifres menores que os de um minotauro, e pés humanos. Não demonstra a grande força da raça de Tauron, mas também está livre de suas fraquezas, podendo ter qualquer sexo. Quando criado no Império, age com disciplina e orgulho tauricos, mas sua parte humana traz curiosidade por assuntos \"proibidos\" como magia arcana, armas de longo alcance ou talentos ladinos.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
-    "forca": 1,
-    "outros_dois": 1
+    "forca": 1
   },
   "skill_bonuses": [],
   "racial_abilities": [
-    "faro_minauro",
+    "ajuste_de_atributo_minauro",
+    "faro_minotauro",
     "mente_aberta",
-    "diplomacia_e_investigacao"
+    "plurivalente"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],
