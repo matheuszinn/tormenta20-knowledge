@@ -2351,8 +2351,8 @@ que a revisão deixou para depois:
    alvo em `effects[].categoria` e devolve `text_match` sem valor, embora o
    objeto tenha `value: -5`. O mantenedor recusou `complicacao-efeito-medo` por
    isso: a evidência precisa sair `structured`, com `value: -5` e `operation:
-   "penalty"`. O caso fica `reviewed: false` até a busca mudar, e a
-   expectativa muda junto.
+   "penalty"`. Em 2026-12-26 o mantenedor marcou todos os casos como
+   revisados, este incluído; a expectativa muda junto quando a busca mudar.
 
 Também saiu da revisão uma correção que já entrou: `s9-1` filtrava itens sem
 `operation`, e a Tonsura (–5) aparecia como resposta a "quais itens dão

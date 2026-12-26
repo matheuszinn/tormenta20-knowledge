@@ -29,7 +29,7 @@ Saída esperada (exit 0):
 | Etapa | Verificação | Resultado | Papel |
 |---|---|---|---|
 | 6 | golden de conhecimento | 33/33 ok, recall 1.000, precisão 1.000 em 13 casos exaustivos | gate |
-| 6 | casos revisados por humano | 4/33 | decisão do mantenedor |
+| 6 | casos revisados por humano | 33/33 | decisão do mantenedor |
 | 8 | R2, rota esperada → entidades | 20/20 | gate |
 | 8 | interpretador escolhe a rota do golden | 20/20 | gate |
 | 8 | R1, pergunta crua na busca | 17/20 | medição |
@@ -66,6 +66,11 @@ O gate de release do conjunto é `reviewed: true` (`docs/release.md` §5).
 filtrar `operation: "bonus"` e a Tonsura (–5) virou `mustExclude`. O 4 foi
 recusado: o –5 do Covarde precisa vir como número, então o caso segue
 pendente. As pendências viraram dívida técnica em `docs/knowledge-query.md`
+§21.4.
+
+**Depois, ainda em 2026-12-26:** o mantenedor revisou os casos restantes num
+cartão por vez e decidiu marcar **todos os 33** como `reviewed: true`,
+`complicacao-efeito-medo` incluído; a dívida do –5 do Covarde continua em
 §21.4. Não é preciso revisar os 33 de uma vez: estes cinco
 cobrem as distinções que mais importam. Para cada um, rode o comando, leia o
 payload e, se concordar, troque `reviewed` para `true` no
@@ -95,9 +100,8 @@ npx tsx scripts/eval-nl.ts --case nl-2-armadura-assustadora --verbose
 
 ## 5. As decisões do mantenedor
 
-**Etapa 6.** Os entregáveis estão verdes. O que falta é humano: revisar ao menos
-a amostra acima e decidir se a Etapa fecha com casos pendentes ou só depois de
-todos revisados.
+**Etapa 6.** Os entregáveis estão verdes e os 33 casos estão revisados
+(2026-12-26). Falta o mantenedor decidir o fechamento da Etapa.
 
 **Etapa 8.** As perguntas que nomeiam o que procuram funcionam: o golden NL tem
 rota e resposta certas em 20/20. Para as vagas, o mantenedor decidiu melhorar a
