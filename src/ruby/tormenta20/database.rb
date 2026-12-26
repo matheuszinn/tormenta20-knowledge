@@ -17,13 +17,13 @@ module Tormenta20
   # Database connection and setup management for Tormenta20.
   #
   # Configuration via environment variables:
-  # - TORMENTA20_DB_MODE: "built_in" (default), "create_on_build", or "path"
+  # - TORMENTA20_DB_MODE: "built_in" (default) or "path"
   # - TORMENTA20_DB_PATH: Custom path (required when mode is "path")
   #
   # The database is never created at runtime: when the file is missing every mode
-  # raises {Tormenta20::DatabaseMissingError}. `create_on_build` is still accepted
-  # and behaves like `built_in` (default path); build the file with
-  # `bundle exec rake build_db`.
+  # raises {Tormenta20::DatabaseMissingError}; build it with
+  # `bundle exec rake build_db`. The `create_on_build` mode was removed in 2.0.0
+  # and raises an ArgumentError that says so.
   #
   # @example Using built-in database (default)
   #   # No configuration needed, uses pre-built database from gem
@@ -34,7 +34,14 @@ module Tormenta20
   #   # TORMENTA20_DB_PATH=/my/custom/path.sqlite3
   module Database
     # Valid database modes
-    MODES = %w[built_in create_on_build path].freeze
+    MODES = %w[built_in path].freeze
+
+    # Modes that existed before 2.0.0 → why they are gone.
+    REMOVED_MODES = {
+      "create_on_build" => 'TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0 (o banco não é mais ' \
+                           'criado em runtime); use "built_in" (padrão) ou "path" com TORMENTA20_DB_PATH, ' \
+                           "e gere o banco com `bundle exec rake build_db`"
+    }.freeze
 
     class << self
       # @return [String] Current database mode
@@ -83,16 +90,6 @@ module Tormenta20
         @connected = false
       end
 
-      # The database used to be dropped and rebuilt here by a runtime seeder.
-      # It is now built only by `bin/build_db`, so this refuses instead of
-      # deleting a file it cannot recreate.
-      #
-      # @raise [NotImplementedError] always
-      def reset
-        raise NotImplementedError,
-              "o banco não é recriado em runtime; rode `bundle exec rake build_db` (#{db_path})"
-      end
-
       # Get the default database file path.
       #
       # @return [String] Absolute path to the default database file
@@ -122,6 +119,7 @@ module Tormenta20
 
       def validate_mode!
         return if MODES.include?(mode)
+        raise ArgumentError, REMOVED_MODES[mode] if REMOVED_MODES.key?(mode)
 
         raise ArgumentError, "Invalid TORMENTA20_DB_MODE: #{mode}. Valid: #{MODES.join(", ")}"
       end

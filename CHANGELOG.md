@@ -93,9 +93,11 @@ versionamento é semântico.
   quatro caminhos que escreviam o banco; agora há exatamente dois,
   `bin/build_db` e `src/ts/seeder.ts`, ambos cobertos pela checagem de
   paridade. `db/seeds.rb` era código morto; o `Seeder` só rodava quando o
-  `.sqlite3` faltava e não passava pela paridade. O CLI de desenvolvimento
-  `exe/tormenta20` perdeu `seed` (carga por tabela) e `import` (o banco é só
-  leitura); `build` e `reset` passaram a chamar o `bin/build_db`.
+  `.sqlite3` faltava e não passava pela paridade.
+- **CLI `exe/tormenta20`.** Não ia no gem (o `spec.files` não incluía `exe/`),
+  não era documentado e dependia do `Seeder`; `seed` e `import` já não
+  funcionavam com o banco só leitura. O banco é gerado por
+  `bundle exec rake build_db` (ou `npm run seed`).
 - **`seed` saiu da exportação pública do pacote.** Ele resolve `src/json/**` e
   `db/schema.sql`, que não são publicados — logo, era inútil (e quebrado) para
   quem instalou o pacote. Continua disponível como ferramenta de build via
@@ -106,9 +108,13 @@ versionamento é semântico.
 - **Gem: banco ausente é erro.** Sem o `.sqlite3`, `require "tormenta20"`
   levanta `Tormenta20::DatabaseMissingError` ("banco não encontrado em
   <caminho>; rode `bundle exec rake build_db`") em qualquer modo, em vez de
-  recriar o banco em runtime. `TORMENTA20_DB_MODE=create_on_build` continua
-  aceito, mas não cria mais nada. `Tormenta20::Database.reset` levanta
-  `NotImplementedError` em vez de apagar o arquivo.
+  recriar o banco em runtime.
+- **Gem: `TORMENTA20_DB_MODE=create_on_build` foi removido.** Ele levanta
+  `ArgumentError` dizendo para usar `built_in` (padrão) ou `path` com
+  `TORMENTA20_DB_PATH`. O pacote npm não muda: lá o modo continua existindo
+  e o MCP/REST já o recusavam.
+- **Gem: `Tormenta20::Database.reset` foi removido.** Ele apagava o banco e o
+  recriava pelo seeder de runtime, que não existe mais.
 - **`Melhoria.effects` mudou de forma.** O objeto que ele devolvia está em
   `Melhoria.efeito`; `effects` agora é a lista tipada do upstream. O mesmo vale
   para `fields.efeito` e para as evidências (`melhorias.efeito.*`) na busca.

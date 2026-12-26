@@ -116,9 +116,9 @@ e `CHANGELOG.md` (o gem publica o CHANGELOG).
 
 ### gem — `tormenta20`
 
-50 arquivos, 2,05 MiB descompactado. `spec.files` **não** inclui `exe/**`, logo
-`spec.executables` fica vazio e o executável `tormenta20` **não vai no gem** —
-pre-existing, fora do escopo do Knowledge Engine.
+50 arquivos, 2,05 MiB descompactado. O gem não tem executável: o CLI de
+desenvolvimento `exe/tormenta20` foi removido no 2.0.0 (o banco é gerado por
+`bundle exec rake build_db`).
 
 ### Dependências
 

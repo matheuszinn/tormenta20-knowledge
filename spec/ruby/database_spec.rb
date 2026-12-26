@@ -5,6 +5,18 @@ require "open3"
 require "tmpdir"
 
 RSpec.describe Tormenta20::Database do
+  # Roda num processo à parte: o módulo guarda modo, caminho e conexão, e
+  # `require "tormenta20"` já chama `setup`.
+  def run_with_missing_db(script, mode: "path")
+    Dir.mktmpdir do |dir|
+      missing = File.join(dir, "nao_existe.sqlite3")
+      env = { "TORMENTA20_DB_MODE" => mode, "TORMENTA20_DB_PATH" => missing }
+      lib = File.expand_path("../../src/ruby", __dir__)
+      _out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", lib, "-e", script)
+      yield err, status, missing
+    end
+  end
+
   describe "connection" do
     it "can execute queries" do
       result = Tormenta20::Models::Base.connection.execute("SELECT 1")
@@ -34,18 +46,6 @@ RSpec.describe Tormenta20::Database do
   end
 
   describe "banco ausente" do
-    # Roda num processo à parte: o módulo guarda modo, caminho e conexão, e
-    # `require "tormenta20"` já chama `setup`.
-    def run_with_missing_db(script)
-      Dir.mktmpdir do |dir|
-        missing = File.join(dir, "nao_existe.sqlite3")
-        env = { "TORMENTA20_DB_MODE" => "path", "TORMENTA20_DB_PATH" => missing }
-        lib = File.expand_path("../../src/ruby", __dir__)
-        _out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", lib, "-e", script)
-        yield err, status, missing
-      end
-    end
-
     it "levanta DatabaseMissingError com o caminho e o comando de build" do
       run_with_missing_db('require "tormenta20"; Tormenta20.origens.count') do |err, status, missing|
         expect(status).not_to be_success
@@ -61,11 +61,20 @@ RSpec.describe Tormenta20::Database do
     end
   end
 
-  describe ".reset" do
-    it "recusa recriar o banco e não apaga o arquivo" do
-      expect { described_class.reset }.to raise_error(NotImplementedError, /rake build_db/)
-      expect(File).to exist(described_class.db_path)
+  describe "modo create_on_build" do
+    it "foi removido: levanta ArgumentError que diz o que usar" do
+      run_with_missing_db('require "tormenta20"', mode: "create_on_build") do |err, status, missing|
+        expect(status).not_to be_success
+        expect(err).to include("ArgumentError")
+        expect(err).to include('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
+        expect(err).to include("bundle exec rake build_db")
+        expect(File).not_to exist(missing)
+      end
     end
+  end
+
+  it "não tem mais .reset" do
+    expect(described_class).not_to respond_to(:reset)
   end
 
   describe "database content" do

@@ -1902,8 +1902,8 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
   perdida — mas a citação aponta para as duas páginas.
 - **`poderes.costs` e `escudos.especial`/`ataque` são descartados pelo
   seeder Ruby** (e portanto agora também pelo TS). Decisão de produto/dado.
-- **O gem não publica `exe/**`** (o executável `tormenta20` não vai no
-  pacote) — pré-existente, fora do escopo.
+- ~~**O gem não publica `exe/**`**~~ — o CLI `exe/tormenta20` foi removido
+  (Etapa B da revisão de integrações); o gem não tem executável.
 - **O pacote é ESM-only** (`require("tormenta20")` lança
   `ERR_PACKAGE_PATH_NOT_EXPORTED`) e exige **Node 20+**.
 - **Base desatualizada em host de longa duração:** um cliente MCP que mantém o

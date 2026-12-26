@@ -38,7 +38,7 @@ module Tormenta20
     # Configure and setup the database connection.
     #
     # Configuration is done via environment variables:
-    # - TORMENTA20_DB_MODE: "built_in" (default), "create_on_build", or "path"
+    # - TORMENTA20_DB_MODE: "built_in" (default) or "path"
     # - TORMENTA20_DB_PATH: Custom path (required when mode is "path")
     #
     # @return [void]
