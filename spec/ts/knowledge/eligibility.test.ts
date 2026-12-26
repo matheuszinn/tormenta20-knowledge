@@ -1,0 +1,126 @@
+import { describe, it, expect } from "vitest"
+import { evaluateEligibility, type CharacterProfile } from "../../../src/ts/knowledge/eligibility.js"
+import { raceGrants } from "../../../src/ts/knowledge/race-grants.js"
+import { Item } from "../../../src/ts/models/item.js"
+import { Melhoria } from "../../../src/ts/models/melhoria.js"
+import { Poder } from "../../../src/ts/models/poder.js"
+
+const poder = (id: string, character: CharacterProfile) =>
+  evaluateEligibility("poderes", Poder.find(id)!.toH(), character, raceGrants())
+
+/** Registro mínimo para casos de borda que a base não isola num único poder. */
+const sintetico = (plain: Record<string, unknown>, character: CharacterProfile) =>
+  evaluateEligibility("poderes", plain, character, new Map())
+
+describe("evaluateEligibility — habilidade racial", () => {
+  it("cumpre quando a raça do personagem concede a habilidade", () => {
+    expect(poder("pequeno_e_rechonchudo", { raca: "hynne" })).toEqual({ eligibility: "cumpre", unmetRequirements: [] })
+  })
+
+  it("não cumpre em outra raça, citando quem concede", () => {
+    const result = poder("pequeno_e_rechonchudo", { raca: "humano" })
+    expect(result.eligibility).toBe("nao_cumpre")
+    expect(result.unmetRequirements[0]!.motivo).toContain("hynne")
+  })
+
+  it("não classifica sem raça no personagem", () => {
+    expect(poder("pequeno_e_rechonchudo", { nivel: 3 }).eligibility).toBe("nao_classificado")
+  })
+})
+
+describe("evaluateEligibility — colunas do registro", () => {
+  it("compara a divindade do poder concedido", () => {
+    expect(poder("golpista_divino", { divindade: "hyninn" }).eligibility).toBe("cumpre")
+    expect(poder("golpista_divino", { divindade: "khalmyr" }).eligibility).toBe("nao_cumpre")
+    expect(poder("golpista_divino", { raca: "humano" }).eligibility).toBe("nao_classificado")
+  })
+
+  it("compara class_id e deixa a perícia treinada sem classificar", () => {
+    const ladino = poder("vestido_para_a_ocasiao", { classes: [{ id: "ladino", nivel: 3 }] })
+    expect(ladino.eligibility).toBe("nao_classificado")
+    expect(ladino.unmetRequirements).toHaveLength(1)
+    expect(ladino.unmetRequirements[0]!.estado).toBe("nao_classificado")
+    expect(poder("vestido_para_a_ocasiao", { classes: [{ id: "bardo", nivel: 3 }] }).eligibility).toBe("nao_cumpre")
+  })
+
+  it("não classifica origem nem distinção", () => {
+    expect(sintetico({ origin_id: "nobre" }, { raca: "humano" }).eligibility).toBe("nao_classificado")
+    expect(sintetico({ distincao_id: "bufao_de_hyninn" }, { raca: "humano" }).eligibility).toBe("nao_classificado")
+  })
+})
+
+describe("evaluateEligibility — pré-requisitos", () => {
+  it("compara nível de classe com motivo legível", () => {
+    const result = poder("acelerar_sacrario", { classes: [{ id: "frade", nivel: 3 }] })
+    expect(result.eligibility).toBe("nao_cumpre")
+    expect(result.unmetRequirements.map((u) => u.motivo)).toContain("exige nível 5 de frade (o personagem tem 3)")
+    expect(poder("acelerar_sacrario", { classes: [{ id: "frade", nivel: 5 }] }).eligibility).toBe("cumpre")
+  })
+
+  it("não classifica nível de classe quando o personagem não informa classe", () => {
+    expect(poder("acelerar_sacrario", { raca: "humano" }).eligibility).toBe("nao_classificado")
+  })
+
+  it("trata divindade coringa sem nunca negar", () => {
+    const req = (divinity: string) => ({ prerequisites: [{ type: "devotee_of_divinity", sub_type: "hard", divinity }] })
+    expect(sintetico(req("qualquer"), { divindade: "azgher" }).eligibility).toBe("cumpre")
+    expect(sintetico(req("qualquer"), { raca: "humano" }).eligibility).toBe("nao_classificado")
+    expect(
+      sintetico(req("qualquer_uma_de_paladino_exceto_Lena_e_Marah"), { divindade: "azgher" }).eligibility
+    ).toBe("nao_classificado")
+    // `arton` não é um id de divindade: não há com o que comparar.
+    expect(sintetico(req("arton"), { divindade: "azgher" }).eligibility).toBe("nao_classificado")
+    expect(sintetico(req("allihanna"), { divindade: "azgher" }).eligibility).toBe("nao_cumpre")
+  })
+
+  it("compara raça, sem negar por valor que não é raça da base nem ignorar `note`", () => {
+    const req = (race: unknown, note?: string) => ({
+      prerequisites: [{ type: "race", sub_type: "hard", race, ...(note ? { note } : {}) }],
+    })
+    expect(sintetico(req(["anao", "hobgoblin"]), { raca: "anao" }).eligibility).toBe("cumpre")
+    expect(sintetico(req(["anao", "hobgoblin"]), { raca: "humano" }).eligibility).toBe("nao_cumpre")
+    expect(sintetico(req("nao_humano"), { raca: "elfo" }).eligibility).toBe("nao_classificado")
+    expect(sintetico(req("suraggel"), { raca: "aggelus" }).eligibility).toBe("nao_classificado")
+    expect(sintetico(req("qareen", "qareen da Luz"), { raca: "qareen" }).eligibility).toBe("nao_classificado")
+    expect(sintetico(req("qareen", "qareen da Luz"), { raca: "humano" }).eligibility).toBe("nao_cumpre")
+  })
+
+  it("não classifica nível de personagem para quem só informa a raça", () => {
+    expect(poder("a_pessoa_certa_para_o_trabalho", { raca: "humano" }).eligibility).toBe("nao_classificado")
+  })
+
+  it("usa a soma das classes quando `nivel` é omitido", () => {
+    const classes = [{ id: "ladino", nivel: 12 }, { id: "bardo", nivel: 8 }]
+    expect(poder("a_pessoa_certa_para_o_trabalho", { classes }).eligibility).toBe("cumpre")
+    expect(poder("a_pessoa_certa_para_o_trabalho", { nivel: 19, classes }).eligibility).toBe("nao_cumpre")
+  })
+
+  it("nunca nega por tipo não canônico", () => {
+    const result = poder("cavaleiro_sagrado", { divindade: "khalmyr" })
+    expect(result.eligibility).toBe("nao_classificado")
+    expect(result.unmetRequirements.every((u) => u.estado === "nao_classificado")).toBe(true)
+  })
+
+  it("não classifica requisito em texto", () => {
+    const result = poder("cabriolas_de_bobo", { divindade: "khalmyr" })
+    expect(result.eligibility).toBe("nao_classificado")
+    expect(result.unmetRequirements.map((u) => u.requisito)).toContain("devoto de Hyninn")
+  })
+
+  it("não classifica o requisito de outras tabelas", () => {
+    const comRequisito = Melhoria.all().find((m) => m.prerequisites.length > 0)!
+    expect(evaluateEligibility("melhorias", comRequisito.toH(), {}, raceGrants()).eligibility).toBe("nao_classificado")
+    expect(sintetico({ prerequisito: "templo" }, {}).eligibility).toBe("nao_classificado")
+    expect(sintetico({ prerequisites: "ver_texto" }, {}).eligibility).toBe("nao_classificado")
+  })
+
+  it("um requisito não cumprido prevalece sobre o não classificado", () => {
+    const result = poder("acelerar_sacrario", { classes: [{ id: "bardo", nivel: 3 }] })
+    expect(result.eligibility).toBe("nao_cumpre")
+  })
+
+  it("cumpre registro sem requisito nenhum", () => {
+    const bandana = Item.find("bandana")!.toH()
+    expect(evaluateEligibility("itens", bandana, {}, raceGrants())).toEqual({ eligibility: "cumpre", unmetRequirements: [] })
+  })
+})
