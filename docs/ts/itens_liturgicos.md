@@ -19,6 +19,7 @@ import { ItemLiturgico } from 'tormenta20'
 | `preco` | `number \| null` | Preço em T$ |
 | `description` | `string \| null` | Descrição |
 | `effects` | `unknown[]` | Efeitos mecânicos |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

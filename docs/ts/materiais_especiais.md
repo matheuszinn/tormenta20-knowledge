@@ -17,6 +17,9 @@ import { MaterialEspecial } from 'tormenta20'
 | `priceModifier` | `Record<string, unknown>` | Preço adicional por tipo de item |
 | `effects` | `Record<string, unknown>` | Efeitos por tipo de item (forma deste projeto) |
 | `typedEffects` | `Record<string, unknown>` | Efeitos tipados por tipo de item (forma do upstream) |
+| `appearance` | string \| null | Aparência do material |
+| `origin` | string \| null | De onde o material vem |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

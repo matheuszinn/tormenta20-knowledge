@@ -15,6 +15,9 @@ Acesso: `Tormenta20.materiais_especiais` (`Tormenta20::Models::MaterialEspecial`
 | `price_modifier` | Hash | Preço adicional por tipo de item (ex.: `{ "arma" => 3000, "armadura_leve" => 6000 }`) |
 | `effects` | Hash | Efeitos por tipo de item (forma deste projeto) |
 | `typed_effects` | Hash | Efeitos tipados por tipo de item (forma do upstream) |
+| `appearance` | String | Aparência do material |
+| `origin` | String | De onde o material vem |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

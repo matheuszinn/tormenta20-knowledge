@@ -177,7 +177,7 @@ function validateTypeList<T extends EntityType>(
   return types
 }
 
-/** Validates `types` (any of the 32 usable `EntityType` values). */
+/** Validates `types` (any of the usable `EntityType` values). */
 export function optionalEntityTypes(value: unknown, field = "types"): EntityType[] | undefined {
   return validateTypeList(value, field, USABLE_ENTITY_TYPE_SET)
 }

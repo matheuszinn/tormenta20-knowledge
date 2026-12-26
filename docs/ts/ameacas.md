@@ -30,6 +30,7 @@ import { Ameaca } from 'tormenta20'
 | `familiar` | `string \| null` | Benefício como familiar |
 | `parceiro` | `Record<string, unknown> \| null` | Benefícios como parceiro |
 | `atributos` | `{ for, des, con, int, sab, car }` | Atributos agrupados |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

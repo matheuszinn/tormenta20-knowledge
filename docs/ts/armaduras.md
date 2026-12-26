@@ -20,6 +20,9 @@ import { Armadura } from 'tormenta20'
 | `properties` | `unknown[]` | Regras especiais |
 | `description` | `string \| null` | Descrição |
 | `isLeve / isPesada` | `boolean` | Atalhos |
+| `donTime` | string \| null | Ação para vestir ou remover (`acao_completa`, `5_minutos`…) |
+| `sleepFatigued` | boolean | Dormir com ela deixa fatigado |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

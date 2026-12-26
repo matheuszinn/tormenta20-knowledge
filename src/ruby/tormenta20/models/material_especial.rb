@@ -47,7 +47,9 @@ module Tormenta20
           applicable_to: applicable_to,
           price_modifier: price_modifier,
           effects: effects,
-          typed_effects: typed_effects
+          typed_effects: typed_effects,
+          appearance: appearance,
+          origin: origin
         }.compact
       end
     end

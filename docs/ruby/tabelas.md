@@ -13,6 +13,7 @@ Tabelas de referência do livro (resultados de teste, listas de rolagem, progres
 | `description` | String / nil | Para que a tabela serve |
 | `headers` | Array | Rótulos das colunas |
 | `rows` | Array | Linhas da tabela |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 O model não define scopes próprios: use os métodos do ActiveRecord.

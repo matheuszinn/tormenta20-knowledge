@@ -27,6 +27,12 @@ export abstract class BaseModel {
   /** Slug of the sourcebook this record was published in (e.g. `"t20_eja"`). */
   get livroId(): string { return this._row.livro_id as string }
 
+  /**
+   * Keys of the source JSON with no column of their own (`{}` when none).
+   * Every entity table has a `data` column; see `src/schema/tabelas.json`.
+   */
+  get data(): Record<string, unknown> { return BaseModel.json(this._row.data, {}) }
+
   /** Returns a plain-object representation of this record. */
   abstract toH(): Record<string, unknown>
 

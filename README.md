@@ -189,6 +189,7 @@ Rotas, semântica de status e limitações: [docs/rest.md](docs/rest.md).
 | Armas | [`Tormenta20.armas`](docs/ruby/armas.md) | [`Arma`](docs/ts/armas.md) | 96 |
 | Armaduras | [`Tormenta20.armaduras`](docs/ruby/armaduras.md) | [`Armadura`](docs/ts/armaduras.md) | 23 |
 | Escudos | [`Tormenta20.escudos`](docs/ruby/escudos.md) | [`Escudo`](docs/ts/escudos.md) | 7 |
+| Munições | [`Tormenta20.municoes`](docs/ruby/municoes.md) | [`Municao`](docs/ts/municoes.md) | 9 |
 | Itens | [`Tormenta20.itens`](docs/ruby/itens.md) | [`Item`](docs/ts/itens.md) | 393 |
 | Materiais Especiais | [`Tormenta20.materiais_especiais`](docs/ruby/materiais_especiais.md) | [`MaterialEspecial`](docs/ts/materiais_especiais.md) | 28 |
 | Melhorias | [`Tormenta20.melhorias`](docs/ruby/melhorias.md) | [`Melhoria`](docs/ts/melhorias.md) | 54 |

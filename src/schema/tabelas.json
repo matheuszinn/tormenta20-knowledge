@@ -6,6 +6,8 @@
     "aliases: palavras (normalizadas, singular e plural) que o interpretador lê como esse tipo.",
     "colunasDeEfeito: colunas lidas por search_effects; vazio = sem payload de efeito.",
     "seed: 'simples' = os dois seeders leem o JSON pelas colunas de 'colunas' (valor = padrão quando o JSON omite); 'proprio' = transformação própria em cada seeder.",
+    "Sobras: toda chave de primeiro nível do JSON que não é coluna vai para a coluna data da tabela, preenchida pelos dois seeders depois da carga (preencherSobras / fill_leftovers).",
+    "chavesTransformadas: chave → coluna para onde o seeder a leva; chavesIgnoradas: chave → por que não é guardada. Nenhuma das duas vai para data. dataPropria: o seeder da tabela já monta o data e a passada geral não mexe nela.",
     "indice_remissivo e livros são metadados e não entram aqui."
   ],
   "tabelas": [
@@ -16,7 +18,9 @@
       "recursiva": true,
       "aliases": ["arma", "armas"],
       "colunasDeEfeito": ["properties"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"proficiencia": "category (ARMA_CATEGORY_MAP)", "preco": "price", "dano": "damage", "tipo_dano": "damage_type", "critico": "critical", "alcance": "range", "proposito": "purpose", "empunhadura": "grip", "espacos": "weight", "habilidades": "properties", "especial": "properties", "municao": "ammunition", "subtipo_distancia": "ranged_subtype"},
+      "chavesIgnoradas": {"type": "constante da pasta; a tabela já diz o tipo"}
     },
     {
       "tabela": "armaduras",
@@ -25,7 +29,9 @@
       "recursiva": true,
       "aliases": ["armadura", "armaduras"],
       "colunasDeEfeito": ["properties"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"categoria": "category", "preco": "price", "bonus_defesa": "defense_bonus", "penalidade_armadura": "armor_penalty", "espacos": "weight", "especial": "properties", "vestir_remover": "don_time", "dormir_fatigado": "sleep_fatigued"},
+      "chavesIgnoradas": {"type": "constante da pasta; a tabela já diz o tipo"}
     },
     {
       "tabela": "escudos",
@@ -34,7 +40,29 @@
       "recursiva": false,
       "aliases": ["escudo", "escudos"],
       "colunasDeEfeito": ["properties"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"categoria": "category", "preco": "price", "bonus_defesa": "defense_bonus", "penalidade_armadura": "armor_penalty", "espacos": "weight", "especial": "properties", "ataque": "attack", "vestir_remover": "don_time"},
+      "chavesIgnoradas": {"type": "constante da pasta; a tabela já diz o tipo"}
+    },
+    {
+      "tabela": "municoes",
+      "tipo": "municao",
+      "pasta": "equipamentos/municoes",
+      "recursiva": false,
+      "aliases": ["municao", "municoes"],
+      "colunasDeEfeito": [],
+      "seed": "simples",
+      "colunas": {
+        "id": null,
+        "name": null,
+        "preco": null,
+        "quantidade": null,
+        "espacos": null,
+        "armas_compativeis": [],
+        "especial": {},
+        "description": null
+      },
+      "chavesIgnoradas": {"type": "constante \"municao\" em todos os arquivos"}
     },
     {
       "tabela": "itens",
@@ -43,7 +71,8 @@
       "recursiva": true,
       "aliases": ["item", "itens"],
       "colunasDeEfeito": ["effects"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "dataPropria": true
     },
     {
       "tabela": "melhorias",
@@ -52,7 +81,9 @@
       "recursiva": true,
       "aliases": ["melhoria", "melhorias"],
       "colunasDeEfeito": ["efeito", "effects"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"categoria": "applicable_to", "prerequisitos": "prerequisites (os arquivos usam as duas grafias)", "incompativel_com": "incompatible_with", "restricao": "restriction"},
+      "chavesIgnoradas": {"type": "constante \"melhoria\" em todos os arquivos"}
     },
     {
       "tabela": "encantamentos",
@@ -61,7 +92,8 @@
       "recursiva": true,
       "aliases": ["encantamento", "encantamentos"],
       "colunasDeEfeito": ["efeito", "effects"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesIgnoradas": {"type": "constante \"encantamento\" em todos os arquivos"}
     },
     {
       "tabela": "materiais_especiais",
@@ -70,7 +102,9 @@
       "recursiva": false,
       "aliases": ["material", "materiais"],
       "colunasDeEfeito": ["effects"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"precos_adicionais": "price_modifier", "efeitos": "effects", "effects": "typed_effects", "aparencia": "appearance", "origem": "origin"},
+      "chavesIgnoradas": {"type": "constante \"material_especial\" em todos os arquivos"}
     },
     {
       "tabela": "pocoes",
@@ -97,7 +131,9 @@
       "recursiva": false,
       "aliases": ["magia", "magias"],
       "colunasDeEfeito": ["effects", "enhancements"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"target": "target_amount / target_up_to / target_type", "resistance": "resistance_effect / resistance_skill", "effect_details": "effect_shape / effect_dimension / effect_size / effect_other_details", "extra_costs": "extra_costs_material_component / _material_cost / _pm_debuff / _pm_sacrifice"},
+      "chavesIgnoradas": {"counterspel": "grafia errada de counterspell, só em palavra_primordial.json e sempre null"}
     },
     {
       "tabela": "poderes",
@@ -106,7 +142,8 @@
       "recursiva": true,
       "aliases": ["poder", "poderes"],
       "colunasDeEfeito": ["effects"],
-      "seed": "proprio"
+      "seed": "proprio",
+      "dataPropria": true
     },
     {
       "tabela": "classes",
@@ -160,7 +197,8 @@
       "recursiva": false,
       "aliases": ["regra", "regras"],
       "colunasDeEfeito": [],
-      "seed": "proprio"
+      "seed": "proprio",
+      "dataPropria": true
     },
     {
       "tabela": "pericias",
@@ -187,7 +225,8 @@
       "recursiva": true,
       "aliases": ["criatura", "criaturas", "ameaca", "ameacas", "monstro", "monstros"],
       "colunasDeEfeito": [],
-      "seed": "proprio"
+      "seed": "proprio",
+      "chavesTransformadas": {"atributos": "for / des / con / int / sab / car"}
     },
     {
       "tabela": "distincoes",
@@ -237,7 +276,8 @@
         "description": null,
         "categoria": "geral",
         "effects": []
-      }
+      },
+      "chavesIgnoradas": {"poder_concedido": "null em todos os arquivos; o poder fica no texto"}
     },
     {
       "tabela": "armas_magicas_especificas",

@@ -19,6 +19,7 @@ export type EntityType =
   | "arma"
   | "armadura"
   | "escudo"
+  | "municao"
   | "item"
   | "melhoria"
   | "encantamento"

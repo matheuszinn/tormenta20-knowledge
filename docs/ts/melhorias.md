@@ -17,6 +17,10 @@ import { Melhoria } from 'tormenta20'
 | `price` | `number` | Preço (0 quando ausente) |
 | `efeito` | `Record<string, unknown>` | Efeitos em objeto (forma deste projeto) |
 | `effects` | `unknown[]` | Efeitos mecânicos |
+| `prerequisites` | string[] | Melhorias exigidas antes desta (ids, ou um texto) |
+| `incompatibleWith` | string[] | Melhorias que não podem estar no mesmo item |
+| `restriction` | object \| null | Restrição de item (ex.: `{ tipo: "armadura_pesada" }`) |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

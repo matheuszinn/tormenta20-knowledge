@@ -15,6 +15,7 @@ Acesso: `Tormenta20.esotericos` (`Tormenta20::Models::EsotericoMagico`)
 | `roll_min / roll_max` | Integer | Faixa na tabela de tesouro |
 | `description` | String | Descrição |
 | `effects` | Array | Efeitos mecânicos |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

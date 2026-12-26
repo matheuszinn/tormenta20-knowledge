@@ -18,6 +18,7 @@ Perícias do sistema: atributo governante, exigência de treinamento, penalidade
 | `resistanceSkill` | `boolean` | `true` se é usada como teste de resistência |
 | `description` | `string \| null` | Descrição da perícia |
 | `uses` | `unknown[]` | Usos, cada um com `name`, `cd`, `trained_only` e `description` |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Tipos (`PericiaAtributo`)

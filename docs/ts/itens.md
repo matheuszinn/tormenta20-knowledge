@@ -17,6 +17,7 @@ import { Item } from 'tormenta20'
 | `weight` | `number` | Espaços (0 quando ausente) |
 | `description` | `string \| null` | Descrição |
 | `effects` | `Record<string, unknown>` | Demais dados do item |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

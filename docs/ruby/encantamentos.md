@@ -17,6 +17,8 @@ Encantamentos mágicos aplicáveis a armas, armaduras e escudos, esotéricos e a
 | `prerequisitos` | Array | IDs de encantamentos exigidos |
 | `efeito` | Hash | Efeitos mecânicos estruturados |
 | `maldicao` | Integer | É maldição |
+| `aplica_se_a` | String | Tipo de item quando não é arma nem armadura (ex.: `vestuário`) |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)

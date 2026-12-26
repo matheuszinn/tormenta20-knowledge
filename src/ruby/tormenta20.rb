@@ -149,6 +149,15 @@ module Tormenta20
       Models::Escudo
     end
 
+    # Access the Municao (Ammunition) model for querying ammunition packs.
+    #
+    # @return [Class<Models::Municao>] The Municao model class
+    # @example
+    #   Tormenta20.municoes.para_arma("arco_longo")
+    def municoes
+      Models::Municao
+    end
+
     # Access the Item model for querying general items.
     #
     # @return [Class<Models::Item>] The Item model class

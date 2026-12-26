@@ -15,6 +15,10 @@ Acesso: `Tormenta20.melhorias` (`Tormenta20::Models::Melhoria`)
 | `price` | Integer | Preço, ou `nil` (o custo segue a tabela de itens superiores) |
 | `efeito` | Hash | Efeitos em objeto (forma deste projeto) |
 | `effects` | Array | Efeitos mecânicos |
+| `prerequisites` | Array | Melhorias exigidas antes desta (ids, ou um texto) |
+| `incompatible_with` | Array | Melhorias que não podem estar no mesmo item |
+| `restriction` | Hash | Restrição de item (ex.: `{"tipo" => "armadura_pesada"}`) |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

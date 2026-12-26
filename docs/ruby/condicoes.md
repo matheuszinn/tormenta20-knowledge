@@ -12,6 +12,7 @@ Acesso: `Tormenta20.condicoes`
 | `effects` | Array | Lista de efeitos mecânicos |
 | `condition_type` | String / nil | Categoria da condição (ver abaixo) |
 | `escalates_to` | String / nil | ID da condição para a qual esta escala ao ser reaplicada |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ### Tipos de Condição (`condition_type`)

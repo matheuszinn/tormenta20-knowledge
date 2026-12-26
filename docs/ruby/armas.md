@@ -19,6 +19,9 @@ Acesso: `Tormenta20.armas` (`Tormenta20::Models::Arma`)
 | `weight` | Float | Espaços |
 | `properties` | Array | Habilidades da arma e regras especiais |
 | `description` | String | Descrição |
+| `ammunition` | String | Id em `municoes` da munição que a arma dispara |
+| `ranged_subtype` | String | `disparo` ou `arremesso`, nas armas de ataque à distância |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

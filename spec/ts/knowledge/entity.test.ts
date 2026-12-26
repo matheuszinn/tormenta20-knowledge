@@ -49,7 +49,7 @@ describe("knowledge/entity", () => {
   describe("entityTypeFor", () => {
     it("maps every entity table in TABLE_TO_ENTITY_TYPE", () => {
       const entries = Object.entries(TABLE_TO_ENTITY_TYPE)
-      expect(entries).toHaveLength(32)
+      expect(entries).toHaveLength(33)
       for (const [table, type] of entries) {
         expect(entityTypeFor(table)).toBe(type)
       }

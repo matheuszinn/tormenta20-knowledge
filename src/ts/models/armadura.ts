@@ -30,6 +30,10 @@ export class Armadura extends BaseModel {
   /** JSON array of special property objects. */
   get properties(): unknown[] { return BaseModel.json(this._row.properties, []) }
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** Action needed to don or remove the armor (e.g. `"acao_completa"`, `"5_minutos"`). */
+  get donTime(): string | null { return (this._row.don_time as string) ?? null }
+  /** `true` if sleeping in this armor leaves the wearer fatigued. */
+  get sleepFatigued(): boolean { return BaseModel.bool(this._row.sleep_fatigued) }
 
   get isLeve(): boolean { return this.category === "leve" }
   get isPesada(): boolean { return this.category === "pesada" }
@@ -45,6 +49,7 @@ export class Armadura extends BaseModel {
       id: this.id, name: this.name, category: this.category, price: this.price,
       defense_bonus: this.defenseBonus, armor_penalty: this.armorPenalty,
       weight: this.weight, properties: this.properties, description: this.description,
+      don_time: this.donTime, sleep_fatigued: this.sleepFatigued,
     }
   }
 

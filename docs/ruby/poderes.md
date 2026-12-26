@@ -21,6 +21,7 @@ Acesso: `Tormenta20.poderes` (`Tormenta20::Models::Poder`)
 | `class_id` | String | Classe associada (poderes de classe) |
 | `distincao_id` | String | Distinção associada (poderes de distinção) |
 | `deities` | Array | Ids das divindades que concedem o poder |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

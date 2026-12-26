@@ -15,6 +15,7 @@ Acesso: `Tormenta20.construcoes_dominio` (`Tormenta20::Models::ConstrucaoDominio
 | `custo` | Integer | Custo em LO |
 | `effects` | Array | Efeitos mecânicos |
 | `prerequisito` | String | Pré-requisito, ou `nil` |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

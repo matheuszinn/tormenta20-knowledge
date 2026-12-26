@@ -40,7 +40,8 @@ module Tormenta20
           maldicao: maldicao == 1,
           prerequisitos: prerequisitos,
           efeito: efeito,
-          effects: effects
+          effects: effects,
+          aplica_se_a: aplica_se_a
         }.compact
       end
     end

@@ -18,6 +18,10 @@ import { Escudo } from 'tormenta20'
 | `weight` | `number` | Espaços |
 | `properties` | `unknown[]` | Regras especiais |
 | `description` | `string \| null` | Descrição |
+| `category` | string \| null | `leve` ou `pesado` |
+| `attack` | object \| null | Ataque com o escudo (dano, tipo, crítico), ou `null` |
+| `donTime` | string \| null | Ação para vestir ou remover |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

@@ -31,11 +31,8 @@ const PASTAS_FORA_DA_REGRA: Record<string, string> = {
  * listadas para o teste passar hoje e falhar com qualquer pasta nova.
  * Quando uma for tratada, tire-a daqui (o teste avisa se ela passar a ser lida).
  */
-const PASTAS_NAO_LIDAS_A_DECIDIR: Record<string, string> = {
-  // 9 munições (flechas, virotes, balas…). `seedEquipamentos` lê só
-  // armas/, armaduras/, escudos/ e itens/.
-  "equipamentos/municoes": "nenhum seeder lê equipamentos/municoes",
-}
+// Vazia: equipamentos/municoes era a última e virou a tabela municoes.
+const PASTAS_NAO_LIDAS_A_DECIDIR: Record<string, string> = {}
 
 /** Pasta → arquivos `.json` dela (só o primeiro nível). */
 function pastasComJson(dir: string, out: Map<string, string[]> = new Map()): Map<string, string[]> {

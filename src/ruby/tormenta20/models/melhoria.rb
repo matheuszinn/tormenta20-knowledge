@@ -47,7 +47,10 @@ module Tormenta20
           applicable_to: applicable_to,
           price: price,
           efeito: efeito,
-          effects: effects
+          effects: effects,
+          prerequisites: prerequisites || [],
+          incompatible_with: incompatible_with || [],
+          restriction: restriction
         }.compact
       end
     end

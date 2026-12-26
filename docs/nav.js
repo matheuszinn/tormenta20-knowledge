@@ -16,6 +16,7 @@ const MODEL_LABELS = {
   divindades: "Divindades",
   encantamentos: "Encantamentos",
   escudos: "Escudos",
+  municoes: "Munições",
   esotericos_magicos: "Esotéricos Mágicos",
   indice_remissivo: "Índice Remissivo",
   itens: "Itens",

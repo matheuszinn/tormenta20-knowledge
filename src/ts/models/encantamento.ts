@@ -20,6 +20,8 @@ export type EncantamentoCategoria = "arma" | "armadura" | "esoterico" | "acessor
  */
 export class Encantamento extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** Item kind when it is neither weapon nor armor (e.g. `"vestuário"`), or `null`. */
+  get aplicaSeA(): string | null { return (this._row.aplica_se_a as string) ?? null }
   get categoria(): EncantamentoCategoria { return this._row.categoria as EncantamentoCategoria }
   /** `true` if this enchantment can only be applied to shields (not regular armors). */
   get escudoOnly(): boolean { return BaseModel.bool(this._row.escudo_only) }
@@ -45,6 +47,7 @@ export class Encantamento extends BaseModel {
       id: this.id, name: this.name, description: this.description, categoria: this.categoria,
       escudo_only: this.escudoOnly, conta_como_dois: this.contaComoDois, maldicao: this.maldicao,
       prerequisitos: this.prerequisitos, efeito: this.efeito, effects: this.effects,
+      aplica_se_a: this.aplicaSeA,
     }
   }
 
