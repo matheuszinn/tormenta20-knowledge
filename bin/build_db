@@ -71,8 +71,29 @@ def main
 
   db.close
 
+  abort_on_import_errors!
   puts "Database built successfully at #{DB_PATH}"
   print_summary
+end
+
+# Every file that failed to import. Each failure is printed as it happens and
+# the build goes on, so one run lists all of them; `main` then exits non-zero.
+def import_errors
+  @import_errors ||= []
+end
+
+def import_error!(source, error)
+  label = source.start_with?(JSON_BASE_PATH) ? source.sub("#{JSON_BASE_PATH}/", "") : source
+  import_errors << "#{label}: #{error.message}"
+  puts "  Error importing #{label}: #{error.message}"
+end
+
+def abort_on_import_errors!
+  return if import_errors.empty?
+
+  warn "Build failed: #{import_errors.size} file(s) could not be imported:"
+  import_errors.each { |line| warn "  - #{line}" }
+  exit 1
 end
 
 # Source book of a record. The JSON omits `livro_id` for the basic book.
@@ -152,7 +173,7 @@ def seed_poder_group(group, **owner)
     poder_buffer << { data: data, values: poder_values(data, type, origin_id: origin_id, **owner) }
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
   count
 end
@@ -244,8 +265,8 @@ def seed_magias(db)
     insert_magia(db, data)
     register_indice_remissivo(db, data, "magias")
     count += 1
-  rescue StandardError
-    next
+  rescue StandardError => e
+    import_error!(file, e)
   end
   puts "  Imported #{count} magias"
 end
@@ -335,7 +356,7 @@ def seed_armaduras(db)
     register_indice_remissivo(db, data, "armaduras")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} armaduras"
@@ -377,7 +398,7 @@ def seed_armas(db)
     register_indice_remissivo(db, data, "armas")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} armas"
@@ -421,7 +442,7 @@ def seed_itens(db)
     register_indice_remissivo(db, data, "itens")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} itens"
@@ -478,7 +499,7 @@ def seed_melhorias(db)
     register_indice_remissivo(db, data, "melhorias")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} melhorias"
@@ -513,7 +534,7 @@ def seed_encantamentos(db)
     register_indice_remissivo(db, data, "encantamentos")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} encantamentos"
@@ -538,7 +559,7 @@ def seed_pocoes(db)
     register_indice_remissivo(db, data, "pocoes")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
   puts "  Seeded #{count} pocoes"
 end
@@ -563,7 +584,7 @@ def seed_acessorios(db)
     register_indice_remissivo(db, data, "acessorios_magicos")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
   puts "  Seeded #{count} acessorios_magicos"
 end
@@ -644,7 +665,7 @@ def seed_ameacas(db)
     register_indice_remissivo(db, data, "ameacas")
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} ameacas"
@@ -697,7 +718,7 @@ def register_indice_remissivo(db, data, table)
     [livro_id, termo, page.to_i, table, data["id"]]
   )
 rescue StandardError => e
-  puts "  Error registering indice for #{data["id"]}: #{e.message}"
+  import_error!("indice_remissivo de #{table}.#{data["id"]}", e)
 end
 
 def seed_indice_remissivo(db)
@@ -724,7 +745,7 @@ def seed_indice_remissivo(db)
       count += 1
     end
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} entradas de índice remissivo"
@@ -788,7 +809,7 @@ def import_json_files(db, subdir, table, columns, extra: {}, transform: nil)
     db.execute("INSERT OR REPLACE INTO #{table} (#{columns.join(", ")}) VALUES (#{placeholders})", values)
     count += 1
   rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    import_error!(file, e)
   end
 
   puts "  Imported #{count} #{subdir.split("/").last}"
