@@ -178,6 +178,11 @@ describe("registro de tabelas", () => {
     })
   })
 
+  it("vai no pacote npm (o knowledge o lê em runtime)", () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf-8")) as { files: string[] }
+    expect(pkg.files).toContain("src/schema/tabelas.json")
+  })
+
   describe("× mapas tabela → modelo no código", () => {
     it("search.ts tem um modelo para cada tabela do registro, e só elas", () => {
       expect(Object.keys(SEARCH_MODELS).sort()).toEqual(REGISTRO.map((e) => e.tabela).sort())
