@@ -2406,7 +2406,7 @@ Goldens: conhecimento 33/33; NL→tool R2 20/20 e R1 16/20 → 17/20; `npm test`
   o conjunto é o mesmo.
 - `busca-amazona-tres-tipos` ganhou um 4º resultado, a Biga de Guerra, cuja
   descrição fala de "nações amazonas" (plural). Os três com o nome continuam
-  nos três primeiros. O caso era revisado e **voltou para revisão**.
+  nos três primeiros. O caso voltou para revisão e foi aprovado de novo pelo mantenedor.
 - `nl-19-criatura-morto-vivo` passou a usar o filtro `creatureType` em vez da
   busca textual.
 

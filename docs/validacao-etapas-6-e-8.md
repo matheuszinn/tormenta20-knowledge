@@ -29,7 +29,7 @@ Saída esperada (exit 0):
 | Etapa | Verificação | Resultado | Papel |
 |---|---|---|---|
 | 6 | golden de conhecimento | 33/33 ok, recall 1.000, precisão 1.000 em 13 casos exaustivos | gate |
-| 6 | casos revisados por humano | 3/33 (o da Amazona voltou para revisão, §22.4) | decisão do mantenedor |
+| 6 | casos revisados por humano | 4/33 | decisão do mantenedor |
 | 8 | R2, rota esperada → entidades | 20/20 | gate |
 | 8 | interpretador escolhe a rota do golden | 20/20 | gate |
 | 8 | R1, pergunta crua na busca | 17/20 | medição |
