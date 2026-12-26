@@ -89,10 +89,13 @@ interface SearchableModelCtor {
 const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE)
 
 /**
- * One model constructor per public entity table. `TABLE_TO_ENTITY_TYPE` is the
- * source of truth for which tables are allowed; this map must cover it exactly.
+ * One model constructor per public entity table. The table registry
+ * (`src/schema/tabelas.json`) is the source of truth for which tables are
+ * allowed; `spec/ts/registro.test.ts` checks this map covers it exactly.
+ *
+ * @internal Exported only for that spec.
  */
-const TABLE_TO_MODEL: Readonly<Record<string, SearchableModelCtor>> = Object.freeze({
+export const TABLE_TO_MODEL: Readonly<Record<string, SearchableModelCtor>> = Object.freeze({
   armas: Arma as unknown as SearchableModelCtor,
   armaduras: Armadura as unknown as SearchableModelCtor,
   escudos: Escudo as unknown as SearchableModelCtor,

@@ -200,7 +200,13 @@ const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freez
   Object.fromEntries(TABELAS_COM_EFEITO.map((e) => [e.tabela, e.colunasDeEfeito])),
 )
 
-const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
+/**
+ * One model constructor per table with an effect payload; `spec/ts/registro.test.ts`
+ * checks it covers exactly the registry tables with `colunasDeEfeito`.
+ *
+ * @internal Exported only for that spec.
+ */
+export const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
   armas: Arma as unknown as EffectModelCtor,
   armaduras: Armadura as unknown as EffectModelCtor,
   escudos: Escudo as unknown as EffectModelCtor,

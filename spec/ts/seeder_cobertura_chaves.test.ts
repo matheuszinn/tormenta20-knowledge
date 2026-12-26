@@ -3,6 +3,7 @@ import Database from "better-sqlite3"
 import { readdirSync, readFileSync, statSync } from "fs"
 import { dirname, join, relative } from "path"
 import { fileURLToPath } from "url"
+import { REGISTRO } from "../../src/ts/registro.js"
 
 /**
  * Trava da Etapa A: nenhuma chave de JSON some em silêncio no seed.
@@ -45,16 +46,18 @@ interface Fonte {
   ignoradas?: Record<string, string>
 }
 
+type Extras = Omit<Fonte, "pasta" | "recursiva" | "tabela">
+
 const IGNORA_TYPE_CONSTANTE = { type: "constante da pasta; a tabela já diz o tipo" }
 
-const FONTES: Fonte[] = [
-  { pasta: "racas", recursiva: false, tabela: "racas" },
-  { pasta: "origens", recursiva: false, tabela: "origens" },
-  { pasta: "deuses", recursiva: false, tabela: "divindades" },
-  { pasta: "classes", recursiva: false, tabela: "classes" },
-  { pasta: "poderes", recursiva: true, tabela: "poderes", sobrasEmData: true },
-  {
-    pasta: "magias", recursiva: false, tabela: "magias",
+/**
+ * O que só este teste sabe de cada tabela. Pasta, recursão e tabela vêm do
+ * registro (`src/schema/tabelas.json`); uma tabela nova do registro entra aqui
+ * sem extras e passa a ser conferida sozinha.
+ */
+const EXTRAS: Record<string, Extras> = {
+  poderes: { sobrasEmData: true },
+  magias: {
     transformadas: {
       target: "target_amount / target_up_to / target_type",
       resistance: "resistance_effect / resistance_skill",
@@ -66,8 +69,7 @@ const FONTES: Fonte[] = [
       counterspel: "grafia errada de counterspell, sempre null",
     },
   },
-  {
-    pasta: "equipamentos/armas", recursiva: true, tabela: "armas",
+  armas: {
     transformadas: {
       proficiencia: "category (ARMA_CATEGORY_MAP)",
       preco: "price", dano: "damage", tipo_dano: "damage_type", critico: "critical",
@@ -76,59 +78,37 @@ const FONTES: Fonte[] = [
     },
     ignoradas: IGNORA_TYPE_CONSTANTE,
   },
-  {
-    pasta: "equipamentos/armaduras", recursiva: true, tabela: "armaduras",
+  armaduras: {
     transformadas: {
       categoria: "category", preco: "price", bonus_defesa: "defense_bonus",
       penalidade_armadura: "armor_penalty", espacos: "weight", especial: "properties",
     },
     ignoradas: IGNORA_TYPE_CONSTANTE,
   },
-  {
-    pasta: "equipamentos/escudos", recursiva: false, tabela: "escudos",
+  escudos: {
     transformadas: {
       preco: "price", bonus_defesa: "defense_bonus", penalidade_armadura: "armor_penalty",
       espacos: "weight", especial: "properties",
     },
     ignoradas: IGNORA_TYPE_CONSTANTE,
   },
-  { pasta: "equipamentos/itens", recursiva: true, tabela: "itens", sobrasEmData: true },
-  {
-    pasta: "itens_superiores/materiais_especiais", recursiva: false, tabela: "materiais_especiais",
+  itens: { sobrasEmData: true },
+  materiais_especiais: {
     transformadas: { precos_adicionais: "price_modifier", efeitos: "effects", effects: "typed_effects" },
     ignoradas: { type: "constante \"material_especial\" em todos os arquivos" },
   },
-  {
-    pasta: "itens_superiores/melhorias", recursiva: true, tabela: "melhorias",
+  melhorias: {
     transformadas: { categoria: "applicable_to" },
     ignoradas: { type: "constante \"melhoria\" em todos os arquivos" },
   },
-  {
-    pasta: "itens_superiores/encantamentos", recursiva: true, tabela: "encantamentos",
-    ignoradas: { type: "constante \"encantamento\" em todos os arquivos" },
-  },
-  { pasta: "itens_magicos/pocoes", recursiva: false, tabela: "pocoes" },
-  { pasta: "itens_magicos/acessorios", recursiva: false, tabela: "acessorios_magicos" },
-  { pasta: "classes_variantes", recursiva: false, tabela: "classes_variantes" },
-  { pasta: "distincoes", recursiva: false, tabela: "distincoes" },
-  { pasta: "complicacoes", recursiva: false, tabela: "complicacoes" },
-  { pasta: "bases_tipos", recursiva: false, tabela: "bases_tipos" },
-  { pasta: "comodos", recursiva: false, tabela: "comodos" },
-  { pasta: "mobilias", recursiva: false, tabela: "mobilias" },
-  { pasta: "construcoes_dominio", recursiva: false, tabela: "construcoes_dominio" },
-  { pasta: "itens_magicos/esotericos", recursiva: false, tabela: "esotericos_magicos" },
-  { pasta: "itens_magicos/armas_especificas", recursiva: false, tabela: "armas_magicas_especificas" },
-  { pasta: "itens_magicos/armaduras_especificas", recursiva: false, tabela: "armaduras_magicas_especificas" },
-  { pasta: "itens_magicos/itens_liturgicos", recursiva: false, tabela: "itens_liturgicos" },
-  { pasta: "itens_magicos/artefatos", recursiva: false, tabela: "artefatos" },
-  {
-    pasta: "ameacas", recursiva: true, tabela: "ameacas",
-    transformadas: { atributos: "for / des / con / int / sab / car" },
-  },
-  { pasta: "regras", recursiva: false, tabela: "regras", sobrasEmData: true },
-  { pasta: "condicoes", recursiva: false, tabela: "condicoes" },
-  { pasta: "pericias", recursiva: false, tabela: "pericias" },
-  { pasta: "tabelas", recursiva: false, tabela: "tabelas" },
+  encantamentos: { ignoradas: { type: "constante \"encantamento\" em todos os arquivos" } },
+  ameacas: { transformadas: { atributos: "for / des / con / int / sab / car" } },
+  regras: { sobrasEmData: true },
+}
+
+/** livros é metadado (fora do registro), mas um seeder o lê de src/json/livros. */
+const FONTES: Fonte[] = [
+  ...REGISTRO.map((e) => ({ pasta: e.pasta, recursiva: e.recursiva, tabela: e.tabela, ...EXTRAS[e.tabela] })),
   { pasta: "livros", recursiva: false, tabela: "livros" },
 ]
 
@@ -218,6 +198,11 @@ describe("cobertura de chaves pelos seeders", () => {
       [...chaves.get(fonte.pasta)!].filter(([k]) => !conhecidas.has(k)).map(([k, files]) => [k, files.slice(0, 3)]),
     )
   }
+
+  it("os extras só citam tabelas do registro", () => {
+    const tabelas = new Set(REGISTRO.map((e) => e.tabela))
+    expect(Object.keys(EXTRAS).filter((t) => !tabelas.has(t))).toEqual([])
+  })
 
   it("toda tabela das fontes existe no banco e tem colunas", () => {
     for (const fonte of FONTES) expect(colunas.get(fonte.tabela)?.size, fonte.tabela).toBeGreaterThan(0)
