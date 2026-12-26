@@ -43,6 +43,7 @@
     "coverage": "vitest run --coverage",
     "docs": "typedoc",
     "seed": "tsx src/ts/seeder.ts",
+    "sync:upstream": "tsx scripts/sync-upstream.ts",
     "dev": "tsx src/ts/index.ts",
     "prepublishOnly": "npm run seed && npm run build"
   },
