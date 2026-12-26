@@ -29,7 +29,7 @@ Saída esperada (exit 0):
 | Etapa | Verificação | Resultado | Papel |
 |---|---|---|---|
 | 6 | golden de conhecimento | 33/33 ok, recall 1.000, precisão 1.000 em 13 casos exaustivos | gate |
-| 6 | casos revisados por humano | 0/33 | decisão do mantenedor |
+| 6 | casos revisados por humano | 4/33 | decisão do mantenedor |
 | 8 | R2, rota esperada → entidades | 20/20 | gate |
 | 8 | interpretador escolhe a rota do golden | 20/20 | gate |
 | 8 | R1, pergunta crua na busca | 16/20 | medição |
@@ -60,8 +60,14 @@ mudança não toca em Ruby, seeders nem schema, mas vale rodar as duas.
 
 ## 4. Revisão por amostra (a parte humana)
 
-O gate de release do conjunto é `reviewed: true` (`docs/release.md` §5), e hoje
-nenhum caso está revisado. Não é preciso revisar os 33 de uma vez: estes cinco
+O gate de release do conjunto é `reviewed: true` (`docs/release.md` §5).
+
+**Resultado da revisão de 2026-12-26:** 1, 2, 3 e 5 aprovados e marcados
+`reviewed: true`. No 1, a aprovação foi para corrigir o caso: a chamada passou a
+filtrar `operation: "bonus"` e a Tonsura (–5) virou `mustExclude`. O 4 foi
+recusado: o –5 do Covarde precisa vir como número, então o caso segue
+pendente. As pendências viraram dívida técnica em `docs/knowledge-query.md`
+§21.4. Não é preciso revisar os 33 de uma vez: estes cinco
 cobrem as distinções que mais importam. Para cada um, rode o comando, leia o
 payload e, se concordar, troque `reviewed` para `true` no
 `eval/cases/knowledge-eval.json`.

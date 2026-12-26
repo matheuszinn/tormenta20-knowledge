@@ -2334,3 +2334,26 @@ nomeia o tipo, o interpretador cai na busca livre e acha a resposta em 2 de 21.
    `text_match`, embora o `value: -5` esteja no mesmo objeto.
 5. `s9-6-get-entity-adaga` espera a página 152, que é o número de PDF; a
    impressa é 146. É a conversão pendente do §19.6, não erro do caso.
+
+### 21.4 Dívida técnica registrada na revisão de 2026-12-26
+
+O mantenedor revisou cinco casos da amostra: aprovou quatro e recusou um. O
+que a revisão deixou para depois:
+
+1. **Índice de páginas das criaturas.** `ameacas` não tem coluna `page` e o
+   índice remissivo não tem linhas de criaturas, então `get_entity` devolve o
+   livro sem página (caso `s12-14-onde-aparece-mimico`, aprovado assim). Quando
+   o índice entrar, a expectativa do caso muda para a página impressa.
+2. **Página da adaga.** `s9-6-get-entity-adaga` cita a p. 152, que é o número de
+   PDF; a impressa é 146. Faz parte da conversão do livro básico (§19.6, item
+   2). O caso foi aprovado com essa ressalva e muda para 146 com a conversão.
+3. **O –5 do Covarde como número.** Em `complicacoes`, `search_effects` casa o
+   alvo em `effects[].categoria` e devolve `text_match` sem valor, embora o
+   objeto tenha `value: -5`. O mantenedor recusou `complicacao-efeito-medo` por
+   isso: a evidência precisa sair `structured`, com `value: -5` e `operation:
+   "penalty"`. O caso fica `reviewed: false` até a busca mudar, e a
+   expectativa muda junto.
+
+Também saiu da revisão uma correção que já entrou: `s9-1` filtrava itens sem
+`operation`, e a Tonsura (–5) aparecia como resposta a "quais itens dão
+bônus". O caso agora filtra `operation: "bonus"` e exclui a Tonsura.

@@ -302,7 +302,7 @@ provam que nenhum número foi promovido.
 
 | Fixture | Caso(s) | Observação |
 |---|---|---|
-| #1 itens com bônus em Intimidação | `s9-1-search-effects-itens-intimidacao`, `s9-1-search-knowledge-itens-intimidacao` | `bandana` é o único item com bônus comprovado |
+| #1 itens com bônus em Intimidação | `s9-1-search-effects-itens-intimidacao`, `s9-1-search-knowledge-itens-intimidacao` | três itens com +1 comprovado (`operation: "bonus"`); a `tonsura` (–5) é excluída. Revisado |
 | #2 poderes que melhoram Intimidação | `s9-2-search-effects-poderes-intimidacao`, `s9-2-search-knowledge-poderes-intimidacao` | 15 por efeito, 18 por menção; a diferença é pré-requisito |
 | #3 magias que mencionam Intimidação | `s9-3-magias-intimidacao` | duas magias citam a perícia; o caso lista exatamente essas duas |
 | #4 onde a regra de Intimidação é explicada | `s9-4-regra-intimidacao-pericia` | `matchKind: "content"` + ocorrência de índice órfã |
