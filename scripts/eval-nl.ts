@@ -9,7 +9,7 @@
  *   tsx scripts/eval-nl.ts --case <id>     # uma pergunta só
  *   tsx scripts/eval-nl.ts --verbose       # payload completo de cada chamada
  *
- * O conjunto é `eval/cases/nl-eval.json`: as 15 perguntas medidas em
+ * O conjunto é `eval/cases/nl-eval.json`: as 15 perguntas medidas em (mais 5 do conteúdo novo)
  * `docs/knowledge-query.md` §18.4, guardadas com o texto exato que o usuário
  * digitou. Diferente de `knowledge-eval.json` (que já recebe os argumentos
  * interpretados), aqui cada caso tem TRÊS estágios:

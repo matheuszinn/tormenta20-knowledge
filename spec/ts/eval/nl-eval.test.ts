@@ -1,8 +1,8 @@
 /**
  * Camada NL→tool — o gate de CI.
  *
- * O conjunto vive em `eval/cases/nl-eval.json`: 15 perguntas cruas (as medidas
- * em `docs/knowledge-query.md` §18.4), a rota que o motor DEVE tomar e as
+ * O conjunto vive em `eval/cases/nl-eval.json`: 20 perguntas cruas (15 medidas
+ * em `docs/knowledge-query.md` §18.4 e 5 do conteúdo novo), a rota que o motor DEVE tomar e as
  * entidades que a resposta precisa conter. Diferente de
  * `knowledge-eval.test.ts`, aqui o argumento não vem interpretado: o texto é o
  * que o usuário digitou.
@@ -65,9 +65,9 @@ describe("camada NL→tool — formato", () => {
     expect(existsSync(NL_EVAL_FILE)).toBe(true)
   })
 
-  it("tem 15 perguntas, sem repetir ids, com ids slug", () => {
+  it("tem 20 perguntas, sem repetir ids, com ids slug", () => {
     const ids = set.cases.map((nlCase) => nlCase.id)
-    expect(ids).toHaveLength(15)
+    expect(ids).toHaveLength(20)
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ids) expect(id, `id inválido: ${id}`).toMatch(CASE_ID)
   })
