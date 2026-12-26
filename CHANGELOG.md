@@ -31,6 +31,10 @@ versionamento é semântico.
   `livro_id` e omite `page`.
 - `poderes.data`, `itens.data` e `materiais_especiais.typed_effects` guardam os
   campos que antes não tinham coluna.
+- **Registro de tabelas** (`src/schema/tabelas.json`): uma entrada por tabela
+  de entidade, lida pelos dois seeders, pelo Knowledge Engine e pelo MCP/REST.
+  As listas de tabelas e tipos saem dele; o pacote npm passa a incluir o
+  arquivo. Passo a passo para tabela nova em `AGENTS.md` ("Adding a table").
 
 - **Servidor REST** (`npx tormenta20-rest`): rotas `/health`, `/v1/search`,
   `/v1/entities/:type/:id`, `/v1/effects/search`, `/v1/rules/search` sobre

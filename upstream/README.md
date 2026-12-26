@@ -69,8 +69,26 @@ corrija o JSON à mão: registre a exceção em `regras.json` e rode de novo.
 - `sempreNosso`: campos que nunca vêm de lá quando já preenchidos.
 - `preferirUpstream` e `preferirNosso`: quem vence num registro ou pasta. Sempre com `motivo`.
 
-Tabela nova no upstream entra nos dados sozinha, mas precisa de coluna no
-schema, dos dois seeders, dos modelos e da busca (`src/ts/knowledge/entity.ts`).
+Tabela nova no upstream entra nos dados sozinha (a pasta nova chega em
+`src/json`), mas só vai ao banco depois de declarada. Os testes avisam:
+`seeder_cobertura_pastas` e `registro.test.ts` falham com uma pasta de JSON sem
+tabela. Os passos:
+
+1. `db/schema.sql`: a tabela. Para uma tabela no formato do upstream (chave do
+   JSON = nome da coluna), cada chave vira uma coluna.
+2. `src/schema/tabelas.json`: uma entrada com `seed: "simples"` e `colunas`
+   (coluna → valor quando o JSON omite). Os dois seeders, a busca, o
+   `search_effects` (se houver `colunasDeEfeito`), o interpretador (`aliases`) e
+   as descrições do MCP passam a ver a tabela sem outra edição.
+3. O tipo em `EntityType` (`src/ts/knowledge/types.ts`) e em `UNION_SEM_NPC`
+   (`spec/ts/registro.test.ts`).
+4. Os modelos: TS (`src/ts/models/`, `src/ts/index.ts`, `TABLE_TO_MODEL` em
+   `search.ts` e, com efeito, em `effects.ts`) e Ruby (`src/ruby/tormenta20/models/`,
+   acessor em `src/ruby/tormenta20.rb`).
+
+Se o formato pedir transformação, a entrada é `seed: "proprio"` e a função de
+seed vai nos dois seeders. A lista completa está em "Adding a table", no
+`AGENTS.md`.
 
 ## Registros nossos a conferir
 

@@ -150,7 +150,7 @@ conjunto de avaliação sobre eles). Todos os resultados trazem `id`, `type`, `n
 `matchedBy` e `sources` (livro + página). O campo `score` **nunca** aparece: ele é sinal
 interno de ordenação, não probabilidade de verdade.
 
-Tipos de entidade aceitos (32): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
+Tipos de entidade aceitos (32; a fonte é o registro `src/schema/tabelas.json`): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
 `encantamento`, `material_especial`, `pocao`, `acessorio_magico`, `magia`, `poder`,
 `classe`, `origem`, `raca`, `divindade`, `condicao`, `regra`, `pericia`, `tabela`,
 `criatura`, `distincao`, `classe_variante`, `complicacao`,

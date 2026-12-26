@@ -21,7 +21,22 @@ Two-language library (Ruby, TypeScript) exposing Tormenta20 TTRPG data through t
 
 - `upstream/**` + `scripts/sync-upstream.ts` — how this project absorbs data from its upstream (see "Upstream")
 
-The parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`.
+- `src/schema/tabelas.json` — **table registry**: one entry per entity table (table, public `EntityType`, source folder, interpreter aliases, effect columns, simple vs own seed). Read by both seeders, the Knowledge Engine and MCP/REST (`src/ts/registro.ts`); ships in the npm package
+
+The parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`. For a new table, follow "Adding a table" below.
+
+## Adding a table
+
+Lists of tables are derived from the registry, not repeated by hand: the simple seeders (`SIMPLE_TABLES` in both), `TABLE_TO_ENTITY_TYPE`, the `search_effects` scope and `SOURCE_COLUMNS`, `EFFECT_ENTITY_TYPES` (the MCP descriptions), `USABLE_ENTITY_TYPES`, the interpreter's type words, the `bin/build_db` summary and the key-coverage spec. A new table whose JSON keys are its column names (`seed: "simples"`) needs:
+
+1. `db/schema.sql` — the `CREATE TABLE` (and its indexes).
+2. `src/schema/tabelas.json` — one entry: `tabela`, `tipo`, `pasta`, `recursiva`, `aliases` (normalized singular/plural; `[]` if the interpreter should not route to it), `colunasDeEfeito`, `seed: "simples"` and `colunas` (column → value stored when the JSON omits it). Order matters: it is the canonical tie-breaker and the order the tools publish.
+3. `src/ts/knowledge/types.ts` — the value in the `EntityType` union, and the same key in `UNION_SEM_NPC` in `spec/ts/registro.test.ts` (`tsc -p tsconfig.check.json` fails until both agree).
+4. TS model: `src/ts/models/<nome>.ts` + export in `src/ts/index.ts`, and its entry in `TABLE_TO_MODEL` of `src/ts/knowledge/search.ts` (and of `effects.ts` when `colunasDeEfeito` is not empty).
+5. Ruby model: `src/ruby/tormenta20/models/<nome>.rb` (loaded by the glob) + the accessor in `src/ruby/tormenta20.rb`.
+6. Recommended: curated fields in `src/ts/knowledge/entity.ts`, model specs, `docs/{ts,ruby}/<tabela>.md`, `docs/nav.js`, the README table.
+
+A table with its own transform (`seed: "proprio"`) also needs its `seed<X>` function in `src/ts/seeder.ts` **and** in `bin/build_db`. `spec/ts/registro.test.ts` fails if the schema has a table the registry lacks, if a declared column does not exist, if a folder with JSON has no table, or if the model maps do not cover the registry. Then: delete `db/tormenta20.sqlite3`, `npm run seed`, `npx tsx scripts/check-seeder-parity.ts`, `npm test`.
 
 ## Upstream
 
