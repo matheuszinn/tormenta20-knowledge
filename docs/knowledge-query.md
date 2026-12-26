@@ -1929,6 +1929,14 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 
 ---
 
+### 17.8 Fechamento da Etapa 6 (2026-12-26)
+
+O maintainer fechou a Etapa 6 depois de revisar o conjunto ampliado (§21) e
+marcar os 33 casos como `reviewed: true`. No fechamento: 33/33 casos passam,
+recall médio 1.000, precisão 1.000 nos 12 exaustivos, `npm test` com 998
+testes e `bundle exec rspec` com 506 exemplos, todos verdes. A dívida técnica
+de §21.4 segue aberta e não bloqueia o release 2.0.0.
+
 ## 18. Estado da Etapa 7 — REST e a medição do gap semântico
 
 > **Implementada em 2026-10-29; aguardando validação do maintainer.** A Etapa 7

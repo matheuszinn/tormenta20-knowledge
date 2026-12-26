@@ -100,8 +100,8 @@ npx tsx scripts/eval-nl.ts --case nl-2-armadura-assustadora --verbose
 
 ## 5. As decisões do mantenedor
 
-**Etapa 6.** Os entregáveis estão verdes e os 33 casos estão revisados
-(2026-12-26). Falta o mantenedor decidir o fechamento da Etapa.
+**Etapa 6.** Os entregáveis estão verdes e os 33 casos estão revisados.
+**Fechada em 2026-12-26** pelo mantenedor.
 
 **Etapa 8.** As perguntas que nomeiam o que procuram funcionam: o golden NL tem
 rota e resposta certas em 20/20. Para as vagas, o mantenedor decidiu melhorar a
