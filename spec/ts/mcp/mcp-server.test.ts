@@ -433,7 +433,7 @@ describe("get_entity", () => {
 
 describe("search_effects", () => {
   it("devolve effectEvidence classificada para o alvo Intimidação", async () => {
-    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 10 })).json<any>()
+    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 20 })).json<any>()
     expect(payload.total).toBeGreaterThan(0)
     const evidence = payload.results.flatMap((result: any) => result.effectEvidence)
     expect(evidence.length).toBeGreaterThan(0)

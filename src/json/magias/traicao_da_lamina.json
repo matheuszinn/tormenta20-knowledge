@@ -1,0 +1,67 @@
+{
+  "id": "traicao_da_lamina",
+  "name": "Traição da Lâmina",
+  "type": "divina",
+  "circle": "2",
+  "school": "abjur",
+  "execution": "padrão",
+  "execution_details": null,
+  "range": "curto",
+  "target": {
+    "amount": 1,
+    "up_to": false,
+    "type": "arma em posse de uma criatura"
+  },
+  "effect": null,
+  "effect_details": null,
+  "area_effect": null,
+  "area_effect_details": null,
+  "counterspell": null,
+  "duration": "cena_ate_ser_descarregada",
+  "duration_details": null,
+  "resistance": {
+    "effect": "veja_texto",
+    "skill": "vontade"
+  },
+  "extra_costs": null,
+  "description": "Provavelmente ofertada por Sszzaas, esta magia amaldiçoa uma arma contra seu usuário. Quando faz um ataque com a arma, o usuário deve passar em um teste de Vontade. Se falhar, a arma se retorce como uma serpente, ou muda sua trajetória em pleno voo; o agressor se torna o alvo do próprio ataque! Após esse ataque, bem-sucedido ou não, a magia descarrega e a arma volta ao normal.",
+  "enhancements": [
+    {
+      "cost": 1,
+      "type": "muda",
+      "description": "em vez do usuário, a arma se volta para outra criatura em alcance curto que você possa perceber, a sua escolha.",
+      "extra_details": null
+    },
+    {
+      "cost": 1,
+      "type": "muda",
+      "description": "muda o alvo para 1 arma e a duração para 1 dia, até ser descarregada. Requer 3° círculo.",
+      "extra_details": {
+        "requirements": "3º círculo"
+      }
+    },
+    {
+      "cost": 2,
+      "type": "aumenta",
+      "description": "aumenta o número de alvos em +1.",
+      "extra_details": null
+    },
+    {
+      "cost": 2,
+      "type": "aumenta",
+      "description": "adiciona componente material (uma dose de veneno). Além do normal, o ataque envenena o usuário com o veneno utilizado como componente (a CD desse veneno é a CD da própria magia).",
+      "extra_details": null
+    }
+  ],
+  "effects": [
+    {
+      "type": "controle",
+      "attribute": "ataque_contra_o_proprio_usuario",
+      "amount": null,
+      "resistance_requirement": "vontade",
+      "extra_requirements": "descarrega após um ataque"
+    }
+  ],
+  "page": 65,
+  "livro_id": "deuses_de_arton"
+}

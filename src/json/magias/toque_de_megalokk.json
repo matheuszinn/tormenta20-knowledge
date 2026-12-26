@@ -1,0 +1,75 @@
+{
+  "id": "toque_de_megalokk",
+  "name": "Toque de Megalokk",
+  "type": "divina",
+  "circle": "1",
+  "school": "trans",
+  "execution": "padrão",
+  "execution_details": null,
+  "range": "pessoal",
+  "target": {
+    "amount": 1,
+    "up_to": false,
+    "type": "você"
+  },
+  "effect": null,
+  "effect_details": null,
+  "area_effect": null,
+  "area_effect_details": null,
+  "counterspell": null,
+  "duration": "cena",
+  "duration_details": null,
+  "resistance": null,
+  "extra_costs": null,
+  "description": "Criaturas de Allihanna seguem leis naturais. Monstros existem para violar essas leis. Após deformações horrendas, você se transforma em uma criatura do tipo monstro. Nessa forma, você recebe +5 em Intimidação, mas sofre –5 nas demais perícias baseadas em Carisma. Além disso, recebe uma arma natural de um tipo a sua escolha entre chifre, ferrão e mordida (dano 1d6, crítico x2, perfuração). Uma vez por rodada, quando usa a ação agredir para atacar com outra arma, pode gastar 1 PM para fazer um ataque corpo a corpo extra com essa arma natural.",
+  "enhancements": [
+    {
+      "cost": 1,
+      "type": "aumenta",
+      "description": "a margem de ameaça de suas armas naturais aumenta em +1.",
+      "extra_details": null
+    },
+    {
+      "cost": 2,
+      "type": "aumenta",
+      "description": "o dano de suas armas naturais aumenta em um passo. Requer 3° círculo.",
+      "extra_details": {
+        "requirements": "3º círculo"
+      }
+    },
+    {
+      "cost": 5,
+      "type": "aumenta",
+      "description": "(Apenas Devotos de Megalokk): além do normal, você recebe redução de dano 5. Requer 2º círculo.",
+      "extra_details": {
+        "requirements": "devoto de Megalokk; 2º círculo"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "aumenta",
+      "attribute": null,
+      "skill": "intimidacao",
+      "amount": "+5",
+      "resistance_requirement": null,
+      "extra_requirements": null
+    },
+    {
+      "type": "penalidade",
+      "attribute": "demais_pericias_de_carisma",
+      "amount": "-5",
+      "resistance_requirement": null,
+      "extra_requirements": "demais perícias baseadas em Carisma, exceto Intimidação"
+    },
+    {
+      "type": "outro",
+      "attribute": "arma_natural",
+      "amount": "1d6",
+      "resistance_requirement": null,
+      "extra_requirements": "chifre, ferrão ou mordida; crítico x2, perfuração; ataque extra por 1 PM ao agredir com outra arma"
+    }
+  ],
+  "page": 65,
+  "livro_id": "deuses_de_arton"
+}

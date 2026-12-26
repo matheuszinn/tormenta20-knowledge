@@ -818,7 +818,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("keeps sources resolved through the shared adapter", () => {
-      const response = searchEffects({ target: "intimidacao" })
+      const response = searchEffects({ target: "intimidacao", limit: 20 })
       const macabra = findResult(response, "macabra", "melhoria")
       expect(macabra?.sources.length).toBeGreaterThan(0)
       expect(macabra?.sources.every((source) => typeof source.bookId === "string")).toBe(true)
