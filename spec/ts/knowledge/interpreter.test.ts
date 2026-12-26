@@ -27,6 +27,8 @@ import { loadNlEvalSet } from "../../../scripts/eval-nl.js"
 // ── Golden ───────────────────────────────────────────────────────────────────
 
 /** O argumento que decide a rota de cada ferramenta. */
+const CREATURE_FILTERS = ["creatureType", "movement", "ndMin", "ndMax"] as const
+
 const DECISIVE_ARGUMENT: Readonly<Record<string, string>> = Object.freeze({
   search_knowledge: "query",
   search_rules: "query",
@@ -62,7 +64,16 @@ describe("knowledge/interpretQuestion — golden NL→tool", () => {
       const actual = call!.args[key!]
       const expected = nlCase.expectedCall.args[key!]
       expect(actual, `${nlCase.id}: ${key} ausente`).toBeTypeOf("string")
-      expect((actual as string).trim().length, `${nlCase.id}: ${key} vazio`).toBeGreaterThan(0)
+      // Uma rota só de filtro de criatura não tem texto: o filtro é o argumento decisivo.
+      const filters = CREATURE_FILTERS.filter((filter) => filter in nlCase.expectedCall.args)
+      for (const filter of filters) {
+        expect(call!.args[filter], `${nlCase.id}: ${filter} não é o do golden`).toEqual(
+          nlCase.expectedCall.args[filter]
+        )
+      }
+      if (filters.length === 0) {
+        expect((actual as string).trim().length, `${nlCase.id}: ${key} vazio`).toBeGreaterThan(0)
+      }
       expect(actual, `${nlCase.id}: ${key} não é o canônico do golden`).toBe(expected)
     })
   }

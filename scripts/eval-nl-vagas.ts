@@ -41,9 +41,14 @@ export { REPO_ROOT }
 
 export const NL_VAGAS_FILE = resolve(REPO_ROOT, "eval/cases/nl-vagas.json")
 
+export type Grupo = "ajuste" | "controle"
+export const GRUPOS: readonly Grupo[] = ["ajuste", "controle"]
+
 export interface VagaCase {
   id: string
   source: string
+  /** `ajuste` guiou a melhoria da busca; `controle` foi escrito antes e não guiou nada. */
+  grupo: Grupo
   question: string
   cause: string
   types: string[]
@@ -74,6 +79,7 @@ export interface ColumnResult {
 
 export interface VagaResult {
   id: string
+  grupo: Grupo
   question: string
   columns: Record<Column, ColumnResult>
 }
@@ -82,6 +88,8 @@ export interface VagasSummary {
   cases: number
   limit: number
   hits: Record<Column, number>
+  /** Os mesmos números, por grupo. */
+  byGroup: Record<Grupo, { cases: number; hits: Record<Column, number> }>
 }
 
 export function loadVagasSet(file = NL_VAGAS_FILE): VagasSet {
@@ -121,7 +129,7 @@ export async function evaluateVaga(vaga: VagaCase, limit: number): Promise<VagaR
     { query: vaga.reformulated, types: vaga.types, limit },
     expected
   )
-  return { id: vaga.id, question: vaga.question, columns: { crua, interpretador, reformulada } }
+  return { id: vaga.id, grupo: vaga.grupo, question: vaga.question, columns: { crua, interpretador, reformulada } }
 }
 
 export async function evaluateVagas(set: VagasSet, cases = set.cases): Promise<VagaResult[]> {
@@ -131,11 +139,22 @@ export async function evaluateVagas(set: VagasSet, cases = set.cases): Promise<V
 }
 
 export function summariseVagas(results: readonly VagaResult[], limit: number): VagasSummary {
-  const hits = { crua: 0, interpretador: 0, reformulada: 0 }
-  for (const result of results) {
-    for (const column of COLUMNS) if (result.columns[column].position !== null) hits[column] += 1
+  const empty = (): Record<Column, number> => ({ crua: 0, interpretador: 0, reformulada: 0 })
+  const hits = empty()
+  const byGroup = {
+    ajuste: { cases: 0, hits: empty() },
+    controle: { cases: 0, hits: empty() },
   }
-  return { cases: results.length, limit, hits }
+  for (const result of results) {
+    const group = byGroup[result.grupo]
+    group.cases += 1
+    for (const column of COLUMNS) {
+      if (result.columns[column].position === null) continue
+      hits[column] += 1
+      group.hits[column] += 1
+    }
+  }
+  return { cases: results.length, limit, hits, byGroup }
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────
@@ -182,21 +201,25 @@ async function main(): Promise<void> {
 
   console.log(`Perguntas vagas — tormenta20 ${packageVersion()} · conjunto v${set.version} (${set.updatedAt})`)
   console.log(`Posição da primeira resposta certa entre os ${set.limit} primeiros. Medição, não gate.\n`)
-  console.log("| Pergunta | Crua | Interpretador | Reformulada | Palavras da reformulação |")
-  console.log("|---|---|---|---|---|")
+  console.log("| Grupo | Pergunta | Crua | Interpretador | Reformulada | Palavras da reformulação |")
+  console.log("|---|---|---|---|---|---|")
   for (const [index, result] of results.entries()) {
     const vaga = cases[index] as VagaCase
     const { crua, interpretador, reformulada } = result.columns
     console.log(
-      `| ${vaga.question} | ${cell(crua.position)} | ${cell(interpretador.position)} | ` +
+      `| ${vaga.grupo} | ${vaga.question} | ${cell(crua.position)} | ${cell(interpretador.position)} | ` +
         `${cell(reformulada.position)} | ${vaga.reformulated} |`
     )
   }
-  const { hits, cases: total } = summary
-  console.log(
-    `\nAcertos entre os ${set.limit} primeiros: crua ${hits.crua}/${total} · ` +
-      `interpretador ${hits.interpretador}/${total} · reformulada ${hits.reformulada}/${total}`
-  )
+  console.log(`\nAcertos entre os ${set.limit} primeiros:`)
+  for (const grupo of GRUPOS) {
+    const { hits, cases: total } = summary.byGroup[grupo]
+    if (total === 0) continue
+    console.log(
+      `  ${grupo}: crua ${hits.crua}/${total} · interpretador ${hits.interpretador}/${total} · ` +
+        `reformulada ${hits.reformulada}/${total}`
+    )
+  }
 }
 
 if (

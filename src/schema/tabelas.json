@@ -338,7 +338,7 @@
       "tipo": "item_liturgico",
       "pasta": "itens_magicos/itens_liturgicos",
       "recursiva": false,
-      "aliases": [],
+      "aliases": ["liturgico", "liturgicos"],
       "colunasDeEfeito": ["effects"],
       "seed": "simples",
       "colunas": {

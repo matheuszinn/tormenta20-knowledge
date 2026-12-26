@@ -2334,3 +2334,87 @@ nomeia o tipo, o interpretador cai na busca livre e acha a resposta em 2 de 21.
    `text_match`, embora o `value: -5` esteja no mesmo objeto.
 5. `s9-6-get-entity-adaga` espera a página 152, que é o número de PDF; a
    impressa é 146. É a conversão pendente do §19.6, não erro do caso.
+
+### 21.4 Dívida técnica registrada na revisão de 2026-12-26
+
+O mantenedor revisou cinco casos da amostra: aprovou quatro e recusou um. O
+que a revisão deixou para depois:
+
+1. **Índice de páginas das criaturas.** `ameacas` não tem coluna `page` e o
+   índice remissivo não tem linhas de criaturas, então `get_entity` devolve o
+   livro sem página (caso `s12-14-onde-aparece-mimico`, aprovado assim). Quando
+   o índice entrar, a expectativa do caso muda para a página impressa.
+2. **Página da adaga.** `s9-6-get-entity-adaga` cita a p. 152, que é o número de
+   PDF; a impressa é 146. Faz parte da conversão do livro básico (§19.6, item
+   2). O caso foi aprovado com essa ressalva e muda para 146 com a conversão.
+3. **O –5 do Covarde como número.** Em `complicacoes`, `search_effects` casa o
+   alvo em `effects[].categoria` e devolve `text_match` sem valor, embora o
+   objeto tenha `value: -5`. O mantenedor recusou `complicacao-efeito-medo` por
+   isso: a evidência precisa sair `structured`, com `value: -5` e `operation:
+   "penalty"`. O caso fica `reviewed: false` até a busca mudar, e a
+   expectativa muda junto.
+
+Também saiu da revisão uma correção que já entrou: `s9-1` filtrava itens sem
+`operation`, e a Tonsura (–5) aparecia como resposta a "quais itens dão
+bônus". O caso agora filtra `operation: "bonus"` e exclui a Tonsura.
+
+## 22. Busca para perguntas vagas e filtros de criatura (2026-12)
+
+**Aguardando validação do mantenedor.** Pedido: ajustar as perguntas vagas e o
+entregável 8 do roadmap (desempate por nome, plural/singular, erro de
+digitação, filtros de criatura), sem embeddings e sem LLM.
+
+### 22.1 O diagnóstico
+
+O ranking era uma escada de camadas: qualquer palavra da pergunta no **nome**
+vencia uma descrição que casava a pergunta inteira. "Monstro que deixa as
+pessoas virarem estátua" devolvia `ossos_de_monstro` e `ovo_de_monstro_frito`
+antes de qualquer criatura. Além disso, a pergunta vaga quase nunca nomeia o
+tipo, e o interpretador mandava a frase inteira para todos os tipos.
+
+### 22.2 O que mudou
+
+| Mudança | Onde |
+|---|---|
+| Relevância: cada palavra casada soma `idf × peso do campo` (nome 3, campos estruturados 2, descrição 1,5, efeitos 1). As camadas 0–2 (id, nome exato, nome com todas as palavras) continuam na frente | `search.ts` |
+| Desempate por nome: começa com o termo, depois o nome mais curto | `search.ts` |
+| Plural/singular regular (`zumbis` → `zumbi`, `dragões` → `dragão`) | `query.ts` |
+| Erro de digitação de uma letra, fora do fim da palavra, só para palavra que não existe no dado (`furtivdade` → `furtividade`; `intimida` e `intel` continuam sem resultado) | `query.ts` |
+| Filtros `ndMin`, `ndMax`, `creatureType`, `movement` no `search_knowledge` (biblioteca, MCP, REST); com filtro, `query: ""` lista as fichas por ND | `creature.ts` |
+| Interpretador 1.1.0: pergunta com criatura vira `types: ["criatura"]` + filtros ("monstro que voa", "nd 5 ou mais", "morto-vivo"); a busca livre usa o tipo nomeado em qualquer posição ("ferramenta para…", "item litúrgico de…") | `interpreter.ts` |
+| Sinônimos 2.0.0: vocabulário coloquial das perguntas de ajuste | `synonyms.ts` |
+| `item_liturgico` ganhou os aliases `liturgico`/`liturgicos` | `tabelas.json` |
+
+### 22.3 A medição
+
+Top 10, posição da primeira resposta certa (`npx tsx scripts/eval-nl-vagas.ts`):
+
+| Grupo | Coluna | Antes | Depois |
+|---|---|---|---|
+| ajuste (21) | interpretador, de ponta a ponta | 2 | 12 |
+| ajuste (21) | crua, com tipo | 8 | 17 |
+| controle (17) | interpretador, de ponta a ponta | 1 | 4 |
+| controle (17) | crua, com tipo | 6 | 9 |
+
+Goldens: conhecimento 33/33; NL→tool R2 20/20 e R1 16/20 → 17/20; `npm test`
+995 passed. O controle foi escrito antes do ajuste e não guiou nenhuma regra.
+
+### 22.4 O que mudou nos goldens
+
+- Quatro casos de Intimidação e `s9-6-nome-exato-adaga` tinham a ordem fixada
+  pelo desempate antigo (tabela + id). A ordem nova vem do desempate por nome;
+  o conjunto é o mesmo.
+- `busca-amazona-tres-tipos` ganhou um 4º resultado, a Biga de Guerra, cuja
+  descrição fala de "nações amazonas" (plural). Os três com o nome continuam
+  nos três primeiros. O caso era revisado e **voltou para revisão**.
+- `nl-19-criatura-morto-vivo` passou a usar o filtro `creatureType` em vez da
+  busca textual.
+
+### 22.5 Limites
+
+- "acima de N" e "N ou mais" viram o mesmo `ndMin: N` (inclusivo).
+- Pergunta vaga sem tipo e sem palavra do dicionário continua difícil:
+  "personagem que fala demais" não chega a Falastrão, porque nada liga "fala
+  demais" a "quieto". É o caso que um dicionário maior, ou embeddings, teria
+  de resolver; o controle mede isso.
+- `searchRules` e `searchEffects` não mudaram de ranking.

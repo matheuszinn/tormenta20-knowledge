@@ -201,6 +201,17 @@ function searchKnowledgeArgs(params: URLSearchParams): Record<string, unknown> {
   if (includeIndex !== undefined) args["includeIndex"] = includeIndex
   const verbose = booleanParam(params, "verbose")
   if (verbose !== undefined) args["verbose"] = verbose
+  for (const field of ["ndMin", "ndMax"]) {
+    const raw = params.get(field)
+    if (raw !== null) args[field] = raw.trim() !== "" && Number.isFinite(Number(raw)) ? Number(raw) : raw
+  }
+  for (const field of ["creatureType", "movement"]) {
+    const value = params.get(field)
+    if (value !== null) args[field] = value
+  }
+  if (args["query"] === undefined && ["ndMin", "ndMax", "creatureType", "movement"].some((field) => field in args)) {
+    args["query"] = ""
+  }
   return args
 }
 

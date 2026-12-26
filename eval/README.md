@@ -302,7 +302,7 @@ provam que nenhum número foi promovido.
 
 | Fixture | Caso(s) | Observação |
 |---|---|---|
-| #1 itens com bônus em Intimidação | `s9-1-search-effects-itens-intimidacao`, `s9-1-search-knowledge-itens-intimidacao` | `bandana` é o único item com bônus comprovado |
+| #1 itens com bônus em Intimidação | `s9-1-search-effects-itens-intimidacao`, `s9-1-search-knowledge-itens-intimidacao` | três itens com +1 comprovado (`operation: "bonus"`); a `tonsura` (–5) é excluída. Revisado |
 | #2 poderes que melhoram Intimidação | `s9-2-search-effects-poderes-intimidacao`, `s9-2-search-knowledge-poderes-intimidacao` | 15 por efeito, 18 por menção; a diferença é pré-requisito |
 | #3 magias que mencionam Intimidação | `s9-3-magias-intimidacao` | duas magias citam a perícia; o caso lista exatamente essas duas |
 | #4 onde a regra de Intimidação é explicada | `s9-4-regra-intimidacao-pericia` | `matchKind: "content"` + ocorrência de índice órfã |
@@ -414,13 +414,29 @@ contando a posição da primeira resposta certa entre os 10 primeiros:
 | interpretador | `interpretQuestion(pergunta)` e a chamada que ele escolhe | o que o motor faz hoje de ponta a ponta |
 | reformulada | `search_knowledge` com as palavras do livro e o tipo | teto otimista da busca lexical |
 
-Medição de 2026-12-26 (`npx tsx scripts/eval-nl-vagas.ts`): crua **8/21**,
-interpretador **2/21**, reformulada **20/21**. Nas 20 perguntas da análise, a
-crua dá 7/20 e a reformulada 19/20, os mesmos números da análise. A coluna do
-interpretador é a novidade: sem o filtro de tipo que a análise acrescentava à
-mão, o motor acha a resposta em só 2 das 21. A pergunta vaga não nomeia o
-tipo, e o interpretador não tem regra para ela, então cai em R7 (busca livre
-com a pergunta inteira).
+Desde a melhoria de busca de 2026-12-26 o conjunto tem dois grupos:
+
+- **ajuste** (21): as 20 da análise de embeddings e a lacuna do item
+  litúrgico. Guiaram a melhoria, inclusive o vocabulário coloquial de
+  `src/ts/knowledge/synonyms.ts`.
+- **controle** (17): escritas **antes** de qualquer mudança, com as respostas
+  escolhidas pelo nome do registro, sem rodar a busca. Nenhuma regra nem
+  sinônimo foi escrito para elas. É o grupo que diz se a melhoria generaliza.
+
+| Grupo | Coluna | Antes | Depois |
+|---|---|---|---|
+| ajuste | crua, com tipo | 8/21 | 17/21 |
+| ajuste | **interpretador, de ponta a ponta** | **2/21** | **12/21** |
+| ajuste | reformulada, com tipo | 20/21 | 20/21 |
+| controle | crua, com tipo | 6/17 | 9/17 |
+| controle | **interpretador, de ponta a ponta** | **1/17** | **4/17** |
+| controle | reformulada, com tipo | 15/17 | 16/17 |
+
+Leitura honesta: no ajuste a melhoria é grande porque o vocabulário foi escrito
+para essas perguntas. O controle mostra o que generaliza, que é o ranking, o
+tipo inferido da pergunta e os filtros de criatura: de 1 para 4. O que falta no
+controle é vocabulário ("sumir" → invisível, "fala demais" → quieto) e
+perguntas que não dizem o tipo. O detalhe está em `docs/knowledge-query.md` §22.
 
 O spec não afirma nenhum desses números. Ele exige formato, que toda resposta
 certa exista no banco e que a medição rode nas três colunas.

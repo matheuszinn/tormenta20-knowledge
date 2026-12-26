@@ -525,21 +525,22 @@
       "id": "nl-19-criatura-morto-vivo",
       "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
       "question": "criatura de morto-vivo",
-      "cause": "padrão `<tipo> de <termo>` (R6 do interpretador)",
+      "cause": "pergunta de criatura (regra de criaturas do interpretador): o tipo da ficha vira filtro",
       "expectedCall": {
         "tool": "search_knowledge",
         "args": {
-          "query": "morto-vivo",
+          "query": "",
           "types": [
             "criatura"
           ],
+          "creatureType": "Morto-vivo",
           "limit": 20
         }
       },
       "expect": {
         "mustInclude": [
           "criatura:carnical",
-          "criatura:alma_acorrentada"
+          "criatura:zumbi"
         ],
         "mustExclude": [],
         "payloadFields": {
@@ -548,7 +549,7 @@
             "fields.nd"
           ]
         },
-        "note": "A pergunta crua está em `question`. A rota não tem filtro por `tipo` de criatura; a resposta vem do texto e traz extras (ver `s12-12-criaturas-mortos-vivos` no golden de conhecimento)."
+        "note": "A pergunta crua está em `question`. Desde 2026-12-26 o tipo da ficha vira o filtro `creatureType` e a consulta fica vazia: a resposta lista os 53 mortos-vivos por ND. Antes a rota era a busca textual \"morto-vivo\", que trazia extras."
       }
     },
     {

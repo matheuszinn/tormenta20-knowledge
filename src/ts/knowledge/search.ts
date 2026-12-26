@@ -51,6 +51,7 @@ import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from ".
 import { normalize, toIdCandidate } from "./normalize.js"
 import {
   contentSlots,
+  expandSlotsWithVocabulary,
   matchedSlotCount,
   queryTokens,
   satisfiesAllSlots,
@@ -58,6 +59,7 @@ import {
   tokenSetOf,
 } from "./query.js"
 import { sourcesOf } from "./sources.js"
+import { matchesCreatureFilter, resolveCreatureFilter, type CreatureLike } from "./creature.js"
 import { CHANNEL_ORDER, collectKeys, textsFor } from "./text.js"
 import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
 import type {
@@ -149,6 +151,8 @@ interface Candidate {
   tier: number
   /** Number of query slots the entity satisfies (OR-tier ranking). */
   coverage: number
+  /** Weighted relevance inside the scored tier (see {@link searchKnowledge}). */
+  score: number
   channels: Set<MatchChannel>
 }
 
@@ -184,17 +188,35 @@ function upsertCandidate(
   model: SearchableModel,
   tier: number,
   coverage: number,
-  channels: Iterable<MatchChannel>
+  channels: Iterable<MatchChannel>,
+  score = 0
 ): void {
   const key = candidateKey(type, model.id)
   const existing = candidates.get(key)
   if (existing) {
     existing.tier = Math.min(existing.tier, tier)
     existing.coverage = Math.max(existing.coverage, coverage)
+    existing.score = Math.max(existing.score, score)
     for (const channel of channels) existing.channels.add(channel)
     return
   }
-  candidates.set(key, { table, type, model, tier, coverage, channels: new Set(channels) })
+  candidates.set(key, { table, type, model, tier, coverage, score, channels: new Set(channels) })
+}
+
+/** Weight of the best field a slot matched in, for the scored tier. */
+const FIELD_WEIGHT = Object.freeze({ name: 3, structured: 2, description: 1.5, effect: 1 })
+
+/**
+ * Name tie-break shared by every tier: a name that starts with the first query
+ * token comes first, then the shorter name. Returns 0 when it cannot decide.
+ */
+function compareByName(a: SearchableModel, b: SearchableModel, firstSlot: readonly string[]): number {
+  const nameA = normalize(a.name)
+  const nameB = normalize(b.name)
+  const startsA = firstSlot.some((token) => nameA === token || nameA.startsWith(`${token} `))
+  const startsB = firstSlot.some((token) => nameB === token || nameB.startsWith(`${token} `))
+  if (startsA !== startsB) return startsA ? -1 : 1
+  return nameA.length - nameB.length
 }
 
 function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean {
@@ -219,20 +241,29 @@ function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean 
  * | 0 | exact ID match (also accepts a slugified query, e.g. `"Bola de Fogo"` → `bola_de_fogo`) |
  * | 1 | exact normalized `name` |
  * | 2 | `name` contains **all** content tokens (AND) |
- * | 3 | `name` contains **any** content token (OR) |
- * | 4 | structured columns contain **all** content tokens |
- * | 5 | structured columns contain **any** content token |
- * | 6 | `description` contains **all** content tokens |
- * | 7 | `description` contains **any** content token |
- * | 8 | effects/mechanical fields contain **all** content tokens |
- * | 9 | effects/mechanical fields contain **any** content token |
- * | 10 | remissive-index term contains **all** content tokens |
+ * | 3 | anything else that matched a token, ordered by **relevance** |
+ * | 4 | remissive-index term contains **all** content tokens (and nothing else matched) |
  *
- * Ties inside a tier are broken by how many query slots the entity satisfies
- * (`coverage`, descending — this is what ranks an OR match that hit 3 tokens
- * above one that hit 1), then by canonical table order, then by `id` (raw string
- * comparison, never `localeCompare`). Results are deduplicated by `(type, id)`
- * and every source from `bookReferences()` is kept.
+ * Relevance (tier 3, since 2026-12): every matched slot adds
+ * `idf × field weight`, where `idf = ln(1 + N / df)` over the scanned entities
+ * (a word found in few entities says more than one found in hundreds) and the
+ * weight is the best field the slot matched in (`name` 3, `structured` 2,
+ * `description` 1.5, `effect` 1). Before, a single common word in the name
+ * ("monstro", "personagem") beat a description that matched the whole
+ * question; measured on the vague questions of `eval/cases/nl-vagas.json`.
+ *
+ * Ties are broken, in order, by relevance, by how many slots matched
+ * (`coverage`), by the **name**: a name that starts with the first query token
+ * comes first, then the shorter name; then canonical table order, then `id`
+ * (raw string comparison, never `localeCompare`). Results are deduplicated by
+ * `(type, id)` and every source from `bookReferences()` is kept.
+ *
+ * Plural/singular and one-letter typos are added to the slots before matching
+ * (`expandSlotsWithVocabulary`), only with forms that exist in the data.
+ *
+ * Creature filters (`ndMin`, `ndMax`, `creatureType`, `movement`) restrict the
+ * search to `criatura` and drop the sheets that fail them before ranking; with
+ * an empty `query` they list the passing sheets by ND, then name.
  *
  * **Tokens that do not exist in the searched data are discarded from the
  * query** before matching (the vocabulary is built in the same pass that reads
@@ -259,10 +290,21 @@ function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean 
  *   negative or not an integer.
  */
 export function searchKnowledge(options: SearchOptions): SearchResponse {
-  const query = validateQuery(options?.query, "searchKnowledge")
+  const creatureFilter = resolveCreatureFilter(options, "searchKnowledge")
+  const hasText = typeof options?.query === "string" && options.query.trim().length > 0
   const limit = resolveLimit(options?.limit)
   const types = options?.types
   const bookIds = options?.bookIds
+  const tables = creatureFilter
+    ? tablesForTypes(types).filter((table) => table === CREATURE_TABLE)
+    : tablesForTypes(types)
+  const keep = (table: string, model: SearchableModel): boolean =>
+    creatureFilter === null ||
+    (table === CREATURE_TABLE && matchesCreatureFilter(model as unknown as CreatureLike, creatureFilter))
+
+  if (creatureFilter && !hasText) return listCreatures(tables, keep, bookIds, limit)
+
+  const query = validateQuery(options?.query, "searchKnowledge")
   const includeIndex = options?.includeIndex !== false
   const parsed = queryTokens(query)
 
@@ -272,7 +314,6 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
     return { query, results: [], total: 0 }
   }
 
-  const tables = tablesForTypes(types)
   const allowedTypes = new Set(tables.map((table) => TABLE_TO_ENTITY_TYPE[table] as EntityType))
   const idCandidate = toIdCandidate(parsed.phrase)
 
@@ -289,6 +330,7 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
     const type = TABLE_TO_ENTITY_TYPE[table] as EntityType
 
     for (const model of ctor.all()) {
+      if (!keep(table, model)) continue
       modelByTableId.set(`${table}\u0000${model.id}`, model)
 
       const texts = textsFor(model)
@@ -323,10 +365,23 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
 
   // Discard query tokens that cannot match anything in this data set, and the
   // bare numbers (a page reference is not a search term — see `contentSlots`).
-  const slots = contentSlots(parsed.slots, vocabulary, { dropNumeric: true })
+  const slots = contentSlots(expandSlotsWithVocabulary(parsed.slots, vocabulary), vocabulary, {
+    dropNumeric: true,
+  })
   if (slots.length === 0) {
     return { query, results: [], total: 0 }
   }
+
+  // Inverse document frequency per slot: a word present in few entities says
+  // more about the question than one present in hundreds.
+  const slotIdf = slots.map((slot) => {
+    let documents = 0
+    for (const entity of scanned) {
+      const sets = [entity.nameTokens, entity.structuredTokens, entity.descriptionTokens, entity.effectTokens]
+      if (sets.some((set) => slot.some((alternative) => set.has(alternative)))) documents += 1
+    }
+    return Math.log(1 + scanned.length / Math.max(1, documents))
+  })
 
   // 1–9: lexical/structured passes over the cached token sets.
   for (const entity of scanned) {
@@ -361,25 +416,25 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
     if (effectAny) channels.push("effect")
     if (structuredAny || idHit) channels.push("structured")
 
-    const tier = idHit
-      ? 0
-      : nameExact
-        ? 1
-        : nameAll
-          ? 2
-          : nameAny
-            ? 3
-            : structuredAll
-              ? 4
-              : structuredAny
-                ? 5
-                : descriptionAll
-                  ? 6
-                  : descriptionAny
-                    ? 7
-                    : effectAll
-                      ? 8
-                      : 9
+    void structuredAll
+    void descriptionAll
+    void effectAll
+    const tier = idHit ? 0 : nameExact ? 1 : nameAll ? 2 : 3
+
+    let score = 0
+    slots.forEach((slot, index) => {
+      const has = (set: ReadonlySet<string>): boolean => slot.some((alternative) => set.has(alternative))
+      const weight = has(nameTokens)
+        ? FIELD_WEIGHT.name
+        : has(structuredTokens)
+          ? FIELD_WEIGHT.structured
+          : has(descriptionTokens)
+            ? FIELD_WEIGHT.description
+            : has(effectTokens)
+              ? FIELD_WEIGHT.effect
+              : 0
+      score += weight * (slotIdf[index] as number)
+    })
 
     upsertCandidate(
       candidates,
@@ -388,7 +443,8 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
       model,
       tier,
       matchedSlotCount(sets, slots),
-      channels
+      channels,
+      score
     )
   }
 
@@ -404,12 +460,15 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
 
     const model = modelByTableId.get(`${table}\u0000${registroId}`)
     if (!model) continue
-    upsertCandidate(candidates, table, type, model, 10, slots.length, ["index"])
+    upsertCandidate(candidates, table, type, model, 4, slots.length, ["index"])
   }
 
   const ordered = [...candidates.values()].sort((a, b) => {
     if (a.tier !== b.tier) return a.tier - b.tier
+    if (a.score !== b.score) return b.score - a.score
     if (a.coverage !== b.coverage) return b.coverage - a.coverage
+    const nameDiff = compareByName(a.model, b.model, slots[0] ?? [])
+    if (nameDiff !== 0) return nameDiff
     const tableDiff = TABLE_ORDER.indexOf(a.table) - TABLE_ORDER.indexOf(b.table)
     if (tableDiff !== 0) return tableDiff
     if (a.model.id < b.model.id) return -1
@@ -427,6 +486,45 @@ export function searchKnowledge(options: SearchOptions): SearchResponse {
   })
 
   return { query, results, total }
+}
+
+/** Table that holds the creatures the creature filters apply to. */
+const CREATURE_TABLE = "ameacas"
+
+/**
+ * A creature filter with no text: every creature that passes, ordered by ND
+ * (ascending), then name, then id. `matchedBy` is `["structured"]` because the
+ * match comes from the sheet fields, not from text.
+ */
+function listCreatures(
+  tables: readonly string[],
+  keep: (table: string, model: SearchableModel) => boolean,
+  bookIds: string[] | undefined,
+  limit: number
+): SearchResponse {
+  const found: { table: string; model: SearchableModel }[] = []
+  for (const table of tables) {
+    const ctor = TABLE_TO_MODEL[table]
+    if (!ctor) continue
+    for (const model of ctor.all()) {
+      if (keep(table, model) && matchesBookFilter(model, bookIds)) found.push({ table, model })
+    }
+  }
+  found.sort((a, b) => {
+    const ndA = (a.model as unknown as CreatureLike).nd
+    const ndB = (b.model as unknown as CreatureLike).nd
+    if (ndA !== ndB) return ndA - ndB
+    const nameA = normalize(a.model.name)
+    const nameB = normalize(b.model.name)
+    if (nameA !== nameB) return nameA < nameB ? -1 : 1
+    return a.model.id < b.model.id ? -1 : a.model.id > b.model.id ? 1 : 0
+  })
+  const results = found.slice(0, limit).map(({ table, model }) => {
+    const result = toSearchResult(model, table)
+    result.matchedBy = ["structured"]
+    return result
+  })
+  return { query: "", results, total: found.length }
 }
 
 /**

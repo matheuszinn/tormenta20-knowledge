@@ -17,7 +17,9 @@
  *   token the user typed plus its canonical alternatives.
  *
  * A text satisfies a slot when any of the slot's alternatives occurs in it as a
- * whole token (never a prefix or a stem). Matching is therefore token → token:
+ * whole token (never a prefix or a stem; the regular plural/singular form and a
+ * one-letter typo are added as alternatives by {@link expandSlotsWithVocabulary},
+ * only when that form exists in the data). Matching is therefore token → token:
  * `intimidacao` matches `Intimidação`, `assustar` matches the description
  * "Você pode assustar ou coagir…", and `intel` matches nothing.
  *
@@ -186,5 +188,133 @@ export function contentSlots(
   return slots.filter((slot) => {
     if (dropNumeric && slot.every(isNumericToken)) return false
     return slot.some((alternative) => vocabulary.has(alternative))
+  })
+}
+
+// ── Plural/singular and typo tolerance (vocabulary-bound) ───────────────────
+
+/**
+ * Plural ⇄ singular forms of a Portuguese token, by the regular rules only
+ * (`-s`, `-es`, `-ões/-ães/-ãos` → `-ão`, `-ais/-éis/-óis` → `-al/-el/-ol`,
+ * `-is` → `-il`, `-ns` → `-m`, and the reverse). The token itself is not part
+ * of the result. Irregular words belong in `./synonyms.ts`.
+ *
+ * The forms are only candidates: {@link expandSlotsWithVocabulary} keeps the
+ * ones that exist in the searched data, so `"intel"` and `"intimida"` still
+ * match nothing.
+ *
+ * @example
+ * ```ts
+ * inflectionVariants("zumbis") // ["zumbi"]
+ * inflectionVariants("dragao") // ["dragaos", "dragoes", "dragaes"]
+ * ```
+ */
+export function inflectionVariants(token: string): string[] {
+  if (token.length < 3 || !/^[a-z]+$/.test(token)) return []
+  const out: string[] = []
+  const add = (form: string): void => {
+    if (form.length >= 2 && form !== token && !out.includes(form)) out.push(form)
+  }
+  // plural → singular
+  if (/(oes|aes|aos)$/.test(token)) add(`${token.slice(0, -3)}ao`)
+  if (/ais$/.test(token)) add(`${token.slice(0, -3)}al`)
+  if (/eis$/.test(token)) add(`${token.slice(0, -3)}el`)
+  if (/ois$/.test(token)) add(`${token.slice(0, -3)}ol`)
+  if (/[^aeo]is$/.test(token)) add(`${token.slice(0, -2)}il`)
+  if (/ns$/.test(token)) add(`${token.slice(0, -2)}m`)
+  if (/(r|z|s)es$/.test(token)) add(token.slice(0, -2))
+  if (/s$/.test(token)) add(token.slice(0, -1))
+  // singular → plural
+  if (!token.endsWith("s")) {
+    if (token.endsWith("ao")) {
+      add(`${token}s`)
+      add(`${token.slice(0, -2)}oes`)
+      add(`${token.slice(0, -2)}aes`)
+    } else if (/al$/.test(token)) add(`${token.slice(0, -2)}ais`)
+    else if (/el$/.test(token)) add(`${token.slice(0, -2)}eis`)
+    else if (/ol$/.test(token)) add(`${token.slice(0, -2)}ois`)
+    else if (/il$/.test(token)) add(`${token.slice(0, -2)}is`)
+    else if (/m$/.test(token)) add(`${token.slice(0, -1)}ns`)
+    else if (/[rz]$/.test(token)) add(`${token}es`)
+    else add(`${token}s`)
+  }
+  return out
+}
+
+/**
+ * `true` when `a` and `b` differ by exactly one typing error that is not at
+ * the end of the word: one substitution, one swap of adjacent letters, or one
+ * letter added/removed before the last letter.
+ *
+ * An edit at the end is excluded on purpose: `"intimida"` → `"intimidar"` is
+ * a truncated word, not a typo, and a truncated word is a prefix match, which
+ * the engine never does.
+ */
+export function isOneTypoAway(a: string, b: string): boolean {
+  if (a === b) return false
+  const la = a.length
+  const lb = b.length
+  if (Math.abs(la - lb) > 1) return false
+  if (a[la - 1] !== b[lb - 1]) {
+    // the last letter differs: only a swap of the two last letters counts
+    return la === lb && la >= 2 && a.slice(0, -2) === b.slice(0, -2) &&
+      a[la - 1] === b[lb - 2] && a[la - 2] === b[lb - 1]
+  }
+  if (la === lb) {
+    let first = -1
+    let diffs = 0
+    for (let i = 0; i < la; i += 1) {
+      if (a[i] !== b[i]) {
+        diffs += 1
+        if (first === -1) first = i
+      }
+    }
+    if (diffs === 1) return true
+    return diffs === 2 && first + 1 < la && a[first] === b[first + 1] && a[first + 1] === b[first]
+  }
+  const [shorter, longer] = la < lb ? [a, b] : [b, a]
+  for (let i = 0; i < longer.length - 1; i += 1) {
+    if (longer.slice(0, i) + longer.slice(i + 1) === shorter) return true
+  }
+  return false
+}
+
+/** Shortest token a typo is corrected for (shorter words have too many neighbours). */
+export const MIN_TYPO_LENGTH = 5
+
+/**
+ * Adds to each slot the forms that exist in `vocabulary`:
+ *
+ * 1. **plural/singular** of every alternative ({@link inflectionVariants});
+ * 2. **typo correction**, only for a slot with no alternative in the data:
+ *    every vocabulary token one typo away ({@link isOneTypoAway}), for words of
+ *    at least {@link MIN_TYPO_LENGTH} letters. Several corrections are all
+ *    kept, in sorted order, so the result does not depend on scan order.
+ *
+ * Additive: a slot never loses an alternative. A slot that still has nothing
+ * in the data is dropped later by {@link contentSlots}, as before.
+ */
+export function expandSlotsWithVocabulary(
+  slots: readonly (readonly string[])[],
+  vocabulary: ReadonlySet<string>
+): readonly (readonly string[])[] {
+  return slots.map((slot) => {
+    const expanded = [...slot]
+    for (const alternative of slot) {
+      for (const form of inflectionVariants(alternative)) {
+        if (vocabulary.has(form) && !expanded.includes(form)) expanded.push(form)
+      }
+    }
+    if (expanded.some((alternative) => vocabulary.has(alternative))) return expanded
+    const corrections: string[] = []
+    for (const alternative of slot) {
+      if (alternative.length < MIN_TYPO_LENGTH || !/^[a-z]+$/.test(alternative)) continue
+      for (const known of vocabulary) {
+        if (isOneTypoAway(alternative, known) && !corrections.includes(known)) corrections.push(known)
+      }
+    }
+    corrections.sort()
+    for (const known of corrections) if (!expanded.includes(known)) expanded.push(known)
+    return expanded
   })
 }

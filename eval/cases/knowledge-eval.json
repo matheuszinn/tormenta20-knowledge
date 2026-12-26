@@ -10,7 +10,7 @@
       "id": "s9-1-search-effects-itens-intimidacao",
       "source": "SPEC §9 #1",
       "question": "Quais itens dão bônus em Intimidação?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -18,6 +18,7 @@
           "entityTypes": [
             "item"
           ],
+          "operation": "bonus",
           "limit": 50,
           "verbose": true
         }
@@ -26,38 +27,36 @@
         "mustInclude": [
           "item:bandana",
           "item:anel_eclesiastico",
-          "item:caparazao",
+          "item:caparazao"
+        ],
+        "mustExclude": [
           "item:tonsura"
         ],
-        "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 5,
-          "returned": 5,
+          "total": 3,
+          "returned": 3,
           "item:bandana": {
             "name": "Bandana",
             "matchedBy": [
-              "description",
               "effect"
             ],
             "sources[0].bookId": "t20_eja",
             "sources[0].page": 165,
             "effectEvidence[*].value": [
-              1,
-              null
+              1
             ],
             "effectEvidence[0].classification": "structured",
             "effectEvidence[0].value": 1,
             "effectEvidence[0].operation": "bonus",
             "effectEvidence[0].target": "intimidacao",
             "effectEvidence[0].source": "itens.effects.bonus_intimidacao",
-            "effectEvidence[1].classification": "text_match",
-            "effectEvidence[1].source": "itens.description"
+            "effectEvidence[1]": null
           }
         }
       },
-      "notes": "Itens com número comprovado em Intimidação: `bandana`, `anel_eclesiastico` e `caparazao` (+1) e `tonsura` (–5). A `mascara_completa` só menciona a perícia na descrição (`text_match`). Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Itens com bônus comprovado em Intimidação: `bandana`, `anel_eclesiastico` e `caparazao` (+1). A chamada filtra `operation: \"bonus\"`, então a `tonsura` (–5, penalidade) fica de fora; antes da revisão de 2026-12-26 o caso a exigia sem filtrar, o que contradizia a pergunta. A `mascara_completa` (+1 só na descrição, `text_match` sem operação) também sai com o filtro: é a lacuna de prosa, não um item a menos no dado. Revisado pelo mantenedor em 2026-12-26. Com o filtro, a evidência de prosa da descrição (sem operação) também sai: a bandana fica só com a evidência `structured` (+1)."
     },
     {
       "id": "s9-1-search-knowledge-itens-intimidacao",
@@ -85,11 +84,11 @@
           "total": 5,
           "returned": 5,
           "results[*].id": [
-            "anel_eclesiastico",
             "bandana",
+            "tonsura",
             "caparazao",
             "mascara_completa",
-            "tonsura"
+            "anel_eclesiastico"
           ],
           "results[*].type": [
             "item",
@@ -107,7 +106,7 @@
           }
         }
       },
-      "notes": "Mesmo item da fixture #1 pelo canal de busca geral. `matchedBy` não inclui `name` nem `index`: a bandana não tem Intimidação no nome e o índice remissivo dela não cita o termo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Mesmo item da fixture #1 pelo canal de busca geral. `matchedBy` não inclui `name` nem `index`: a bandana não tem Intimidação no nome e o índice remissivo dela não cita o termo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Ordem atualizada em 2026-12-26 pelo desempate por nome (nome mais curto primeiro quando a relevância empata); o conjunto não mudou."
     },
     {
       "id": "s9-2-search-effects-poderes-intimidacao",
@@ -369,8 +368,8 @@
           "results[*].id": [
             "adaga",
             "adaga_oposta",
-            "agulha_de_ahlen",
-            "cinquedea"
+            "cinquedea",
+            "agulha_de_ahlen"
           ],
           "arma:adaga": {
             "name": "Adaga",
@@ -386,13 +385,13 @@
           }
         }
       },
-      "notes": "Casamento exato de nome vem primeiro (tier 1). Os outros três são EXTRAS legítimos: `adaga_oposta` tem a palavra no nome, `agulha_de_ahlen` e `cinquedea` citam uma adaga na descrição. Por isso o caso não é exaustivo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Casamento exato de nome vem primeiro (tier 1). Os outros três são EXTRAS legítimos: `adaga_oposta` tem a palavra no nome, `agulha_de_ahlen` e `cinquedea` citam uma adaga na descrição. Por isso o caso não é exaustivo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Ordem atualizada em 2026-12-26 pelo desempate por nome (nome mais curto primeiro quando a relevância empata); o conjunto não mudou."
     },
     {
       "id": "s9-6-get-entity-adaga",
       "source": "SPEC §9 #6",
       "question": "Qual é a arma de id `adaga`?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -418,7 +417,7 @@
           "entity.sources[1]": null
         }
       },
-      "notes": "Consulta determinística por id: devolve no máximo uma entidade, então o conjunto é enumerável (exaustivo → precisão calculada). `matchedBy` vazio é contrato: lookup não é casamento de busca."
+      "notes": "Consulta determinística por id: devolve no máximo uma entidade, então o conjunto é enumerável (exaustivo → precisão calculada). `matchedBy` vazio é contrato: lookup não é casamento de busca. Revisado em 2026-12-26. Dívida técnica: a p. 152 é o número do PDF; a página impressa é 146 (conversão do livro básico, docs/knowledge-query.md §21.4). Quando a conversão entrar, esta expectativa muda para 146."
     },
     {
       "id": "s9-7-allihanna-search",
@@ -523,11 +522,11 @@
           "total": 5,
           "returned": 5,
           "results[*].id": [
-            "anel_eclesiastico",
             "bandana",
+            "tonsura",
             "caparazao",
             "mascara_completa",
-            "tonsura"
+            "anel_eclesiastico"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -538,7 +537,7 @@
           }
         }
       },
-      "notes": "Equivalência de acento: os mesmos ids, na mesma ordem do caso `s9-1-search-knowledge-itens-intimidacao` (acentuado). Os dois casos compartilham a expectativa `results[*].id` para provar a equivalência. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Equivalência de acento: os mesmos ids, na mesma ordem do caso `s9-1-search-knowledge-itens-intimidacao` (acentuado). Os dois casos compartilham a expectativa `results[*].id` para provar a equivalência. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Ordem atualizada em 2026-12-26 pelo desempate por nome (nome mais curto primeiro quando a relevância empata); o conjunto não mudou."
     },
     {
       "id": "s9-9-caixa-intimidacao",
@@ -566,11 +565,11 @@
           "total": 5,
           "returned": 5,
           "results[*].id": [
-            "anel_eclesiastico",
             "bandana",
+            "tonsura",
             "caparazao",
             "mascara_completa",
-            "tonsura"
+            "anel_eclesiastico"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -581,7 +580,7 @@
           }
         }
       },
-      "notes": "Equivalência de caixa: mesmos ids e mesma ordem do caso acentuado. A normalização é a mesma para consulta e para o dado. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Equivalência de caixa: mesmos ids e mesma ordem do caso acentuado. A normalização é a mesma para consulta e para o dado. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Ordem atualizada em 2026-12-26 pelo desempate por nome (nome mais curto primeiro quando a relevância empata); o conjunto não mudou."
     },
     {
       "id": "s9-10-termo-inexistente",
@@ -918,11 +917,11 @@
         "fields": {
           "total": 5,
           "results[*].id": [
-            "anel_eclesiastico",
             "bandana",
+            "tonsura",
             "caparazao",
             "mascara_completa",
-            "tonsura"
+            "anel_eclesiastico"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -933,7 +932,7 @@
           }
         }
       },
-      "notes": "Paridade: o runner repete a mesma consulta em `Knowledge.searchKnowledge` e compara ids, `matchedBy` e fontes (livro+página) na mesma ordem. Os dois caminhos usam o mesmo núcleo; o teste falha se divergirem. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "Paridade: o runner repete a mesma consulta em `Knowledge.searchKnowledge` e compara ids, `matchedBy` e fontes (livro+página) na mesma ordem. Os dois caminhos usam o mesmo núcleo; o teste falha se divergirem. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Ordem atualizada em 2026-12-26 pelo desempate por nome (nome mais curto primeiro quando a relevância empata); o conjunto não mudou."
     },
     {
       "id": "s12-12-criaturas-mortos-vivos",
@@ -998,7 +997,7 @@
       "id": "s12-14-onde-aparece-mimico",
       "source": "SPEC §12 #14",
       "question": "Onde o mímico aparece no livro Ameaças de Arton?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -1021,7 +1020,7 @@
           "entity.sources[1]": null
         }
       },
-      "notes": "O livro vem de `livro_id`; a página fica ausente porque o índice remissivo ainda não tem linhas de `ameacas` e a tabela não tem coluna `page`. O caso prova que a página não é inventada. Quando o índice de criaturas entrar, esta expectativa muda de propósito (a página impressa passa a aparecer)."
+      "notes": "O livro vem de `livro_id`; a página fica ausente porque o índice remissivo ainda não tem linhas de `ameacas` e a tabela não tem coluna `page`. O caso prova que a página não é inventada. Quando o índice de criaturas entrar, esta expectativa muda de propósito (a página impressa passa a aparecer). Revisado em 2026-12-26. Dívida técnica registrada em docs/knowledge-query.md §21.4 (índice de páginas das criaturas)."
     },
     {
       "id": "criatura-livro-basico-sem-fonte",
@@ -1114,7 +1113,7 @@
           }
         }
       },
-      "notes": "Conjunto fechado: só duas complicações citam medo na descrição ou nos efeitos (varredura do banco). Observação para a revisão: o `-5` do covarde está no mesmo objeto do efeito (`value`), mas o motor casa o alvo em `categoria` e classifica como `text_match` sem valor. Isso é o comportamento atual medido, não uma decisão; se a revisão concluir que devia ser `structured` com `-5`, é mudança de busca e fica para depois."
+      "notes": "Conjunto fechado: só duas complicações citam medo na descrição ou nos efeitos (varredura do banco). Observação para a revisão: o `-5` do covarde está no mesmo objeto do efeito (`value`), mas o motor casa o alvo em `categoria` e classifica como `text_match` sem valor. Isso é o comportamento atual medido, não uma decisão; se a revisão concluir que devia ser `structured` com `-5`, é mudança de busca e fica para depois. Revisão de 2026-12-26: o mantenedor recusou o caso como está, porque o –5 do Covarde precisa vir como número (`structured`, `value: -5`). Fica `reviewed: false` até a busca mudar; dívida técnica em docs/knowledge-query.md §21.4."
     },
     {
       "id": "distincao-get-entity-amazona",
@@ -1161,10 +1160,10 @@
           "poder:amazona_de_hippion"
         ],
         "mustExclude": [],
-        "exhaustive": true,
+        "exhaustive": false,
         "minCount": 3,
         "fields": {
-          "total": 3,
+          "total": 4,
           "distincao:amazona": {
             "sources[0].bookId": "herois_de_arton"
           },
@@ -1173,10 +1172,12 @@
           },
           "poder:amazona_de_hippion": {
             "sources[0].bookId": "atlas_de_arton"
-          }
+          },
+          "results[0].id": "amazona",
+          "results[3].id": "biga_de_guerra"
         }
       },
-      "notes": "Ids repetidos entre tipos (`origem` e `poder` com o mesmo id) continuam distintos pelo `type`. Conjunto fechado: o total é 3."
+      "notes": "Ids repetidos entre tipos (`origem` e `poder` com o mesmo id) continuam distintos pelo `type`. Conjunto fechado: o total é 3. Revisado em 2026-12-26. Mudou em 2026-12-26 com plural/singular: a Biga de Guerra entra em 4º porque a descrição fala de \"nações amazonas\". Os três registros com o nome continuam nos três primeiros. Como a expectativa mudou, o caso voltou para revisão (`reviewed: false`)."
     },
     {
       "id": "origem-regional-filtro-livro",

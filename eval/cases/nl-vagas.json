@@ -6,7 +6,7 @@
     "dbFile": "db/tormenta20.sqlite3"
   },
   "limit": 10,
-  "notes": "Medição, não gate. As 20 primeiras perguntas, as respostas certas e as reformulações vêm de /analise-embeddings/resultado.md: foram escritas pela mesma pessoa (Claude) depois de ver os dados, então a coluna reformulada é otimista. O caso novo-1 mede uma lacuna de rota do conteúdo novo.",
+  "notes": "Medição, não gate. As 20 primeiras perguntas, as respostas certas e as reformulações vêm de /analise-embeddings/resultado.md: foram escritas pela mesma pessoa (Claude) depois de ver os dados, então a coluna reformulada é otimista. O caso novo-1 mede uma lacuna de rota do conteúdo novo. Os casos com `grupo: \"controle\"` foram escritos antes de qualquer ajuste de busca, com respostas escolhidas pelo nome do registro, e não guiam o ajuste: servem para ver se a melhoria generaliza.",
   "cases": [
     {
       "id": "vaga-1-paralisa-e-voa",
@@ -23,7 +23,8 @@
           "criatura:reishid_lider_de_culto",
           "criatura:goblin_de_ferro_mark_ii"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-2-falar-com-morto",
@@ -38,7 +39,8 @@
         "mustInclude": [
           "magia:voz_divina"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-3-impedir-mentira",
@@ -53,7 +55,8 @@
         "mustInclude": [
           "magia:circulo_da_justica"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-4-ler-pensamento",
@@ -68,7 +71,8 @@
         "mustInclude": [
           "magia:compreensao"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-5-outra-cidade",
@@ -83,7 +87,8 @@
         "mustInclude": [
           "magia:teletransporte"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-6-despencar",
@@ -99,7 +104,8 @@
           "magia:queda_suave",
           "magia:voo"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-7-fundo-do-mar",
@@ -117,7 +123,8 @@
           "poder:anfibio",
           "poder:transformacao_anfibia"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-8-golpe-no-lugar",
@@ -134,7 +141,8 @@
           "poder:escudo_vivo",
           "poder:martir"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-9-finge-bau",
@@ -149,7 +157,8 @@
         "mustInclude": [
           "criatura:mimico"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-10-veias",
@@ -169,7 +178,8 @@
           "criatura:fera_lider",
           "criatura:fera_vassalo"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-11-estatua",
@@ -188,7 +198,8 @@
           "criatura:gorgona",
           "criatura:gorgona_matriarca"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-12-problema-de-vista",
@@ -204,7 +215,8 @@
           "complicacao:miope",
           "complicacao:caolho"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-13-medroso",
@@ -220,7 +232,8 @@
           "complicacao:covarde",
           "complicacao:temeroso"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-14-alcoolatra",
@@ -235,7 +248,8 @@
         "mustInclude": [
           "complicacao:coragem_liquida"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-15-orfao-de-rua",
@@ -250,7 +264,8 @@
         "mustInclude": [
           "origem:pivete"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-16-arrombar-cadeado",
@@ -268,7 +283,8 @@
           "item:pe_de_cabra",
           "item:estetoscopio"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-17-pagar-menos",
@@ -286,7 +302,8 @@
           "poder:fornecedor_de_smokestone",
           "poder:quebra_galho"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-18-nao-consegue-se-mexer",
@@ -304,7 +321,8 @@
           "condicao:agarrado",
           "condicao:petrificado"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-19-trazer-de-volta",
@@ -324,7 +342,8 @@
           "poder:acompanhamento_medico",
           "magia:reanimacao_impura"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "vaga-20-bicho-de-estimacao",
@@ -347,7 +366,8 @@
           "poder:familiar_ofidico",
           "poder:companheiro_silvestre"
         ]
-      }
+      },
+      "grupo": "ajuste"
     },
     {
       "id": "novo-1-item-liturgico-de-deus",
@@ -361,6 +381,291 @@
       "expect": {
         "mustInclude": [
           "item_liturgico:adaga_ofidica"
+        ]
+      },
+      "grupo": "ajuste"
+    },
+    {
+      "id": "controle-1-sumir-da-vista",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "sumir da vista de todo mundo",
+      "cause": "controle",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "invisível",
+      "expect": {
+        "mustInclude": [
+          "magia:invisibilidade"
+        ]
+      }
+    },
+    {
+      "id": "controle-2-guarda-dormir",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "botar o guarda para dormir",
+      "cause": "controle",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "sono",
+      "expect": {
+        "mustInclude": [
+          "magia:sono"
+        ]
+      }
+    },
+    {
+      "id": "controle-3-clarear-caverna",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "clarear uma caverna escura",
+      "cause": "controle",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "luz",
+      "expect": {
+        "mustInclude": [
+          "magia:luz"
+        ]
+      }
+    },
+    {
+      "id": "controle-4-oito-patas",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "bicho de oito patas que tece teia",
+      "cause": "controle",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "aranha",
+      "expect": {
+        "mustInclude": [
+          "criatura:aranha_gigante"
+        ]
+      }
+    },
+    {
+      "id": "controle-5-cadaver-que-anda",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "cadáver que anda e quer comer gente",
+      "cause": "controle",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "zumbi",
+      "expect": {
+        "mustInclude": [
+          "criatura:zumbi",
+          "criatura:carnical",
+          "criatura:turba_zumbi"
+        ]
+      }
+    },
+    {
+      "id": "controle-6-lagarto-cospe-fogo",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "lagarto enorme que cospe fogo",
+      "cause": "controle",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "dragão sopro",
+      "expect": {
+        "mustInclude": [
+          "criatura:dragao_filhote",
+          "criatura:dragao_jovem",
+          "criatura:dragao_adulto",
+          "criatura:dragao_veneravel",
+          "criatura:dragao_rei"
+        ]
+      }
+    },
+    {
+      "id": "controle-7-nao-sabe-ler",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "personagem que não sabe ler",
+      "cause": "controle",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "analfabeto",
+      "expect": {
+        "mustInclude": [
+          "complicacao:inculto"
+        ]
+      }
+    },
+    {
+      "id": "controle-8-fala-demais",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "personagem que fala demais",
+      "cause": "controle",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "quieto",
+      "expect": {
+        "mustInclude": [
+          "complicacao:falastrao"
+        ]
+      }
+    },
+    {
+      "id": "controle-9-ouve-mal",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "personagem que ouve mal",
+      "cause": "controle",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "audição",
+      "expect": {
+        "mustInclude": [
+          "complicacao:mouco"
+        ]
+      }
+    },
+    {
+      "id": "controle-10-cresci-no-mato",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "cresci no meio do mato longe da cidade",
+      "cause": "controle",
+      "types": [
+        "origem"
+      ],
+      "reformulated": "isolado selvagem",
+      "expect": {
+        "mustInclude": [
+          "origem:selvagem",
+          "origem:eremita",
+          "origem:mateiro"
+        ]
+      }
+    },
+    {
+      "id": "controle-11-exercito",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "servi no exército do reino",
+      "cause": "controle",
+      "types": [
+        "origem"
+      ],
+      "reformulated": "soldado",
+      "expect": {
+        "mustInclude": [
+          "origem:soldado"
+        ]
+      }
+    },
+    {
+      "id": "controle-12-servia-bebida",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "trabalhava servindo bebida numa estalagem",
+      "cause": "controle",
+      "types": [
+        "origem"
+      ],
+      "reformulated": "taverna",
+      "expect": {
+        "mustInclude": [
+          "origem:taverneiro"
+        ]
+      }
+    },
+    {
+      "id": "controle-13-subir-muro",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "subir um muro alto",
+      "cause": "controle",
+      "types": [
+        "item"
+      ],
+      "reformulated": "escalar",
+      "expect": {
+        "mustInclude": [
+          "item:corda",
+          "item:arpeu"
+        ]
+      }
+    },
+    {
+      "id": "controle-14-iluminar-caminho",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "iluminar o caminho à noite",
+      "cause": "controle",
+      "types": [
+        "item"
+      ],
+      "reformulated": "luz",
+      "expect": {
+        "mustInclude": [
+          "item:tocha",
+          "item:lampiao"
+        ]
+      }
+    },
+    {
+      "id": "controle-15-pegando-fogo",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "meu personagem está pegando fogo",
+      "cause": "controle",
+      "types": [
+        "condicao"
+      ],
+      "reformulated": "chamas",
+      "expect": {
+        "mustInclude": [
+          "condicao:em_chamas"
+        ]
+      }
+    },
+    {
+      "id": "controle-16-nao-enxergo",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "não consigo enxergar nada",
+      "cause": "controle",
+      "types": [
+        "condicao"
+      ],
+      "reformulated": "cego",
+      "expect": {
+        "mustInclude": [
+          "condicao:cego"
+        ]
+      }
+    },
+    {
+      "id": "controle-17-duas-armas",
+      "source": "controle (2026-12-26) — escrita antes de mexer na busca; respostas pelo nome do registro, sem rodar a busca",
+      "grupo": "controle",
+      "question": "lutar com uma arma em cada mão",
+      "cause": "controle",
+      "types": [
+        "poder"
+      ],
+      "reformulated": "duas armas",
+      "expect": {
+        "mustInclude": [
+          "poder:estilo_de_duas_armas",
+          "poder:ambidestria_cacador",
+          "poder:ambidestria_guerreiro"
         ]
       }
     }

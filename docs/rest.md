@@ -74,7 +74,7 @@ tormenta20-rest: o arquivo não é um banco SQLite válido: /caminho/package.jso
 | Método | Rota | Ferramenta (`callTool`) | Entrada |
 |---|---|---|---|
 | `GET` | `/health` | — | — |
-| `GET` | `/v1/search` | `search_knowledge` | query string: `q`, `type`, `limit`, `bookIds`, `includeIndex`, `verbose` |
+| `GET` | `/v1/search` | `search_knowledge` | query string: `q`, `type`, `limit`, `bookIds`, `includeIndex`, `verbose`, `ndMin`, `ndMax`, `creatureType`, `movement` (com um filtro de criatura, `q` é opcional) |
 | `GET` | `/v1/entities/:type/:id` | `get_entity` | segmentos de caminho `type` e `id` |
 | `POST` | `/v1/effects/search` | `search_effects` | corpo JSON = argumentos da ferramenta |
 | `POST` | `/v1/rules/search` | `search_rules` | corpo JSON = argumentos da ferramenta |

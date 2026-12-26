@@ -9,8 +9,9 @@
  * `pv`, and nobody wrote the verb `assustar` in an effect payload. Token
  * matching (see `./query.ts`) cannot invent that link; only a dictionary can.
  *
- * It is **not** a stemmer, a fuzzy matcher or an embedded model. There is no
- * stemming, no Levenshtein, no ontology. Every entry below was justified by a
+ * It is **not** a stemmer, a fuzzy matcher or an embedded model. Regular
+ * plural/singular and one-letter typos are handled in `./query.ts`
+ * (`expandSlotsWithVocabulary`); this file holds only word → word links. Every entry below was justified by a
  * query against `db/tormenta20.sqlite3` — the canonical term is always a token
  * that exists in the base (documented per entry).
  *
@@ -55,7 +56,7 @@
  * - `1.0.0` — first reviewed set: table abbreviations (`atk`, `crit`, `hp`),
  *   `vida` → `pv`, and the fear/intimidation family → `intimidacao`.
  */
-export const SYNONYMS_VERSION = "1.0.0"
+export const SYNONYMS_VERSION = "2.0.0"
 
 /**
  * Colloquial token → canonical token(s) that exist in the database.
@@ -100,6 +101,65 @@ export const SYNONYMS: Readonly<Record<string, readonly string[]>> = Object.free
   amedrontar: Object.freeze(["intimidacao"]),
   intimidar: Object.freeze(["intimidacao"]),
   curar: Object.freeze(["cura"]),
+  // ── vocabulário coloquial (2.0.0) ─────────────────────────────────────────
+  // Palavra que o jogador usa → palavra que o livro usa. Escrito a partir das
+  // perguntas vagas de `eval/cases/nl-vagas.json` (grupo "ajuste"); o grupo
+  // "controle" não guiou nenhuma entrada. Formas canônicas ausentes do dado são
+  // descartadas na busca (`contentSlots`), mas toda entrada aqui foi conferida.
+  morreu: Object.freeze(["morto", "morta", "cadaver"]),
+  morrer: Object.freeze(["morte", "morto"]),
+  falecido: Object.freeze(["morto", "cadaver"]),
+  defunto: Object.freeze(["cadaver", "morto"]),
+  ressuscitar: Object.freeze(["ressurreicao", "reviver"]),
+  reviver: Object.freeze(["ressuscitar", "ressurreicao"]),
+  voltar: Object.freeze(["volta"]),
+  mintam: Object.freeze(["mentir", "mentira"]),
+  minta: Object.freeze(["mentir", "mentira"]),
+  mente: Object.freeze(["mentir", "mentira"]),
+  mentiroso: Object.freeze(["mentir", "mentira"]),
+  pensando: Object.freeze(["pensamentos", "pensamento"]),
+  pensar: Object.freeze(["pensamentos", "pensamento"]),
+  pensa: Object.freeze(["pensamentos", "pensamento"]),
+  despencar: Object.freeze(["queda", "cair"]),
+  despenca: Object.freeze(["queda", "cair"]),
+  tombo: Object.freeze(["queda"]),
+  mexer: Object.freeze(["mover", "movimento", "imovel"]),
+  mexe: Object.freeze(["mover", "movimento", "imovel"]),
+  parado: Object.freeze(["imovel"]),
+  afogar: Object.freeze(["respirar", "submerso", "agua"]),
+  afogado: Object.freeze(["respirar", "submerso", "agua"]),
+  mergulhar: Object.freeze(["submerso", "agua"]),
+  mar: Object.freeze(["agua"]),
+  golpe: Object.freeze(["dano", "ataque"]),
+  golpes: Object.freeze(["dano", "ataque"]),
+  amigo: Object.freeze(["aliado"]),
+  amiga: Object.freeze(["aliado"]),
+  amigos: Object.freeze(["aliados", "aliado"]),
+  companheiro: Object.freeze(["aliado"]),
+  veias: Object.freeze(["sangue"]),
+  veia: Object.freeze(["sangue"]),
+  estatua: Object.freeze(["petrificado", "petrificar", "pedra"]),
+  estatuas: Object.freeze(["petrificado", "petrificar", "pedra"]),
+  paralisa: Object.freeze(["paralisado", "paralisia", "paralisar"]),
+  paralisar: Object.freeze(["paralisado", "paralisia"]),
+  vista: Object.freeze(["visao", "enxergar"]),
+  medroso: Object.freeze(["medo"]),
+  medrosa: Object.freeze(["medo"]),
+  alcoolatra: Object.freeze(["bebida", "alcool"]),
+  bebado: Object.freeze(["bebida", "alcool"]),
+  bebada: Object.freeze(["bebida", "alcool"]),
+  orfao: Object.freeze(["orfaos", "pais"]),
+  orfa: Object.freeze(["orfaos", "pais"]),
+  roubando: Object.freeze(["roubar", "furtar"]),
+  roubar: Object.freeze(["furtar", "furto"]),
+  arrombar: Object.freeze(["fechadura", "fechaduras", "abrir"]),
+  cadeado: Object.freeze(["fechadura", "fechaduras", "tranca"]),
+  cadeados: Object.freeze(["fechaduras", "fechadura", "tranca"]),
+  lojas: Object.freeze(["comprar", "compra", "preco", "desconto"]),
+  loja: Object.freeze(["comprar", "compra", "preco", "desconto"]),
+  barato: Object.freeze(["desconto", "preco"]),
+  estimacao: Object.freeze(["mascote", "companheiro", "animal"]),
+  pet: Object.freeze(["mascote", "companheiro", "animal"]),
 })
 
 /**

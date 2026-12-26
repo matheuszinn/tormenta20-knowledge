@@ -29,14 +29,13 @@ Saída esperada (exit 0):
 | Etapa | Verificação | Resultado | Papel |
 |---|---|---|---|
 | 6 | golden de conhecimento | 33/33 ok, recall 1.000, precisão 1.000 em 13 casos exaustivos | gate |
-| 6 | casos revisados por humano | 0/33 | decisão do mantenedor |
+| 6 | casos revisados por humano | 3/33 (o da Amazona voltou para revisão, §22.4) | decisão do mantenedor |
 | 8 | R2, rota esperada → entidades | 20/20 | gate |
 | 8 | interpretador escolhe a rota do golden | 20/20 | gate |
-| 8 | R1, pergunta crua na busca | 16/20 | medição |
+| 8 | R1, pergunta crua na busca | 17/20 | medição |
 | 8 | R3, campos do payload | 37/37 | medição |
-| 8 | perguntas vagas, crua com tipo | 8/21 | medição |
-| 8 | perguntas vagas, interpretador de ponta a ponta | 2/21 | medição |
-| 8 | perguntas vagas, reformulada com tipo | 20/21 | medição |
+| 8 | perguntas vagas (ajuste), crua / interpretador / reformulada | 17/21 · 12/21 · 20/21 | medição |
+| 8 | perguntas vagas (controle), crua / interpretador / reformulada | 9/17 · 4/17 · 16/17 | medição |
 
 Os números de medição podem subir quando a busca melhorar; isso não é falha.
 
@@ -60,8 +59,14 @@ mudança não toca em Ruby, seeders nem schema, mas vale rodar as duas.
 
 ## 4. Revisão por amostra (a parte humana)
 
-O gate de release do conjunto é `reviewed: true` (`docs/release.md` §5), e hoje
-nenhum caso está revisado. Não é preciso revisar os 33 de uma vez: estes cinco
+O gate de release do conjunto é `reviewed: true` (`docs/release.md` §5).
+
+**Resultado da revisão de 2026-12-26:** 1, 2, 3 e 5 aprovados e marcados
+`reviewed: true`. No 1, a aprovação foi para corrigir o caso: a chamada passou a
+filtrar `operation: "bonus"` e a Tonsura (–5) virou `mustExclude`. O 4 foi
+recusado: o –5 do Covarde precisa vir como número, então o caso segue
+pendente. As pendências viraram dívida técnica em `docs/knowledge-query.md`
+§21.4. Não é preciso revisar os 33 de uma vez: estes cinco
 cobrem as distinções que mais importam. Para cada um, rode o comando, leia o
 payload e, se concordar, troque `reviewed` para `true` no
 `eval/cases/knowledge-eval.json`.
@@ -95,12 +100,10 @@ a amostra acima e decidir se a Etapa fecha com casos pendentes ou só depois de
 todos revisados.
 
 **Etapa 8.** As perguntas que nomeiam o que procuram funcionam: o golden NL tem
-rota e resposta certas em 20/20. As perguntas vagas não: sem o tipo na
-pergunta, o motor acha a resposta em 2 das 21. Com o tipo filtrado à mão, 8; com
-as palavras do livro, 20. A decisão é se a Etapa 8 fecha com esse limite
-registrado, e as perguntas vagas ficam para o passo de melhorar a busca, ou se
-elas fazem parte da "Saída" da Etapa ("a base responde perguntas em linguagem
-natural").
+rota e resposta certas em 20/20. Para as vagas, o mantenedor decidiu melhorar a
+busca antes de fechar (2026-12-26). Depois da melhoria (`docs/knowledge-query.md`
+§22), de ponta a ponta: 12/21 no grupo de ajuste e 4/17 no controle, que não
+guiou nenhuma regra.
 
 ## 6. Lacunas conhecidas (não bloqueiam os gates)
 
