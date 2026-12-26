@@ -2,6 +2,7 @@ import Database from "better-sqlite3"
 import { readdirSync, readFileSync, rmSync, statSync } from "fs"
 import { join, dirname } from "path"
 import { fileURLToPath } from "url"
+import { TABELAS_SIMPLES } from "./registro.js"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const JSON_DIR = join(__dirname, "../../src/json")
@@ -718,75 +719,14 @@ function seedItensmagicos(db: Database.Database, insert: ReturnType<typeof Datab
   }
 }
 
-/**
- * Tables whose JSON keys are the column names. Each column maps to the value
- * stored when the JSON omits it. `SIMPLE_TABLES` in `bin/build_db` is the same
- * list — keep both in sync.
- */
-const SIMPLE_TABLES: Array<{ dir: string; table: string; columns: Record<string, unknown> }> = [
-  {
-    dir: "classes_variantes", table: "classes_variantes",
-    columns: { id: null, name: null, base_class_id: null, description: null, diffs: [] },
-  },
-  {
-    dir: "distincoes", table: "distincoes",
-    columns: {
-      id: null, name: null, description: null, admissao: null,
-      marca_nome: null, marca_descricao: null, nivel_minimo: null,
-    },
-  },
-  {
-    dir: "complicacoes", table: "complicacoes",
-    columns: { id: null, name: null, description: null, categoria: "geral", effects: [] },
-  },
-  {
-    dir: "bases_tipos", table: "bases_tipos",
-    columns: { id: null, name: null, description: null, effects: [] },
-  },
-  {
-    dir: "comodos", table: "comodos",
-    columns: { id: null, name: null, description: null, effects: [], prerequisito: null },
-  },
-  {
-    dir: "mobilias", table: "mobilias",
-    columns: { id: null, name: null, description: null, effects: [], preco: null, comodo_alvo: null },
-  },
-  {
-    dir: "construcoes_dominio", table: "construcoes_dominio",
-    columns: { id: null, name: null, description: null, categoria: null, custo: null, effects: [], prerequisito: null },
-  },
-  {
-    dir: "itens_magicos/esotericos", table: "esotericos_magicos",
-    columns: {
-      id: null, name: null, categoria: null, preco: null,
-      roll_min: null, roll_max: null, description: null, effects: [],
-    },
-  },
-  {
-    dir: "itens_magicos/armas_especificas", table: "armas_magicas_especificas",
-    columns: { id: null, name: null, base_weapon: null, preco: null, description: null, effects: [] },
-  },
-  {
-    dir: "itens_magicos/armaduras_especificas", table: "armaduras_magicas_especificas",
-    columns: { id: null, name: null, subtipo: "armadura", base_item: null, preco: null, description: null, effects: [] },
-  },
-  {
-    dir: "itens_magicos/itens_liturgicos", table: "itens_liturgicos",
-    columns: {
-      id: null, name: null, deities: [], subtipo: null, base_item: null,
-      classificacao: null, preco: null, description: null, effects: [],
-    },
-  },
-  {
-    dir: "itens_magicos/artefatos", table: "artefatos",
-    columns: { id: null, name: null, description: null, effects: [] },
-  },
-]
-
 function seedSimpleTables(db: Database.Database, insert: ReturnType<typeof Database.prototype.transaction>): void {
-  for (const { dir, table, columns } of SIMPLE_TABLES) {
-    if (!existsDir(join(JSON_DIR, dir))) continue
-    const records = loadJsonDir<Record<string, unknown>>(join(JSON_DIR, dir))
+  // Tables whose JSON keys are the column names; each column maps to the value
+  // stored when the JSON omits it. The list comes from src/schema/tabelas.json
+  // (`seed: "simples"`), the same file bin/build_db reads.
+  for (const { pasta, tabela: table, colunas } of TABELAS_SIMPLES) {
+    const columns = colunas ?? {}
+    if (!existsDir(join(JSON_DIR, pasta))) continue
+    const records = loadJsonDir<Record<string, unknown>>(join(JSON_DIR, pasta))
     insert(table, records.map((r) => ({
       ...Object.fromEntries(Object.entries(columns).map(([column, missing]) => [column, r[column] ?? missing])),
       livro_id: livroIdOf(r),

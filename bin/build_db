@@ -589,40 +589,14 @@ def seed_acessorios(db)
   puts "  Seeded #{count} acessorios_magicos"
 end
 
-# Tables whose JSON keys are the column names. Each column maps to the value
-# stored when the JSON omits it. `SIMPLE_TABLES` in src/ts/seeder.ts is the same
-# list — keep both in sync.
-SIMPLE_TABLES = [
-  ["classes_variantes", "classes_variantes",
-   { "id" => nil, "name" => nil, "base_class_id" => nil, "description" => nil, "diffs" => [] }],
-  ["distincoes", "distincoes",
-   { "id" => nil, "name" => nil, "description" => nil, "admissao" => nil,
-     "marca_nome" => nil, "marca_descricao" => nil, "nivel_minimo" => nil }],
-  ["complicacoes", "complicacoes",
-   { "id" => nil, "name" => nil, "description" => nil, "categoria" => "geral", "effects" => [] }],
-  ["bases_tipos", "bases_tipos",
-   { "id" => nil, "name" => nil, "description" => nil, "effects" => [] }],
-  ["comodos", "comodos",
-   { "id" => nil, "name" => nil, "description" => nil, "effects" => [], "prerequisito" => nil }],
-  ["mobilias", "mobilias",
-   { "id" => nil, "name" => nil, "description" => nil, "effects" => [], "preco" => nil, "comodo_alvo" => nil }],
-  ["construcoes_dominio", "construcoes_dominio",
-   { "id" => nil, "name" => nil, "description" => nil, "categoria" => nil, "custo" => nil,
-     "effects" => [], "prerequisito" => nil }],
-  ["itens_magicos/esotericos", "esotericos_magicos",
-   { "id" => nil, "name" => nil, "categoria" => nil, "preco" => nil, "roll_min" => nil,
-     "roll_max" => nil, "description" => nil, "effects" => [] }],
-  ["itens_magicos/armas_especificas", "armas_magicas_especificas",
-   { "id" => nil, "name" => nil, "base_weapon" => nil, "preco" => nil, "description" => nil, "effects" => [] }],
-  ["itens_magicos/armaduras_especificas", "armaduras_magicas_especificas",
-   { "id" => nil, "name" => nil, "subtipo" => "armadura", "base_item" => nil, "preco" => nil,
-     "description" => nil, "effects" => [] }],
-  ["itens_magicos/itens_liturgicos", "itens_liturgicos",
-   { "id" => nil, "name" => nil, "deities" => [], "subtipo" => nil, "base_item" => nil,
-     "classificacao" => nil, "preco" => nil, "description" => nil, "effects" => [] }],
-  ["itens_magicos/artefatos", "artefatos",
-   { "id" => nil, "name" => nil, "description" => nil, "effects" => [] }]
-].freeze
+# Tables whose JSON keys are the column names: `seed: "simples"` in the table
+# registry (src/schema/tabelas.json), the same file src/ts/seeder.ts reads. Each
+# column maps to the value stored when the JSON omits it.
+REGISTRO_PATH = File.expand_path("../src/schema/tabelas.json", __dir__)
+SIMPLE_TABLES = JSON.parse(File.read(REGISTRO_PATH, encoding: "UTF-8"))["tabelas"]
+                    .select { |entry| entry["seed"] == "simples" }
+                    .map { |entry| [entry["pasta"], entry["tabela"], entry.fetch("colunas")] }
+                    .freeze
 
 def seed_simple_tables(db)
   SIMPLE_TABLES.each do |dir, table, defaults|
