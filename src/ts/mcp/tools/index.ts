@@ -20,6 +20,7 @@
 
 import { internalError, toolError, type ToolResult } from "../format.js"
 import { InvalidInputError, USABLE_ENTITY_TYPES } from "../validate.js"
+import { EFFECT_ENTITY_TYPES } from "../../knowledge/effects.js"
 import { handleSearchKnowledge } from "./search-knowledge.js"
 import { handleGetEntity } from "./get-entity.js"
 import { handleSearchEffects } from "./search-effects.js"
@@ -60,6 +61,9 @@ export interface ToolDefinition {
 
 /** The 32 usable `EntityType` values, comma separated, for the descriptions. */
 const TYPE_LIST = USABLE_ENTITY_TYPES.join(", ")
+
+/** The entity types with an effect payload, comma separated, for `search_effects`. */
+const EFFECT_TYPE_LIST = EFFECT_ENTITY_TYPES.join(", ")
 
 const ENTITY_TYPE_ENUM: JsonSchemaObject = {
   type: "string",
@@ -176,7 +180,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       'Responde "quais entidades concedem ou modificam X?" distinguindo o que está provado no dado do que é só menção textual.',
       `Cada item de \`effectEvidence\` traz \`classification\`: "structured" = alvo e valor demonstráveis pelos campos de dados; "text_match" = o alvo é mencionado (prosa ou chave qualificada), sem vínculo estrutural; "unclassified" = relação possível, não classificável (inclui dados negados por \`não\`/\`sem\`/\`exceto\`).`,
       "`value` só existe quando o número é extraível de um campo de dado; nunca infira `+N` de um resultado sem `value`. `operation` é a polaridade para o personagem: `bonus`, `penalty` ou `neutral`. `target` é o slug do alvo resolvido (ex.: `intimidacao`).",
-      `Tipos com payload de efeito (22) em \`entityTypes\`: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao, complicacao, arma_magica_especifica, armadura_magica_especifica, esoterico_magico, item_liturgico, artefato, base_tipo, comodo, mobilia, construcao_dominio. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
+      `Tipos com payload de efeito (${EFFECT_ENTITY_TYPES.length}) em \`entityTypes\`: ${EFFECT_TYPE_LIST}. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
       "`operation: \"bonus\"|\"penalty\"` descarta itens sem polaridade resolvida. `minValue`/`maxValue` descartam itens sem número comprovado.",
       "`classId` restringe aos poderes daquela classe (`poderes.class_id`), o filtro que separa homônimos como Valentão (guerreiro) e Valentão (lutador). `originId` é o irmão dele (`poderes.origin_id`): restringe aos poderes concedidos por aquela origem. Sem eles o resultado é o de sempre.",
       "`verbose: false` (padrão) corta a descrição em 200 caracteres e mostra até 5 evidências — `effectEvidenceTruncated: true` quando houver mais; `verbose: true` mostra a descrição inteira e até 10 evidências.",
@@ -203,7 +207,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           uniqueItems: true,
           items: ENTITY_TYPE_ENUM,
           description:
-            "Restringe a estes tipos. Com payload de efeito: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao, complicacao, arma_magica_especifica, armadura_magica_especifica, esoterico_magico, item_liturgico, artefato, base_tipo, comodo, mobilia, construcao_dominio.",
+            `Restringe a estes tipos. Com payload de efeito: ${EFFECT_TYPE_LIST}.`,
         },
         classId: {
           type: "string",

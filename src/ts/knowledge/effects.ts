@@ -203,6 +203,14 @@ const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter(
 )
 
 /**
+ * Entity types with an effect payload, in {@link TABLE_ORDER}. The MCP tool
+ * descriptions are generated from this list, so they cannot drift from it.
+ */
+export const EFFECT_ENTITY_TYPES: readonly EntityType[] = Object.freeze(
+  TABLE_ORDER.map((table) => TABLE_TO_ENTITY_TYPE[table]),
+)
+
+/**
  * In-scope effect payloads, addressed by **model** key (the DB column name),
  * not by the JSON source key (`efeito` in the JSON becomes `effects` in the
  * DB for items/melhorias, and stays `efeito` for encantamentos/acessórios).
