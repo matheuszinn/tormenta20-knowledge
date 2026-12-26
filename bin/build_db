@@ -595,8 +595,8 @@ end
 REGISTRO_PATH = File.expand_path("../src/schema/tabelas.json", __dir__)
 REGISTRO_TABELAS = JSON.parse(File.read(REGISTRO_PATH, encoding: "UTF-8"))["tabelas"].freeze
 SIMPLE_TABLES = REGISTRO_TABELAS.select { |entry| entry["seed"] == "simples" }
-                    .map { |entry| [entry["pasta"], entry["tabela"], entry.fetch("colunas")] }
-                    .freeze
+                                .map { |entry| [entry["pasta"], entry["tabela"], entry.fetch("colunas")] }
+                                .freeze
 
 def seed_simple_tables(db)
   SIMPLE_TABLES.each do |dir, table, defaults|
