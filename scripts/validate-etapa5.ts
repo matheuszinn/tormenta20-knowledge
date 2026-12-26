@@ -46,6 +46,7 @@ import {
   COMPACT_SOURCES_MAX,
   type ToolResult,
 } from "../src/ts/mcp/tools/index.js"
+import { USABLE_ENTITY_TYPES } from "../src/ts/mcp/validate.js"
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -288,9 +289,14 @@ async function fixtureToolCatalogue(): Promise<void> {
     const searchKnowledge = tools.find((tool) => tool.name === "search_knowledge")!
       .inputSchema as any
     const typeEnum: string[] = searchKnowledge.properties.types.items.enum
+    // A contagem vem do registro (src/schema/tabelas.json), não de um número
+    // fixo: uma tabela nova (como `municoes`) muda o total sem quebrar nada.
     check(
-      "search_knowledge publica os 32 EntityType utilizáveis",
-      typeEnum.length === 32 && typeEnum.includes("pericia") && typeEnum.includes("tabela"),
+      `search_knowledge publica os ${USABLE_ENTITY_TYPES.length} EntityType utilizáveis do registro`,
+      typeEnum.length === USABLE_ENTITY_TYPES.length &&
+        USABLE_ENTITY_TYPES.every((type) => typeEnum.includes(type)) &&
+        typeEnum.includes("pericia") &&
+        typeEnum.includes("tabela"),
       `${typeEnum.length} valores`
     )
     check(
@@ -368,9 +374,16 @@ async function fixtureSearchKnowledge(): Promise<void> {
     payload.results.every((result: any) => result.sources.length <= COMPACT_SOURCES_MAX)
   )
   check(
-    "fontes compactas trazem bookId, page e formatted",
+    // Convenção "proveniência sem página": sem linha no índice, a fonte traz o
+    // livro (de `livro_id`) e omite `page`. Nunca se inventa página.
+    "fontes compactas trazem bookId e formatted; page é número quando existe",
     payload.results.every((result: any) =>
-      result.sources.every((source: any) => source.bookId !== undefined && source.page !== undefined)
+      result.sources.every(
+        (source: any) =>
+          typeof source.bookId === "string" &&
+          typeof source.formatted === "string" &&
+          (source.page === undefined || typeof source.page === "number")
+      )
     )
   )
   check("`score` nunca aparece no payload", !allKeys(payload).has("score"))
@@ -573,13 +586,30 @@ async function fixtureFailureSemantics(): Promise<void> {
       empty.payload.note?.includes("Nenhum resultado na base")
   )
 
+  // A busca tolera erro de digitação (Etapa 8): "delete" pode casar
+  // `deleite_magico` pelo nome. O que importa é que nada vire SQL executado:
+  // cada resultado é uma entidade real, achada por campo de texto, e a base
+  // fica igual antes e depois.
+  const before = Knowledge.searchKnowledge({ query: "adaga", limit: 50 })
   const injection = await invoke<any>("search_knowledge", { query: "'; DELETE xyzzy; --" })
-  check("injeção de SQL não lança e não devolve nada", injection.result.isError === undefined)
-  check("injeção devolve total 0", injection.payload.total === 0)
+  check("injeção de SQL não lança", injection.result.isError === undefined)
+  check(
+    "injeção só devolve entidades reais achadas por texto",
+    injection.payload.results.every(
+      (result: any) =>
+        Knowledge.getEntity({ id: result.id, type: result.type }) !== null &&
+        Array.isArray(result.matchedBy) &&
+        result.matchedBy.length > 0
+    ),
+    `${injection.payload.total} resultado(s): ${injection.payload.results.map((r: any) => r.id).join(", ") || "—"}`
+  )
+  const after = Knowledge.searchKnowledge({ query: "adaga", limit: 50 })
   check(
     "a base continua íntegra depois da injeção",
     Knowledge.getEntity({ id: "adaga" }) !== null &&
-      (Knowledge.searchKnowledge({ query: "adaga" }).total ?? 0) > 0
+      (after.total ?? 0) > 0 &&
+      after.total === before.total &&
+      JSON.stringify(after.results.map((r) => r.id)) === JSON.stringify(before.results.map((r) => r.id))
   )
 
   const invalid: Array<[string, unknown]> = [
