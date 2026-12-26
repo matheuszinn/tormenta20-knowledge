@@ -222,7 +222,7 @@ Subpath exports (ESM-only, `exports` map in `package.json`): `tormenta20`, `torm
 
 - Ruby: `.rubocop.yml` enforces double quotes, target 3.0, line length 200, **most complexity metrics disabled**.
 - TS: strict mode, `Node16` modules, `"type": "module"`. `dist/` is built output.
-- Ruby version pinned in `.ruby-version` (3.3.6). CI uses the same.
+- Ruby version pinned in `.ruby-version` (3.3). CI uses the same.
 - Portuguese is the data language: descriptions, labels, rule names — even error messages.
 - **Field-name convention is per-directory** — see the table above. There is no global "Portuguese or English" rule for field names; only the *values* are universally Portuguese.
 - Gem relies on `libsqlite3` system lib (Debian/Ubuntu `apt install libsqlite3-0`, Alpine `apk add sqlite-libs`). macOS has it pre-installed; CI runs Ubuntu and installs nothing extra because it's pre-baked into the runner image.
