@@ -20,6 +20,12 @@ const unknown = (motivo: string): Verdict => ({ estado: "nao_classificado", moti
 /** Columns holding requirements: `poderes`/`melhorias`, `encantamentos`, `comodos`/`construcoes_dominio`. */
 const REQUIREMENT_KEYS = ["prerequisites", "prerequisitos", "prerequisito"]
 
+/** Races that count as another for race requirements: `sangue_elfico`, `sangue_orc`. */
+const COUNTS_AS: Readonly<Record<string, string>> = { meio_elfo: "elfo", meio_orc: "orc" }
+
+/** Derived races whose book text was not checked: the base race may or may not apply. */
+const UNVERIFIED_BASE: Readonly<Record<string, string>> = { golem_desperto: "golem", trog_anao: "trog", elfo_do_mar: "elfo" }
+
 let variantBases: ReadonlyMap<string, string | null> | undefined
 let raceIds: ReadonlySet<string> | undefined
 let deityIds: ReadonlySet<string> | undefined
@@ -121,6 +127,18 @@ function checkChoice(
   return values.every((v) => typeof v === "string" && known.has(v)) ? fails(exige) : unknown(exige)
 }
 
+/** Race requirements only; racial abilities (`checkGrant`) go by the exact race. */
+function checkRace(values: readonly unknown[], own: string | undefined, known: ReadonlySet<string>): Verdict {
+  const countsAs = own === undefined ? undefined : COUNTS_AS[own]
+  const race = countsAs !== undefined && values.includes(countsAs) ? countsAs : own
+  const verdict = checkChoice(values, race, known, "raça", "raça")
+  const base = own === undefined ? undefined : UNVERIFIED_BASE[own]
+  if (verdict?.estado === "nao_cumpre" && base !== undefined && values.includes(base)) {
+    return unknown(`${own} pode contar como ${base}; o livro não foi conferido`)
+  }
+  return verdict
+}
+
 function checkDeity(values: readonly unknown[], { divindade }: CharacterProfile): Verdict {
   deityIds ??= new Set(Divindade.all().map((d) => d.id))
   return checkChoice(values, divindade, deityIds, "devoção", "divindade")
@@ -142,7 +160,7 @@ function checkRequirement(requisito: unknown, character: CharacterProfile): Verd
     case "race": {
       if (race === undefined) break
       raceIds ??= new Set(Raca.all().map((r) => r.id))
-      const verdict = checkChoice([race].flat(), character.raca, raceIds, "raça", "raça")
+      const verdict = checkRace([race].flat(), character.raca, raceIds)
       // A note narrows the requirement ("apenas fêmeas"): a match is not enough.
       return verdict === null && typeof note === "string" ? unknown(note) : verdict
     }

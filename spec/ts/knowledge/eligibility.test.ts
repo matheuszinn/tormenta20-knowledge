@@ -101,6 +101,21 @@ describe("evaluateEligibility — pré-requisitos", () => {
     expect(sintetico(req("qareen", "qareen da Luz"), { raca: "humano" }).eligibility).toBe("nao_cumpre")
   })
 
+  it("conta meio-elfo como elfo e meio-orc como orc", () => {
+    expect(poder("arquearia_elfica", { raca: "meio_elfo" }).eligibility).toBe("cumpre")
+    const orc = { prerequisites: [{ type: "race", sub_type: "hard", race: "orc" }] }
+    expect(sintetico(orc, { raca: "meio_orc" }).eligibility).toBe("cumpre")
+    expect(poder("duas_cabecas", { raca: "meio_orc" }).eligibility).toBe("cumpre")
+  })
+
+  it("não classifica raça derivada cuja base não foi conferida", () => {
+    const result = poder("arquearia_elfica", { raca: "elfo_do_mar" })
+    expect(result.eligibility).toBe("nao_classificado")
+    expect(result.unmetRequirements.map((u) => u.motivo)).toContain(
+      "elfo_do_mar pode contar como elfo; o livro não foi conferido"
+    )
+  })
+
   it("não classifica nível de personagem para quem só informa a raça", () => {
     expect(poder("a_pessoa_certa_para_o_trabalho", { raca: "humano" }).eligibility).toBe("nao_classificado")
   })
