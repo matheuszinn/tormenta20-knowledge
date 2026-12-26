@@ -6,7 +6,8 @@
  *
  * Prova que os 35 alvos respondem; que nenhum alias de pré-requisito sobrou;
  * que toda habilidade racial tem `grantedBy`, sempre com uma raça que existe;
- * que `character` anota sem mudar a lista; que Disfarce Ilusório sai
+ * que `character` anota sem mudar a lista; que em multiclasse o nível é o da
+ * classe e magia não é classificada; que Disfarce Ilusório sai
  * situacional; e que os arquivos de `revisao_bonus` têm nome de alvo.
  *
  * Exit 0 quando tudo passa, 1 caso contrário.
@@ -74,6 +75,27 @@ for (const alvo of ALVOS) {
     `${sem.total} fontes sem personagem, ${com.total} com`
   )
 }
+
+titulo("Multiclasse (ladino 1 + guerreiro 6)")
+const multiclasse = buscarTudo("Enganação", {
+  classes: [
+    { id: "ladino", nivel: 1 },
+    { id: "guerreiro", nivel: 6 },
+  ],
+})
+const casaca = multiclasse.results.find((r) => r.type === "poder" && r.id === "virar_a_casaca")
+check(
+  "Virar a Casaca (ladino, 7º nível) não cumpre",
+  casaca?.eligibility === "nao_cumpre",
+  `eligibility=${casaca?.eligibility ?? "ausente"}`
+)
+const magias = multiclasse.results.filter((r) => r.type === "magia")
+const magiasClassificadas = magias.filter((r) => r.eligibility !== "nao_classificado").map((r) => r.id)
+check(
+  "nenhuma magia sai cumpre nem nao_cumpre",
+  magias.length > 0 && magiasClassificadas.length === 0,
+  magiasClassificadas.length === 0 ? `${magias.length} magias` : amostra(magiasClassificadas)
+)
 
 titulo("Vocabulário de pré-requisitos")
 const vocabulario = JSON.parse(readFileSync(resolve(RAIZ, "src/schema/prerequisitos.json"), "utf8")) as {

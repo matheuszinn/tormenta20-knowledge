@@ -36,6 +36,16 @@ export function evaluateEligibility(
   character: CharacterProfile,
   grants: ReadonlyMap<string, readonly RaceGrant[]>
 ): EligibilityResult {
+  // A spell is not "taken": casting it depends on caster class and circle, or
+  // on an item, neither of which the profile describes.
+  if (table === "magias") {
+    const motivo = "exige lançar a magia (classe conjuradora e círculo); também pode vir de um item"
+    return {
+      eligibility: "nao_classificado",
+      unmetRequirements: [{ requisito: { magia: plain["id"] }, estado: "nao_classificado", motivo }],
+    }
+  }
+
   const unmetRequirements: UnmetRequirement[] = []
   const check = (requisito: unknown, verdict: Verdict): void => {
     if (verdict) unmetRequirements.push({ requisito, ...verdict })
@@ -56,7 +66,7 @@ export function evaluateEligibility(
   for (const key of REQUIREMENT_KEYS) {
     const value = plain[key]
     // A lone object or prose pointer ("ver_texto") counts as a one-item list.
-    for (const requisito of value ? [value].flat() : []) check(requisito, checkRequirement(requisito, character))
+    for (const requisito of value ? [value].flat() : []) check(requisito, checkRequirement(requisito, character, class_id))
   }
 
   const eligibility = unmetRequirements.some((unmet) => unmet.estado === "nao_cumpre")
@@ -144,13 +154,19 @@ function checkDeity(values: readonly unknown[], { divindade }: CharacterProfile)
   return checkChoice(values, divindade, deityIds, "devoção", "divindade")
 }
 
-function checkRequirement(requisito: unknown, character: CharacterProfile): Verdict {
+/** `ownerClass` is the record's `class_id`: its `character_lvl` counts levels of that class. */
+function checkRequirement(requisito: unknown, character: CharacterProfile, ownerClass: unknown): Verdict {
   if (typeof requisito !== "object" || requisito === null) return unknown(`requisito em texto: ${String(requisito)}`)
   const { type, value, race, divinity, note, ...rest } = requisito as Record<string, unknown>
 
   switch (type) {
     case "character_lvl":
-      if (typeof value === "number") return checkCharacterLevel(value, character)
+      if (typeof value !== "number") break
+      // Without classes, the character level can still deny: no class level exceeds it.
+      if (typeof ownerClass === "string" && character.classes?.length) {
+        return checkClassLevel(ownerClass, value, character)
+      }
+      return checkCharacterLevel(value, character)
       break
     case "class_lvl":
       if (typeof value === "number" && typeof rest["class"] === "string") {

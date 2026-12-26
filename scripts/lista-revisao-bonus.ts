@@ -54,7 +54,9 @@ function registro(tabela: string, id: string): Record<string, unknown> {
     registros = new Map(TABLE_TO_MODEL[tabela]!.all().map((model) => [String(model.id), model.toH()]))
     porTabela.set(tabela, registros)
   }
-  return registros.get(id) ?? {}
+  const achado = registros.get(id)
+  if (!achado) throw new Error(`Registro ${tabela}.${id} veio da busca, mas não está na tabela ${tabela} do banco.`)
+  return achado
 }
 
 function requisitoEmTexto(requisito: unknown): string {

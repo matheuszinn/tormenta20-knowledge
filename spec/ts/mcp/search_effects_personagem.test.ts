@@ -80,6 +80,15 @@ describe("search_effects — character e campos novos", () => {
     expect(body.hint).toBeTruthy()
   })
 
+  it("recusa nivel menor que a soma das classes", async () => {
+    const character = { nivel: 3, classes: [{ id: "ladino", nivel: 5 }] }
+    const { isError, body } = await call({ target: "Enganação", character })
+    expect(isError).toBe(true)
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toMatch(/^character\.nivel/)
+    expect(body.hint).toContain("níve")
+  })
+
   it("publica o schema fechado e o texto da descrição", () => {
     const tool = TOOL_DEFINITIONS.find((t) => t.name === "search_effects")!
     const character = (tool.inputSchema.properties as any).character

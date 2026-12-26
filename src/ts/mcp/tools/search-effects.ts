@@ -109,7 +109,7 @@ function search(args: SearchEffectsArgs): EffectSearchResponse {
     return searchEffects(args)
   } catch (error) {
     if (error instanceof RangeError && error.message.startsWith("character.")) {
-      throw new InvalidInputError(error.message, "Use os ids da base, como os devolvidos por search_knowledge.")
+      throw new InvalidInputError(error.message, "Use os ids da base, como os devolvidos por search_knowledge, e níveis coerentes entre si.")
     }
     throw error
   }

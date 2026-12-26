@@ -18,7 +18,8 @@ versionamento é semântico.
 - `search_effects` (biblioteca, MCP e REST) aceita `character` (raça,
   divindade, nível, classes) e anota cada fonte com `eligibility`
   (`cumpre`, `nao_cumpre`, `nao_classificado`) e `unmetRequirements`. Anota, não
-  filtra: a lista é a mesma com e sem personagem.
+  filtra: a lista é a mesma com e sem personagem. Magias saem sempre
+  `nao_classificado`; `character.nivel` menor que a soma das classes é recusado.
 - Cada resultado traz `situational` (`null` = não revisado), `condition` e, nas
   habilidades raciais, `grantedBy`; para perícia, a resposta traz
   `keyAttribute`.
@@ -28,6 +29,8 @@ versionamento é semântico.
 
 ### Alterado
 
+- O tipo TypeScript exportado `EffectSearchResult` ganhou o campo obrigatório
+  `situational`: código que monta esse tipo à mão precisa informá-lo.
 - Os tipos de pré-requisito de `poderes` saem normalizados no banco
   (`fearute_actived` → `feature_actived`, `character_level` → `character_lvl`
   etc.), e nível de classe escrito em nota vira `class_lvl`.

@@ -2478,13 +2478,13 @@ dado começou.
 | Fontes | 71 | 71 |
 | Com valor provado (`structured`) | 18 | 18 |
 | Sem página | 55 | 55 |
-| Sem fonte nenhuma | — | 10 |
+| Registros sem livro (`sources` vazio) | — | 10 |
 | Com `situational` revisado | 0 | 1 |
 | Com `grantedBy` | 0 | 8 |
 | Atributo-chave | ausente | Carisma |
 
-Com o personagem de exemplo (meio-elfo, ladino 5, devoto de Hyninn): 20
-`cumpre`, 29 `nao_cumpre`, 22 `nao_classificado`.
+Com o personagem de exemplo (meio-elfo, ladino 5, devoto de Hyninn): 16
+`cumpre`, 29 `nao_cumpre`, 26 `nao_classificado`.
 
 Valor e página não mudam de propósito: são trabalho do lote CAR. Nos 35 alvos,
 `total` e a ordem da lista são os mesmos com e sem `character`.
@@ -2499,10 +2499,26 @@ Valor e página não mudam de propósito: são trabalho do lote CAR. Nos 35 alvo
   que dizem as habilidades `sangue_elfico` e `sangue_orc`). Não vale para habilidade racial.
 - **Raças derivadas** (`golem_desperto`, `trog_anao`, `elfo_do_mar`) diante de
   requisito da raça base saem `nao_classificado`: o livro não foi conferido.
-- **`sub_type: "soft"` é avaliado como `hard`.** São 282 requisitos, 23 deles
-  `character_lvl`. Nesses, o número parece ser nível da classe dona do poder e
-  é comparado com o nível de personagem, o que em multiclasse pode dar `cumpre`
-  a mais. Falta o mantenedor dizer o que `soft` significa.
+- **`character_lvl` em registro com `class_id` é nível naquela classe**
+  ("No 7º nível" de Virar a Casaca é 7º de ladino), inclusive nos 23 marcados
+  `soft`. Antes era comparado com o nível de personagem, e um ladino 1 /
+  guerreiro 6 saía `cumpre`. Sem `classes` no personagem, o nível de personagem
+  ainda nega (nenhum nível de classe passa dele). Registro sem `class_id`
+  continua comparando com o nível de personagem.
+- **Magias saem sempre `nao_classificado`**, um desvio da regra 5 do §7.4
+  ("sem requisito nenhum → `cumpre`"): lançar a magia exige classe conjuradora
+  e círculo, que o dado não liga ao personagem, e ela também pode vir de um
+  item.
+- **`character.nivel` menor que a soma de `classes[].nivel` é recusado**
+  (`RangeError`; `INVALID_INPUT` no MCP e no REST).
+- **Cômodos, construções de domínio, encantamentos e melhorias ainda saem
+  `cumpre`** quando não têm requisito tipado: ter um domínio ou o item que os
+  recebe não é modelado. Fica para o mantenedor decidir.
+- **`sub_type: "soft"` é avaliado como `hard`.** São 282 requisitos. Falta o
+  mantenedor dizer o que `soft` significa: se não for obrigatório, há
+  `nao_cumpre` indevido.
+- **A normalização de pré-requisitos cobre só `poderes`**; as outras tabelas
+  ficam como vieram.
 - **`devoto`, `devoto_de_deus_maior` e `magia`** ficaram fora da normalização
   (formato diferente do canônico) e saem `nao_classificado`.
 - **Qualquer `note` em requisito de raça** impede o `cumpre`, mesmo quando a
@@ -2522,5 +2538,6 @@ npx tsx scripts/lista-revisao-bonus.ts --lote CAR
 ```
 
 Decidir: (1) se `soft` deve continuar negando como `hard`; (2) se as raças
-derivadas e a classe variante saem como o esperado; (3) se a lista do lote CAR
-tem o que é preciso para a revisão. Só depois começa a Etapa 2.
+derivadas, a classe variante, as magias e os itens de domínio ou de melhoria
+saem como o esperado; (3) se a lista do lote
+CAR tem o que é preciso para a revisão. Só depois começa a Etapa 2.

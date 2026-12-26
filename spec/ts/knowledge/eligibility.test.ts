@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import { evaluateEligibility, type CharacterProfile } from "../../../src/ts/knowledge/eligibility.js"
 import { raceGrants } from "../../../src/ts/knowledge/race-grants.js"
 import { Item } from "../../../src/ts/models/item.js"
+import { Magia } from "../../../src/ts/models/magia.js"
 import { Melhoria } from "../../../src/ts/models/melhoria.js"
 import { Poder } from "../../../src/ts/models/poder.js"
 
@@ -120,10 +121,41 @@ describe("evaluateEligibility — pré-requisitos", () => {
     expect(poder("a_pessoa_certa_para_o_trabalho", { raca: "humano" }).eligibility).toBe("nao_classificado")
   })
 
-  it("usa a soma das classes quando `nivel` é omitido", () => {
+  it("sem classe dona, usa a soma das classes quando `nivel` é omitido", () => {
+    const req = { prerequisites: [{ type: "character_lvl", sub_type: "hard", value: 20 }] }
     const classes = [{ id: "ladino", nivel: 12 }, { id: "bardo", nivel: 8 }]
-    expect(poder("a_pessoa_certa_para_o_trabalho", { classes }).eligibility).toBe("cumpre")
-    expect(poder("a_pessoa_certa_para_o_trabalho", { nivel: 19, classes }).eligibility).toBe("nao_cumpre")
+    expect(sintetico(req, { classes }).eligibility).toBe("cumpre")
+    expect(sintetico(req, { nivel: 19 }).eligibility).toBe("nao_cumpre")
+  })
+
+  it("com classe dona, `character_lvl` é o nível nessa classe", () => {
+    const multiclasse = poder("virar_a_casaca", {
+      classes: [{ id: "ladino", nivel: 1 }, { id: "guerreiro", nivel: 6 }],
+    })
+    expect(multiclasse.eligibility).toBe("nao_cumpre")
+    expect(multiclasse.unmetRequirements.map((u) => u.motivo)).toContain(
+      "exige nível 7 de ladino (o personagem tem 1)"
+    )
+    expect(poder("virar_a_casaca", { classes: [{ id: "ladino", nivel: 7 }] }).eligibility).not.toBe("nao_cumpre")
+    expect(poder("virar_a_casaca", { classes: [{ id: "ventanista", nivel: 7 }] }).eligibility).toBe("nao_classificado")
+  })
+
+  it("com classe dona e sem classes no personagem, o nível de personagem ainda nega", () => {
+    expect(poder("virar_a_casaca", { nivel: 6 }).eligibility).toBe("nao_cumpre")
+    expect(poder("virar_a_casaca", { nivel: 7 }).eligibility).toBe("nao_classificado")
+  })
+
+  it("magia nunca é cumpre nem nao_cumpre: depende de conjurar ou de item", () => {
+    const magia = Magia.find("disfarce_ilusorio")!.toH()
+    const result = evaluateEligibility("magias", magia, { classes: [{ id: "guerreiro", nivel: 1 }] }, raceGrants())
+    expect(result.eligibility).toBe("nao_classificado")
+    expect(result.unmetRequirements).toEqual([
+      {
+        requisito: { magia: "disfarce_ilusorio" },
+        estado: "nao_classificado",
+        motivo: "exige lançar a magia (classe conjuradora e círculo); também pode vir de um item",
+      },
+    ])
   })
 
   it("nunca nega por tipo não canônico", () => {

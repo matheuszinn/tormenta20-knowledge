@@ -78,6 +78,13 @@ describe("searchEffects — character", () => {
     expect(com.results.map((r) => r.id)).toEqual(sem.results.map((r) => r.id))
   })
 
+  it("recusa nivel menor que a soma das classes", () => {
+    const character = { nivel: 6, classes: [{ id: "ladino", nivel: 1 }, { id: "guerreiro", nivel: 6 }] }
+    expect(() => searchEffects({ character })).toThrow(RangeError)
+    expect(() => searchEffects({ character })).toThrow(/^character\.nivel \(6\).*soma.*\(7\)/)
+    expect(() => searchEffects({ character: { ...character, nivel: 7 } })).not.toThrow()
+  })
+
   it("aceita classe variante", () => {
     expect(() => searchEffects({ character: { classes: [{ id: "duelista", nivel: 1 }] } })).not.toThrow()
   })

@@ -1558,6 +1558,12 @@ function validateCharacter(value: CharacterProfile | undefined): CharacterProfil
       nivel: validateLevel(entry?.nivel, "character.classes[].nivel"),
     }))
   }
+  const soma = character.classes?.reduce((total, c) => total + c.nivel, 0) ?? 0
+  if (character.nivel !== undefined && character.nivel < soma) {
+    throw new RangeError(
+      `character.nivel (${character.nivel}) não pode ser menor que a soma de character.classes[].nivel (${soma}) (searchEffects).`
+    )
+  }
   return character
 }
 
