@@ -471,7 +471,7 @@ async function fixtureGetEntity(): Promise<void> {
 
 async function fixtureSearchEffects(): Promise<void> {
   header("search_effects — evidência classificada (structured × text_match)")
-  const { payload } = await invoke<any>("search_effects", { target: "Intimidação", limit: 10 })
+  const { payload } = await invoke<any>("search_effects", { target: "Intimidação", limit: 20 })
   console.log(
     `  query: ${JSON.stringify(payload.query)} | total: ${payload.total} | returned: ${payload.returned}`
   )
