@@ -149,10 +149,13 @@ interface TableReport {
   examples: string[]
 }
 
-/** Chave natural de uma linha: `id` (PK) ou, no índice remissivo, o trio único. */
+/** Chave natural de uma linha: `id` (PK) ou, nos metadados sem `id`, o trio único. */
 function rowKey(table: string, row: Record<string, unknown>): string {
   if (table === "indice_remissivo") {
     return `${row.livro_id}\u0000${row.termo}\u0000${row.pagina}`
+  }
+  if (table === "revisao_bonus") {
+    return `${row.alvo}\u0000${row.tabela}\u0000${row.registro_id}`
   }
   return String(row.id)
 }

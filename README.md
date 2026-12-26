@@ -233,6 +233,7 @@ Rotas, semântica de status e limitações: [docs/rest.md](docs/rest.md).
 |--------|------|------------|-----|
 | Condições | [`Tormenta20.condicoes`](docs/ruby/condicoes.md) | [`Condicao`](docs/ts/condicoes.md) | 35 |
 | Regras | [`Tormenta20.regras`](docs/ruby/regras.md) | [`Regra`](docs/ts/regras.md) | 87 |
+| Revisão de Bônus | [`Tormenta20.revisao_bonus`](docs/ruby/revisao_bonus.md) | [`RevisaoBonus`](docs/ts/revisao_bonus.md) | 1 |
 | Tabelas | [`Tormenta20.tabelas`](docs/ruby/tabelas.md) | [`Tabela`](docs/ts/tabelas.md) | 51 |
 | Livros | [`Tormenta20.livros`](docs/ruby/livros.md) | [`Livro`](docs/ts/livros.md) | 5 |
 | Índice Remissivo | [`Tormenta20.indice_remissivo`](docs/ruby/indice_remissivo.md) | [`IndiceRemissivo`](docs/ts/indice_remissivo.md) | 2094 |

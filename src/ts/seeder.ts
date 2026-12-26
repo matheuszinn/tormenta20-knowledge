@@ -230,6 +230,7 @@ export function seed(): void {
   seedItensmagicos(db, insert)
   preencherSobras(db)
   seedIndiceRemissivo()
+  seedRevisaoBonus(db)
 
   db.pragma("foreign_keys = ON")
 
@@ -891,6 +892,40 @@ function seedIndiceRemissivo(): void {
   })
   run()
   db2.close()
+}
+
+/**
+ * `src/json/revisao_bonus/<alvo>.json` → `revisao_bonus` (o nome do arquivo é o
+ * alvo). Roda depois das tabelas de entidade: o registro revisado precisa existir.
+ * Igual a `seed_revisao_bonus` em bin/build_db.
+ */
+function seedRevisaoBonus(db: Database.Database): void {
+  const dir = join(JSON_DIR, "revisao_bonus")
+  if (!existsDir(dir)) return
+  const tabelas = new Set(REGISTRO.map((e) => e.tabela))
+  const stmt = db.prepare("INSERT INTO revisao_bonus (alvo, tabela, registro_id, situacional, condicao) VALUES (?, ?, ?, ?, ?)")
+
+  db.transaction(() => {
+    for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith(".json")) continue
+      const alvo = file.replace(".json", "")
+      const entradas = readJson<unknown>(join(dir, file))
+      if (!Array.isArray(entradas)) throw new Error(`revisao_bonus/${file}: o arquivo precisa ser uma lista`)
+      for (const entrada of entradas as Record<string, unknown>[]) {
+        const { tabela, registro_id: id, situacional, condicao } = entrada
+        const onde = `revisao_bonus/${file}: ${String(tabela)}.${String(id)}`
+        if (typeof tabela !== "string" || !tabelas.has(tabela)) throw new Error(`${onde}: tabela desconhecida`)
+        if (typeof situacional !== "boolean") throw new Error(`${onde}: \`situacional\` precisa ser true ou false`)
+        if (situacional && (typeof condicao !== "string" || condicao.trim() === "")) {
+          throw new Error(`${onde}: situacional sem \`condicao\``)
+        }
+        if (typeof id !== "string" || !db.prepare(`SELECT 1 FROM ${tabela} WHERE id = ?`).get(id)) {
+          throw new Error(`revisao_bonus/${file}: ${tabela} não tem o registro ${String(id)}`)
+        }
+        stmt.run(alvo, tabela, id, situacional ? 1 : 0, condicao ?? null)
+      }
+    }
+  })()
 }
 
 function existsDir(path: string): boolean {

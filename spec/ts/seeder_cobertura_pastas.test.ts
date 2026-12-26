@@ -24,6 +24,9 @@ const PASTAS_FORA_DA_REGRA: Record<string, string> = {
   // Cada arquivo é uma lista de entradas do índice (o nome do arquivo é o livro_id);
   // `seedIndiceRemissivo` lê a pasta e há specs próprios para ela.
   indice_remissivo: "lista de entradas, sem id por arquivo",
+  // Cada arquivo é a lista de revisões de um alvo (o nome do arquivo);
+  // `seedRevisaoBonus` lê a pasta e há specs próprios para ela.
+  revisao_bonus: "lista de revisões, sem id por arquivo",
 }
 
 /**

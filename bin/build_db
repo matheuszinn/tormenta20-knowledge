@@ -70,6 +70,7 @@ def main
   seed_tabelas(db)
   fill_leftovers(db)
   seed_indice_remissivo(db)
+  seed_revisao_bonus(db)
 
   db.close
 
@@ -814,6 +815,43 @@ def seed_indice_remissivo(db)
   puts "  Imported #{count} entradas de índice remissivo"
 end
 
+# `src/json/revisao_bonus/<alvo>.json` → `revisao_bonus` (o nome do arquivo é o
+# alvo). Roda depois das tabelas de entidade: o registro revisado precisa existir.
+# Igual a `seedRevisaoBonus` em src/ts/seeder.ts.
+def seed_revisao_bonus(db)
+  count = 0
+  Dir.glob(File.join(JSON_BASE_PATH, "revisao_bonus", "*.json")).sort.each do |file|
+    alvo = File.basename(file, ".json")
+    entries = JSON.parse(File.read(file, encoding: "UTF-8"))
+    raise "o arquivo precisa ser uma lista" unless entries.is_a?(Array)
+
+    entries.each do |entry|
+      insert_revisao_bonus(db, alvo, entry)
+      count += 1
+    rescue StandardError => e
+      import_error!(file, e)
+    end
+  rescue StandardError => e
+    import_error!(file, e)
+  end
+
+  puts "  Imported #{count} revisões de bônus"
+end
+
+def insert_revisao_bonus(db, alvo, entry)
+  table, id, situacional, condicao = entry.values_at("tabela", "registro_id", "situacional", "condicao")
+  where = "#{table}.#{id}"
+  raise "#{where}: tabela desconhecida" unless REGISTRO_TABELAS.any? { |t| t["tabela"] == table }
+  raise "#{where}: `situacional` precisa ser true ou false" unless [true, false].include?(situacional)
+  raise "#{where}: situacional sem `condicao`" if situacional && !(condicao.is_a?(String) && !condicao.strip.empty?)
+  raise "#{table} não tem o registro #{id}" unless id.is_a?(String) && db.get_first_value("SELECT 1 FROM #{table} WHERE id = ?", [id])
+
+  db.execute(
+    "INSERT INTO revisao_bonus (alvo, tabela, registro_id, situacional, condicao) VALUES (?, ?, ?, ?, ?)",
+    [alvo, table, id, situacional ? 1 : 0, condicao]
+  )
+end
+
 # Refuses to build when any JSON file still carries a `needs_review` flag.
 # Remove the flag (after fixing the data) or delete the file before building.
 def check_no_needs_review!
@@ -883,7 +921,7 @@ def print_summary
 
   puts "\nDatabase Summary:"
   puts "-" * 40
-  (REGISTRO_TABELAS.map { |entry| entry["tabela"] } + %w[livros indice_remissivo]).each do |table|
+  (REGISTRO_TABELAS.map { |entry| entry["tabela"] } + %w[livros indice_remissivo revisao_bonus]).each do |table|
     count = db.get_first_value("SELECT COUNT(*) FROM #{table}")
     puts "  #{table}: #{count}"
   end
