@@ -4,6 +4,14 @@
 **Status:** proposta de implementação editável  
 **Objetivo:** tornar os dados da biblioteca consultáveis por linguagem natural e por ferramentas de IA, sem acoplar o núcleo a um fornecedor/modelo de IA.
 
+> **Estado em 2026-12-26 (milestone 2.0, §16).** A base tem 5 livros (Livro
+> Básico, Heróis, Deuses, Ameaças e Atlas de Arton), 34 tabelas e 32 tipos de
+> entidade na busca, depois da mescla com o upstream. **Criaturas estão no
+> escopo.** O próximo release sai com nome novo, `biblioteca-de-tanna-toh`.
+> As seções históricas abaixo mantêm os números da época em que foram escritas
+> (19 tipos, 21 tabelas); o estado atual está em `docs/knowledge-query.md` §20
+> e no registro `src/schema/tabelas.json`.
+
 ---
 
 ## 1. Objetivo e visão
@@ -30,7 +38,8 @@ Resposta esperada: resultados encontrados nos dados da biblioteca, com descriç�
 
 ### MVP — incluído
 
-- ~~**Adicionar o livro "Ameaças de Arton" à base de dados**, incluindo criaturas, monstros e NPCs com seus atributos, habilidades, estatísticas e referências bibliográficas.~~ **Cancelado** — Etapa 0.5 do plano descartada (vide §11). O livro está parcialmente integrado como **fonte** (registry, índice remissivo, racas/magias/acessorios/materiais/melhorias/regras adicionais que carregam `livro_id:"ameacas_de_arton"`), mas **sem** a tabela `criaturas`, schema de monstros/NPCs ou extração de stat blocks.
+- **Criaturas, monstros e NPCs** com atributos, habilidades, estatísticas e referências bibliográficas. **No escopo desde 2026-12-26.** As fichas chegaram pela mescla com o upstream: tabela `ameacas` (564 registros, de Ameaças de Arton, Deuses de Arton e Livro Básico), buscável como `criatura`. A Etapa 0.5 continua cancelada como plano próprio (vide §11); o que falta, como página das fichas e filtros por ND, tipo e deslocamento, está no milestone 2.0 (§16).
+- **Conteúdo mecânico de Heróis, Deuses e Atlas de Arton**, também vindo do upstream, com as 13 tabelas novas (`distincoes`, `complicacoes`, `classes_variantes`, `artefatos`, `itens_liturgicos`, `construcoes_dominio` e outras) cobertas pela busca.
 - Auditar e normalizar as referências a livro/página já adicionadas ao repositório. ✓ Etapa 0 + Round 1 + Round 2 de drift cleanup (ver `docs/knowledge-query.md` §0.1).
 - API TypeScript de consulta local ao SQLite distribuído com a biblioteca.
 - Busca por nome, texto, categoria/tipo e filtros simples.
@@ -48,7 +57,9 @@ Resposta esperada: resultados encontrados nos dados da biblioteca, com descriç�
 - Implementar um motor completo de cálculo de personagem/combate.
 - Fazer extração automática de novos PDFs como requisito para uso da biblioteca.
 - Colocar um fornecedor de LLM como dependência obrigatória.
-- Embeddings e vector database antes de medir a qualidade da busca lexical/estruturada.
+- Embeddings e vector database antes de medir a qualidade da busca lexical/estruturada. Reavaliado em 2026-12-26: seguem fora; voltam a ser considerados só se houver uma tela em que o jogador digita direto na busca, sem IA no meio.
+- Lore do Atlas de Arton (história, regiões, organizações). Só o conteúdo mecânico entra.
+- Versionar os PDFs dos livros. A pasta `books/` fica fora do git (`.gitignore`): os PDFs servem só para conferir dados e páginas localmente.
 
 ## 3. Arquitetura proposta
 
@@ -137,8 +148,9 @@ export type EntityType =
   | 'regra'
   | 'pericia'           // perícias (pericias/) — added post-SPEC §5.1
   | 'tabela'            // tabelas genéricas (tabelas/) — added post-SPEC §5.1
-  | 'criatura'          // monstros e criaturas (Ameaças de Arton) — placeholder; Etapa 0.5 cancelada, sem tabela no schema
-  | 'npc';              // NPCs notáveis (Ameaças de Arton) — placeholder; Etapa 0.5 cancelada, sem tabela no schema
+  | 'criatura'          // tabela `ameacas`: criaturas e NPCs (desde a mescla com o upstream, 2026-12)
+  | 'npc';              // reservado, sem tabela; recusado no MCP/REST — fichas de NPC são `criatura`
+// Lista completa hoje: 32 tipos, derivados de src/schema/tabelas.json.
 
 export interface SourceReference {
   bookId?: string;
@@ -462,10 +474,11 @@ A biblioteca deve exportar funções e tipos públicos de um ponto de entrada es
 
 > **Nota (2026-12-26):** a etapa segue cancelada como plano próprio, mas as
 > fichas chegaram pela mescla com o upstream: tabela `ameacas` (564 registros),
-> publicada na busca como `criatura`. Aguarda validação do mantenedor
-> (`docs/knowledge-query.md` §20).
+> publicada na busca como `criatura`. O mantenedor aceitou as criaturas no
+> escopo em 2026-12-26 (`docs/knowledge-query.md` §20). A decisão abaixo fica
+> como histórico.
 
-> **Decisão registrada**: esta etapa está fora do escopo. Não serão
+> **Decisão registrada (superada em 2026-12-26)**: esta etapa está fora do escopo. Não serão
 > criadas `criaturas` no JSON, no schema, nos modelos nem nos seeders.
 > A busca operará sobre a base atual (Livro Básico + Ameaças como
 > livro registrado/índice remissivo/racas/magias/acessorios/regras
@@ -614,6 +627,11 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 
 **Saída:** release documentada e reproduzível.
 
+> **2026-12-26:** a validação continua em aberto no milestone 2.0 (§16), com
+> foco em simplificar o uso. O release 2.0 muda de nome: `tormenta20` no npm
+> pertence ao mantenedor do upstream (que publicou a 1.0.2 em 2026-12-10), então
+> o pacote sai como `biblioteca-de-tanna-toh` no npm e no RubyGems.
+
 ### Etapa 7 — REST, embeddings e interpretação com LLM (somente mediante necessidade)
 
 Implementar separadamente, com decisão de escopo baseada no uso real. Manter o mesmo contrato de domínio e de resultados.
@@ -669,6 +687,9 @@ distingue o que é prova (campo estruturado) do que é menção.
 > **Embeddings seguem fora**: o gate do §6.5 continua não satisfeito — o que
 > restou são 3 perguntas (1 por dado ausente, 2 por multi-hop/ordenação), e o
 > novo baseline para reavaliar é o conjunto NL→tool.
+>
+> **2026-12-26:** validação em aberto no milestone 2.0 (§16), junto com a
+> avaliação ampliada para as tabelas novas.
 
 ## 12. Conjunto de avaliação inicial
 
@@ -684,10 +705,13 @@ Criar testes com dados reais do banco e anotar os resultados esperados manualmen
 8. "Quais requisitos o poder X possui?"
 9. "Quais entidades mencionam um termo sinônimo ou acentuado?"
 10. "Busque uma expressão que não exista e retorne lista vazia."
-11. ~~"Quais criaturas de ND 5 ou superior existem no livro Ameaças de Arton?"~~ **Fora de escopo** (Etapa 0.5 cancelada — sem tabela `criaturas`).
-12. ~~"Quais monstros são mortos-vivos?"~~ **Fora de escopo**.
-13. ~~"Encontre criaturas que tenham resistência a fogo."~~ **Fora de escopo**.
-14. ~~"Onde o monstro X aparece no livro Ameaças de Arton?"~~ **Fora de escopo**.
+11. "Quais criaturas de ND 5 ou superior existem no livro Ameaças de Arton?"
+12. "Quais monstros são mortos-vivos?"
+13. "Encontre criaturas que tenham resistência a fogo."
+14. "Onde o monstro X aparece no livro Ameaças de Arton?"
+
+> As perguntas 11–14 voltaram ao escopo em 2026-12-26, com a tabela `ameacas`.
+> Os casos correspondentes entram na avaliação ampliada do milestone 2.0 (§16).
 
 Para cada caso, verificar:
 
@@ -710,7 +734,7 @@ Para cada caso, verificar:
 - [ ] O MCP funciona por stdio e não escreve logs em stdout.
 - [ ] Testes existentes continuam passando; novos módulos têm testes automatizados.
 - [ ] Documentação inclui setup, configuração de cliente MCP, exemplos e limitações conhecidas.
-- ~~[ ] O livro "Ameaças de Arton" está integrado: criaturas consultáveis, fontes rastreáveis, índice remissivo presente.~~ **Ajustado**: criaturas fora de escopo; o livro está integrado como **fonte** (registry, índice remissivo, racas/magias/acessorios/regras adicionais que carregam `livro_id:"ameacas_de_arton"`).
+- [ ] O livro "Ameaças de Arton" está integrado: criaturas consultáveis, fontes rastreáveis, índice remissivo presente. **Reaberto em 2026-12-26**: as criaturas estão na tabela `ameacas` e na busca; falta página nas fichas.
 - [ ] Buscas retornam entidades de múltiplos livros com as fontes corretas.
 
 ## 14. Riscos e decisões a evitar
@@ -722,7 +746,8 @@ Para cada caso, verificar:
 - **Não duplicar fontes/páginas.** Centralizar resolução e manter o dado original como autoridade.
 - **Não assumir que todas as entidades têm páginas.** Fonte ausente deve ser representada como ausente e coberta por teste.
 - **Não implementar regras derivadas silenciosamente.** Diferença entre texto original, extração estruturada e inferência deve permanecer explícita.
-- ~~**Não inventar stat blocks de criaturas.**~~ **Substituído por**: Não inventar dados de Ameaças de Arton. Toda referência a Ameaças (livro, índice remissivo, racas, magias, acessorios, materiais, melhorias, regras adicionais) que entra na base deve ter origem rastreável.
+- **Não inventar stat blocks de criaturas.** Toda ficha da tabela `ameacas`, e todo dado de Ameaças de Arton em geral, deve ter origem rastreável.
+- **Não versionar os PDFs.** Eles ficam em `books/`, fora do git.
 
 ## 15. Decisões em aberto para ajustar localmente
 
@@ -734,3 +759,33 @@ Para cada caso, verificar:
 - Qual é a política de versão da API pública e como serão sinalizadas alterações incompatíveis?
 
 **Recomendação padrão:** implementar primeiro as Etapas 0–5; manter REST, embeddings e LLM interpretativa para depois. Isso entrega uma base útil e integrável sem transformar o projeto numa aplicação dependente de fornecedor de IA.
+
+**Respondidas até 2026-12-26:**
+
+- O MCP é comando executável do pacote (`bin`), e a biblioteca segue instalando sem o SDK (peer opcional).
+- O REST entrou antes do primeiro release, sobre o mesmo contrato do MCP.
+- O nome do pacote muda para `biblioteca-de-tanna-toh` (§16).
+- Os três usos são alvo: IA via MCP, o app do mantenedor (que será exposto mais adiante) e uso programático pela API TypeScript.
+
+## 16. Milestone 2.0 — base multi-livro integrada e verificável
+
+Definido em 2026-12-26. Ao fim do milestone, a `main` tem o conteúdo dos 5
+livros, buscável pelo mesmo contrato (biblioteca, MCP e REST), com a origem de
+cada dado declarada, uma avaliação que cobre o que existe e um release
+publicável.
+
+### Entregáveis
+
+1. Mescla do upstream (`0123a64f`) e registro de tabelas na `main`. ✓ (`1a4cb93`)
+2. SPEC e CHANGELOG fiéis ao código: criaturas no escopo, tabelas novas, nome novo planejado. ✓ (esta revisão)
+3. Avaliação ampliada para criaturas, complicações e distinções, origens regionais e itens litúrgicos, mais as 20 perguntas de `analise-embeddings` como baseline de linguagem natural; validação das Etapas 6 e 8.
+4. Dados que não chegam ao banco (como as munições) e triagem de `upstream/DIVERGENCIAS.md` e dos registros listados em `upstream/README.md`.
+5. Índice de páginas de Heróis e Deuses de Arton, conferido nos PDFs locais.
+6. Busca mais tolerante, sem embeddings: desempate por nome que começa com o termo e nome mais curto, plural e singular, erro de digitação; filtros de criatura por ND, tipo e deslocamento. Aviso visível no sync quando uma tabela nova do upstream não tem schema, seeder, modelo ou busca.
+7. Release como `biblioteca-de-tanna-toh` no npm e no RubyGems: `package.json`, gemspec, comandos do MCP e do REST, README e CHANGELOG.
+
+### Depois do 2.0
+
+- **Patch:** índice de páginas do Atlas de Arton, quando houver acesso ao livro.
+- **Release próprio:** o livro *Guia de Deuses Menores*.
+- Reavaliar embeddings contra a avaliação ampliada, se surgir uma tela sem IA.
