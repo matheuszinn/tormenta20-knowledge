@@ -1,8 +1,8 @@
 {
-  "name": "tormenta20",
+  "name": "biblioteca-de-tanna-toh",
   "version": "0.0.0",
   "//version": "set automatically from the GitHub release tag by CI (npm version ${tag} --no-git-tag-version)",
-  "description": "TypeScript/JavaScript library with data about the Brazilian TTRPG Tormenta20 — spells, classes, origins, deities, powers, equipment, races and conditions.",
+  "description": "Biblioteca de Tanna-Toh: dados do RPG brasileiro Tormenta20 (magias, classes, origens, deuses, poderes, equipamentos, raças, criaturas e regras) em SQLite, com busca determinística, servidor MCP e REST.",
   "type": "module",
   "exports": {
     ".": {
@@ -28,8 +28,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "tormenta20-mcp": "./dist/mcp/cli.js",
-    "tormenta20-rest": "./dist/rest/cli.js"
+    "tanna-toh-mcp": "./dist/mcp/cli.js",
+    "tanna-toh-rest": "./dist/rest/cli.js"
   },
   "files": [
     "dist",
@@ -53,18 +53,23 @@
     "rpg",
     "tormenta",
     "tormenta20",
+    "tanna-toh",
+    "mcp",
     "brazil"
   ],
   "author": "LuanGB",
+  "contributors": [
+    "matheuzin (https://github.com/matheuszinn)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YggdrasilGeekNetwork/tormenta20.git"
+    "url": "git+https://github.com/matheuszinn/tormenta20-knowledge.git"
   },
   "bugs": {
-    "url": "https://github.com/YggdrasilGeekNetwork/tormenta20/issues"
+    "url": "https://github.com/matheuszinn/tormenta20-knowledge/issues"
   },
-  "homepage": "https://yggdrasilgeeknetwork.github.io/tormenta20/",
+  "homepage": "https://github.com/matheuszinn/tormenta20-knowledge#readme",
   "engines": {
     "node": ">=20"
   },

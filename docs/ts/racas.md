@@ -3,7 +3,7 @@
 Raças jogáveis do livro básico, de Heróis de Arton e as raças de Ameaças de Arton.
 
 ```ts
-import { Raca } from 'tormenta20'
+import { Raca } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

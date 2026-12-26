@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * `tormenta20-mcp` — the stdio entry point of the Tormenta20 MCP server.
+ * `tanna-toh-mcp` — the stdio entry point of the Tormenta20 MCP server.
  *
  * Usage:
- *   tormenta20-mcp                 # serves the database bundled with the package
- *   tormenta20-mcp --db <path>     # serves another copy of the database
- *   tormenta20-mcp --help
- *   tormenta20-mcp --version
+ *   tanna-toh-mcp                 # serves the database bundled with the package
+ *   tanna-toh-mcp --db <path>     # serves another copy of the database
+ *   tanna-toh-mcp --help
+ *   tanna-toh-mcp --version
  *
  * **stdout belongs to the protocol.** `serveStdio` owns it and serializes
  * JSON-RPC there; every log, warning and error goes to stderr (SPEC §7).
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url"
 // static import does not open the database before the CLI configures it.
 import { REMOVED_CREATE_ON_BUILD } from "../database.js"
 
-const PROGRAM = "tormenta20-mcp"
+const PROGRAM = "tanna-toh-mcp"
 
 /** First 16 bytes of every SQLite 3 database file. */
 const SQLITE_MAGIC = "SQLite format 3\u0000"
@@ -69,7 +69,7 @@ interface PackageInfo {
  * staleness warning) by walking up from this file.
  *
  * Works both from `src/ts/mcp/cli.ts` (tsx) and from `dist/mcp/cli.js`: the
- * first `package.json` named `tormenta20` wins, and a published package always
+ * first `package.json` named `biblioteca-de-tanna-toh` wins, and a published package always
  * ships one at its root.
  */
 function readPackageInfo(): PackageInfo {
@@ -81,7 +81,7 @@ function readPackageInfo(): PackageInfo {
         name?: unknown
         version?: unknown
       }
-      if (parsed.name === "tormenta20" && typeof parsed.version === "string") {
+      if (parsed.name === "biblioteca-de-tanna-toh" && typeof parsed.version === "string") {
         return { version: parsed.version, path: candidate }
       }
     } catch {
@@ -282,7 +282,7 @@ async function loadLibrary(): Promise<Library> {
 
 /** One-line startup report plus the staleness warning (stderr only). */
 function reportStartup(info: PackageInfo, library: Library): void {
-  log(`tormenta20 ${info.version} | banco: ${library.database.dbPath} (modo: ${library.database.mode})`)
+  log(`biblioteca-de-tanna-toh ${info.version} | banco: ${library.database.dbPath} (modo: ${library.database.mode})`)
 
   try {
     const dbMtime = statSync(library.database.dbPath).mtimeMs

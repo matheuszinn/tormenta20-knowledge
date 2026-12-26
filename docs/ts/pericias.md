@@ -1,7 +1,7 @@
 # Perícias — TypeScript
 
 ```ts
-import { Pericia, type PericiaAtributo } from 'tormenta20'
+import { Pericia, type PericiaAtributo } from 'biblioteca-de-tanna-toh'
 ```
 
 Perícias do sistema: atributo governante, exigência de treinamento, penalidade de armadura e usos descritos. **29 registros** na base (`pericias`).

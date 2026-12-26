@@ -3,7 +3,7 @@
 Complicações de Heróis de Arton: desvantagens gerais e específicas de classe.
 
 ```ts
-import { Complicacao } from 'tormenta20'
+import { Complicacao } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

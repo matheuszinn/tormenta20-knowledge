@@ -3,7 +3,7 @@
 Cômodos de bases (Heróis de Arton).
 
 ```ts
-import { Comodo } from 'tormenta20'
+import { Comodo } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

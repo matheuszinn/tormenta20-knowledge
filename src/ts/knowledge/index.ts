@@ -14,7 +14,7 @@
  *
  * @example
  * ```ts
- * import { Knowledge } from "tormenta20"
+ * import { Knowledge } from "biblioteca-de-tanna-toh"
  *
  * Knowledge.searchKnowledge({ query: "intimidacao", types: ["item"] })
  * Knowledge.getEntity({ id: "adaga", type: "arma" })

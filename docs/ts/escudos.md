@@ -3,7 +3,7 @@
 Escudos. O Broquel tem `defense_bonus` 0: em vez do bônus normal, permite aparar ataques.
 
 ```ts
-import { Escudo } from 'tormenta20'
+import { Escudo } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

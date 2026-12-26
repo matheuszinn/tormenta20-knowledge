@@ -3,7 +3,7 @@
 Itens gerais: aventura, alimentação, alquímicos, animais, aparatos, esotéricos, ferramentas, serviços, veículos e vestuário.
 
 ```ts
-import { Item } from 'tormenta20'
+import { Item } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

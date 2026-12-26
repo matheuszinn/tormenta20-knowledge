@@ -1,7 +1,7 @@
 # Poderes — TypeScript
 
 ```ts
-import { Poder, type PoderType } from 'tormenta20'
+import { Poder, type PoderType } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Atributos

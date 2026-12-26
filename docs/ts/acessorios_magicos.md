@@ -1,7 +1,7 @@
 # Acessórios Mágicos — TypeScript
 
 ```ts
-import { AcessorioMagico } from 'tormenta20'
+import { AcessorioMagico } from 'biblioteca-de-tanna-toh'
 ```
 
 Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou ativos. **137 registros** na base (`acessorios_magicos`): 44 menores, 54 médios e 39 maiores.

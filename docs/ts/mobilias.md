@@ -3,7 +3,7 @@
 Mobílias para cômodos de bases (Heróis de Arton).
 
 ```ts
-import { Mobilia } from 'tormenta20'
+import { Mobilia } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

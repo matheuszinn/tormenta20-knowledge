@@ -31,8 +31,8 @@ jobs:
           chmod 0600 ~/.gem/credentials
           bundle config set --local frozen false
           bundle exec rake build_db
-          gem build tormenta20.gemspec
-          output=$(gem push tormenta20-*.gem 2>&1) && echo "$output" || {
+          gem build biblioteca-de-tanna-toh.gemspec
+          output=$(gem push biblioteca-de-tanna-toh-*.gem 2>&1) && echo "$output" || {
             if echo "$output" | grep -q "Repushing of gem versions is not allowed"; then
               echo "Version already published on RubyGems, skipping."
             else

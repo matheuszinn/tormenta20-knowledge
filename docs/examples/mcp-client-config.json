@@ -1,28 +1,28 @@
 {
   "mcpServers": {
-    "tormenta20": {
+    "tanna-toh": {
       "command": "npx",
       "args": [
         "--yes",
-        "--package=tormenta20",
+        "--package=biblioteca-de-tanna-toh",
         "--package=@modelcontextprotocol/server",
         "--",
-        "tormenta20-mcp"
+        "tanna-toh-mcp"
       ],
       "env": {
         "TORMENTA20_DB_MODE": "built_in"
       }
     },
-    "tormenta20-projeto-local": {
+    "tanna-toh-projeto-local": {
       "command": "npx",
-      "args": ["tormenta20-mcp"],
+      "args": ["tanna-toh-mcp"],
       "env": {
         "TORMENTA20_DB_MODE": "built_in"
       }
     },
-    "tormenta20-banco-local": {
+    "tanna-toh-banco-local": {
       "command": "node",
-      "args": ["/caminho/absoluto/node_modules/tormenta20/dist/mcp/cli.js"],
+      "args": ["/caminho/absoluto/node_modules/biblioteca-de-tanna-toh/dist/mcp/cli.js"],
       "env": {
         "TORMENTA20_DB_MODE": "path",
         "TORMENTA20_DB_PATH": "/caminho/absoluto/db/tormenta20.sqlite3"

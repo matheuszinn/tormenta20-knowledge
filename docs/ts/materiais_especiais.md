@@ -3,7 +3,7 @@
 Materiais especiais (adamante, mitral, aço-rubi…), do livro básico e de Ameaças de Arton.
 
 ```ts
-import { MaterialEspecial } from 'tormenta20'
+import { MaterialEspecial } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

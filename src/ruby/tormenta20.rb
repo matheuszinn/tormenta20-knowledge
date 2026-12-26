@@ -32,7 +32,7 @@ Dir["#{__dir__}/tormenta20/*.rb"].each { |file| require file unless file.include
 #   Tormenta20.classes.find("guerreiro")
 #
 # @author LuanGB
-# @see https://github.com/YggdrasilGeekNetwork/tormenta20
+# @see https://github.com/matheuszinn/tormenta20-knowledge
 module Tormenta20
   class << self
     # Configure and setup the database connection.

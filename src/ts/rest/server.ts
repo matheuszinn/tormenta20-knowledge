@@ -36,7 +36,7 @@ export const DEFAULT_HOST = "127.0.0.1"
 export const DEFAULT_PORT = 3000
 
 /** Service name used in logs and the health document. */
-export const SERVICE_NAME = "tormenta20-rest"
+export const SERVICE_NAME = "tanna-toh-rest"
 
 /** Maximum accepted request body: 1 MiB. Tool arguments are tiny. */
 export const MAX_BODY_BYTES = 1024 * 1024
@@ -86,7 +86,7 @@ export interface HealthPayload {
 // ── Package version ───────────────────────────────────────────────────────────
 
 /**
- * Resolves the `tormenta20` package version by walking up from this file.
+ * Resolves the `biblioteca-de-tanna-toh` package version by walking up from this file.
  *
  * Works both from `src/ts/rest/server.ts` (tsx) and `dist/rest/server.js`, and
  * falls back to `"0.0.0"` so importing the factory never throws.
@@ -99,7 +99,7 @@ function resolvePackageVersion(): string {
         name?: unknown
         version?: unknown
       }
-      if (parsed.name === "tormenta20" && typeof parsed.version === "string") {
+      if (parsed.name === "biblioteca-de-tanna-toh" && typeof parsed.version === "string") {
         return parsed.version
       }
     } catch {
@@ -503,7 +503,7 @@ function toAddress(host: string, port: number): RestServerAddress {
  *
  * @example
  * ```ts
- * import { createRestServer } from "tormenta20/rest"
+ * import { createRestServer } from "biblioteca-de-tanna-toh/rest"
  *
  * const rest = createRestServer({ port: 0 })
  * const { url } = await rest.listen()

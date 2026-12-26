@@ -2,7 +2,7 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": ["src/ts/index.ts"],
   "out": "docs/typedoc",
-  "name": "tormenta20",
+  "name": "biblioteca-de-tanna-toh",
   "readme": "README.md",
   "excludePrivate": true,
   "excludeProtected": true,
@@ -11,6 +11,6 @@
   "gitRevision": "main",
   "highlightLanguages": ["typescript", "javascript", "ruby", "bash", "json", "sql"],
   "navigationLinks": {
-    "GitHub": "https://github.com/YggdrasilGeekNetwork/tormenta20"
+    "GitHub": "https://github.com/matheuszinn/tormenta20-knowledge"
   }
 }

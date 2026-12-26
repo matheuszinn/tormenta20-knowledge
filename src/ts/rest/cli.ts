@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * `tormenta20-rest` — the HTTP entry point of the Tormenta20 knowledge base.
+ * `tanna-toh-rest` — the HTTP entry point of the Tormenta20 knowledge base.
  *
  * Usage:
- *   tormenta20-rest                          # 127.0.0.1:3000, bundled database
- *   tormenta20-rest --port 0                 # ephemeral port
- *   tormenta20-rest --host 0.0.0.0 --port 8080
- *   tormenta20-rest --db <path>              # another copy of the database
- *   tormenta20-rest --help
- *   tormenta20-rest --version
+ *   tanna-toh-rest                          # 127.0.0.1:3000, bundled database
+ *   tanna-toh-rest --port 0                 # ephemeral port
+ *   tanna-toh-rest --host 0.0.0.0 --port 8080
+ *   tanna-toh-rest --db <path>              # another copy of the database
+ *   tanna-toh-rest --help
+ *   tanna-toh-rest --version
  *
  * **stdout stays empty while serving.** `stdout` is reserved for `--help` and
  * `--version`; every log goes to stderr. The bind address defaults to loopback
@@ -29,7 +29,7 @@ import { REMOVED_CREATE_ON_BUILD } from "../database.js"
 import { DEFAULT_HOST, DEFAULT_PORT } from "./server.js"
 import type { RestServerAddress } from "./server.js"
 
-const PROGRAM = "tormenta20-rest"
+const PROGRAM = "tanna-toh-rest"
 
 /** First 16 bytes of every SQLite 3 database file. */
 const SQLITE_MAGIC = "SQLite format 3\u0000"
@@ -85,7 +85,7 @@ function readPackageVersion(): string {
         name?: unknown
         version?: unknown
       }
-      if (parsed.name === "tormenta20" && typeof parsed.version === "string") {
+      if (parsed.name === "biblioteca-de-tanna-toh" && typeof parsed.version === "string") {
         return parsed.version
       }
     } catch {

@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-# production dependencies in tormenta20.gemspec
+# production dependencies in biblioteca-de-tanna-toh.gemspec
 gemspec
 
 # only dev and test specs

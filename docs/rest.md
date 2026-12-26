@@ -5,11 +5,11 @@ servidor MCP. Ele **não chama LLM nenhuma** e não faz rede: devolve dados com 
 página, e quem consome escolhe como interpretá-los.
 
 - **Mesmo contrato do MCP, sem duplicação.** Toda rota delega a `callTool()` de
-  `tormenta20/mcp/tools` — a mesma função que o servidor MCP usa. Nenhuma rota chama
+  `biblioteca-de-tanna-toh/mcp/tools` — a mesma função que o servidor MCP usa. Nenhuma rota chama
   `Knowledge.*` diretamente, nem reimplementa validação, filtro, ranking ou compactação.
 - **O corpo HTTP é o payload da ferramenta, verbatim.** O `content[0].text` do resultado
   MCP (que já é JSON) vira o corpo da resposta. Não existe envelope MCP no REST.
-- **Sem o SDK do MCP.** O subpath `tormenta20/rest` importa apenas `node:http`, `node:url`
+- **Sem o SDK do MCP.** O subpath `biblioteca-de-tanna-toh/rest` importa apenas `node:http`, `node:url`
   e a camada pura de ferramentas. O peer `@modelcontextprotocol/server` não é necessário.
 - **Zero dependências novas.** O runtime do pacote continua só com `better-sqlite3`.
 - **Somente leitura.** O banco é um artefato gerado (`src/json/**` é a fonte da verdade) e
@@ -18,12 +18,12 @@ página, e quem consome escolhe como interpretá-los.
 
 ## Instalação
 
-O binário `tormenta20-rest` é declarado pelo pacote **`tormenta20`** (`package.json` →
-`bin`). Não existe pacote `tormenta20-rest` na registry; o `npx` só encontra o bin depois
-que `tormenta20` está instalado no projeto (ou via `npm exec --package=tormenta20`).
+O binário `tanna-toh-rest` é declarado pelo pacote **`biblioteca-de-tanna-toh`** (`package.json` →
+`bin`). Não existe pacote `tanna-toh-rest` na registry; o `npx` só encontra o bin depois
+que `biblioteca-de-tanna-toh` está instalado no projeto (ou via `npm exec --package=biblioteca-de-tanna-toh`).
 
 ```bash
-npm install tormenta20
+npm install biblioteca-de-tanna-toh
 ```
 
 Requisito: **Node.js 20+** (o `fetch` global usado nos testes e a linha de módulos ESM).
@@ -31,13 +31,13 @@ Requisito: **Node.js 20+** (o `fetch` global usado nos testes e a linha de módu
 ## Uso
 
 ```bash
-npx tormenta20-rest                       # 127.0.0.1:3000, banco distribuído com o pacote
-npx tormenta20-rest --port 0              # porta efêmera (a escolhida vai para o stderr)
-npx tormenta20-rest --port 8080 --host 127.0.0.1
-npx tormenta20-rest --host 0.0.0.0        # expõe em todas as interfaces (escolha explícita)
-npx tormenta20-rest --db ./minha-base.sqlite3
-npx tormenta20-rest --help
-npx tormenta20-rest --version
+npx tanna-toh-rest                       # 127.0.0.1:3000, banco distribuído com o pacote
+npx tanna-toh-rest --port 0              # porta efêmera (a escolhida vai para o stderr)
+npx tanna-toh-rest --port 8080 --host 127.0.0.1
+npx tanna-toh-rest --host 0.0.0.0        # expõe em todas as interfaces (escolha explícita)
+npx tanna-toh-rest --db ./minha-base.sqlite3
+npx tanna-toh-rest --help
+npx tanna-toh-rest --version
 ```
 
 | Opção | Padrão | Efeito |
@@ -65,8 +65,8 @@ arquivo regular, ser legível e começar com os magic bytes `SQLite format 3\0`.
 falha gera uma mensagem em PT-BR no stderr e `exit 1` — nunca um stack trace.
 
 ```text
-tormenta20-rest: banco de dados não encontrado: /nope/xyz.db
-tormenta20-rest: o arquivo não é um banco SQLite válido: /caminho/package.json
+tanna-toh-rest: banco de dados não encontrado: /nope/xyz.db
+tanna-toh-rest: o arquivo não é um banco SQLite válido: /caminho/package.json
 ```
 
 ## Rotas
@@ -94,7 +94,7 @@ curl http://127.0.0.1:3000/health
   "status": "ok",
   "version": "0.0.0",
   "database": {
-    "path": "/caminho/absoluto/node_modules/tormenta20/db/tormenta20.sqlite3",
+    "path": "/caminho/absoluto/node_modules/biblioteca-de-tanna-toh/db/tormenta20.sqlite3",
     "mode": "built_in"
   },
   "dataVersion": "2026-10-29T21:46:13.345Z"
@@ -313,7 +313,7 @@ o `content[0].text` sem alteração, então REST e MCP mostram exatamente a mesm
 
 ## Relação com o servidor MCP
 
-| | MCP (`tormenta20-mcp`) | REST (`tormenta20-rest`) |
+| | MCP (`tanna-toh-mcp`) | REST (`tanna-toh-rest`) |
 |---|---|---|
 | Transporte | stdio (JSON-RPC) | HTTP |
 | Contrato | `TOOL_DEFINITIONS` + `callTool` | as mesmas funções |
@@ -331,7 +331,7 @@ HTTP com o retorno de `callTool` para `search_knowledge`, `get_entity`, `search_
 ### Reuso programático
 
 ```ts
-import { createRestServer } from "tormenta20/rest"
+import { createRestServer } from "biblioteca-de-tanna-toh/rest"
 
 const rest = createRestServer({ host: "127.0.0.1", port: 0 })
 const { url, port } = await rest.listen()
@@ -346,7 +346,7 @@ await rest.close()
 processo embutido, feche também a conexão ao encerrar:
 
 ```ts
-import { database } from "tormenta20"
+import { database } from "biblioteca-de-tanna-toh"
 database.disconnect()
 ```
 
@@ -370,7 +370,7 @@ O binário já faz isso ao receber `SIGINT`/`SIGTERM`.
 Uma linha na inicialização, em **stderr**:
 
 ```text
-[tormenta20-rest] escutando em http://127.0.0.1:3000 | porta: 3000 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
+[tanna-toh-rest] escutando em http://127.0.0.1:3000 | porta: 3000 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
 ```
 
 `stdout` fica vazio enquanto o servidor roda (só `--help`/`--version` escrevem nele). Ao

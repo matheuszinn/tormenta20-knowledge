@@ -3,7 +3,7 @@
 Regras e dados de referência estruturados (ações de combate, alcances, armadilhas, perigos…), de todos os livros.
 
 ```ts
-import { Regra } from 'tormenta20'
+import { Regra } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

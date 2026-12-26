@@ -3,7 +3,7 @@
 Variantes de classe de Heróis de Arton (ex.: Alquimista, variante do Inventor). Cada variante descreve as diferenças por nível em relação à classe base.
 
 ```ts
-import { ClasseVariante } from 'tormenta20'
+import { ClasseVariante } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

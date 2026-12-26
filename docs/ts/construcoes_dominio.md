@@ -3,7 +3,7 @@
 Construções de domínio (Heróis de Arton), com custo em Lingotes de Ouro (LO).
 
 ```ts
-import { ConstrucaoDominio } from 'tormenta20'
+import { ConstrucaoDominio } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

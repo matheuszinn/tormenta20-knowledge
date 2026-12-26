@@ -1,7 +1,7 @@
 # Encantamentos — TypeScript
 
 ```ts
-import { Encantamento, type EncantamentoCategoria } from 'tormenta20'
+import { Encantamento, type EncantamentoCategoria } from 'biblioteca-de-tanna-toh'
 ```
 
 Encantamentos mágicos aplicáveis a armas, armaduras e escudos, esotéricos e acessórios. Diferente de `Melhoria`, que é para itens superiores. **161 registros** na base (`encantamentos`): 65 de arma, 62 de armadura/escudo, 26 de esotérico e 8 de acessório; 32 são maldições.

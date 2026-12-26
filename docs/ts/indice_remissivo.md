@@ -1,7 +1,7 @@
 # Índice Remissivo — TypeScript
 
 ```ts
-import { IndiceRemissivo } from 'tormenta20'
+import { IndiceRemissivo } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Atributos
@@ -40,7 +40,7 @@ IndiceRemissivo.query()
 Todos os modelos expõem `bookReference()` que consulta este índice internamente:
 
 ```ts
-import { Classe, Magia, Raca, Tabela } from 'tormenta20'
+import { Classe, Magia, Raca, Tabela } from 'biblioteca-de-tanna-toh'
 
 Classe.find("guerreiro")?.bookReference()
 // => { livro: "Tormenta 20 - Edição Jogo do Ano", pagina: 70, formatted: "T20 - EJA, p. 70", … }

@@ -1,14 +1,16 @@
-# Tormenta20
+# Biblioteca de Tanna-Toh
 
-[![Ruby](https://img.shields.io/gem/v/tormenta20)](https://rubygems.org/gems/tormenta20)
-[![npm](https://img.shields.io/npm/v/tormenta20)](https://www.npmjs.com/package/tormenta20)
-[![CI](https://github.com/YggdrasilGeekNetwork/tormenta20/actions/workflows/main.yml/badge.svg)](https://github.com/YggdrasilGeekNetwork/tormenta20/actions/workflows/main.yml)
-[![Coverage](https://codecov.io/gh/YggdrasilGeekNetwork/tormenta20/graph/badge.svg?token=XB8BTBS6PJ)](https://codecov.io/gh/YggdrasilGeekNetwork/tormenta20)
-[![Ruby Docs](https://img.shields.io/badge/docs-rubydoc.info-red)](https://rubydoc.info/gems/tormenta20)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://yggdrasilgeeknetwork.github.io/tormenta20/)
+[![Ruby](https://img.shields.io/gem/v/biblioteca-de-tanna-toh)](https://rubygems.org/gems/biblioteca-de-tanna-toh)
+[![npm](https://img.shields.io/npm/v/biblioteca-de-tanna-toh)](https://www.npmjs.com/package/biblioteca-de-tanna-toh)
+[![CI](https://github.com/matheuszinn/tormenta20-knowledge/actions/workflows/main.yml/badge.svg)](https://github.com/matheuszinn/tormenta20-knowledge/actions/workflows/main.yml)
+[![Coverage](https://codecov.io/gh/matheuszinn/tormenta20-knowledge/graph/badge.svg)](https://codecov.io/gh/matheuszinn/tormenta20-knowledge)
+[![Ruby Docs](https://img.shields.io/badge/docs-rubydoc.info-red)](https://rubydoc.info/gems/biblioteca-de-tanna-toh)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://matheuszinn.github.io/tormenta20-knowledge/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE.txt)
 
 Uma biblioteca Ruby e TypeScript com dados do RPG de mesa brasileiro Tormenta20.
+
+> A partir da 2.0.0 o pacote se chama **`biblioteca-de-tanna-toh`** no npm e no RubyGems. O nome `tormenta20` pertence ao projeto de origem; para migrar, veja o [CHANGELOG](CHANGELOG.md) (seção 2.0.0).
 
 Inclui um banco de dados SQLite pré-populado com o conteúdo mecânico do livro básico e de quatro suplementos: raças, classes, origens, poderes, magias, divindades, equipamentos, itens mágicos, bases e domínios, bestiário, condições, regras e tabelas.
 
@@ -52,7 +54,7 @@ RUN apt-get install --no-install-recommends -y libsqlite3-0
 
 ```ruby
 # Gemfile
-gem 'tormenta20'
+gem 'biblioteca-de-tanna-toh'
 ```
 
 ```bash
@@ -62,19 +64,19 @@ bundle install
 **Node.js / TypeScript:**
 
 ```bash
-npm install tormenta20
+npm install biblioteca-de-tanna-toh
 ```
 
 Requer **Node.js >= 20**.
 
-O pacote é **ESM-only**: `require("tormenta20")` lança `ERR_PACKAGE_PATH_NOT_EXPORTED`, porque o mapa `exports` não tem condição `require`. Use `import` em ESM/TypeScript — ou `await import("tormenta20")` a partir de CommonJS.
+O pacote é **ESM-only**: `require("biblioteca-de-tanna-toh")` lança `ERR_PACKAGE_PATH_NOT_EXPORTED`, porque o mapa `exports` não tem condição `require`. Use `import` em ESM/TypeScript — ou `await import("biblioteca-de-tanna-toh")` a partir de CommonJS.
 
 ## Uso Rápido
 
 **Ruby:**
 
 ```ruby
-require 'tormenta20'
+require "biblioteca-de-tanna-toh"  # `require "tormenta20"` também funciona
 
 Tormenta20.magias.arcanas.by_circle("3")
 Tormenta20.classes.find('arcanista').mp_per_level  # => 6
@@ -87,7 +89,7 @@ Tormenta20.origens.do_livro("atlas_de_arton").count  # => 66
 **TypeScript / JavaScript:**
 
 ```ts
-import { Magia, Classe, Poder, Ameaca, Origem, Raca } from 'tormenta20'
+import { Magia, Classe, Poder, Ameaca, Origem, Raca } from 'biblioteca-de-tanna-toh'
 
 Magia.arcanas().all()
 Classe.find('arcanista')?.mpPerLevel  // => 6
@@ -108,7 +110,7 @@ Este projeto acompanha o repositório de origem sem deixar de ser um projeto pr�
 Sobre a mesma base, sem LLM e sem embeddings: busca lexical (ignora acentos e caixa), consulta por `id` e busca por efeito estruturado. Tudo no namespace `Knowledge`:
 
 ```ts
-import { Knowledge } from 'tormenta20'
+import { Knowledge } from 'biblioteca-de-tanna-toh'
 
 Knowledge.searchKnowledge({ query: 'intimidação', types: ['item', 'poder'], limit: 5 })
 Knowledge.getEntity({ id: 'adaga', type: 'arma' })
@@ -120,10 +122,10 @@ Cada resultado traz `id`, `type`, `name`, `matchedBy` e `sources` (livro + pági
 
 | Subpath | Conteúdo |
 |---|---|
-| `tormenta20` | models + `Knowledge` |
-| `tormenta20/knowledge` | só a API de busca (tipos, adaptadores, `searchKnowledge`, `getEntity`, `searchRules`, `searchEffects`) |
-| `tormenta20/mcp` | `createMcpServer()` — exige a peer `@modelcontextprotocol/server` |
-| `tormenta20/mcp/tools` | contrato puro (`callTool`, `TOOL_DEFINITIONS`), sem SDK |
+| `biblioteca-de-tanna-toh` | models + `Knowledge` |
+| `biblioteca-de-tanna-toh/knowledge` | só a API de busca (tipos, adaptadores, `searchKnowledge`, `getEntity`, `searchRules`, `searchEffects`) |
+| `biblioteca-de-tanna-toh/mcp` | `createMcpServer()` — exige a peer `@modelcontextprotocol/server` |
+| `biblioteca-de-tanna-toh/mcp/tools` | contrato puro (`callTool`, `TOOL_DEFINITIONS`), sem SDK |
 
 Contrato completo, decisões e limitações: [docs/knowledge-query.md](docs/knowledge-query.md).
 
@@ -133,16 +135,16 @@ O pacote traz um servidor [MCP](https://modelcontextprotocol.io) pronto para uso
 
 ```bash
 # com o pacote instalado no projeto
-npm install tormenta20 @modelcontextprotocol/server
-npx tormenta20-mcp
+npm install biblioteca-de-tanna-toh @modelcontextprotocol/server
+npx tanna-toh-mcp
 
 # sem instalar nada (o npm baixa os dois num diretório temporário)
-npm exec --yes --package=tormenta20 --package=@modelcontextprotocol/server -- tormenta20-mcp
+npm exec --yes --package=biblioteca-de-tanna-toh --package=@modelcontextprotocol/server -- tanna-toh-mcp
 ```
 
-O binário `tormenta20-mcp` pertence ao pacote **`tormenta20`**, não a um pacote próprio — por isso `npx -y tormenta20-mcp` isolado não resolve nada na registry.
+O binário `tanna-toh-mcp` pertence ao pacote **`biblioteca-de-tanna-toh`**, não a um pacote próprio — por isso `npx -y tanna-toh-mcp` isolado não resolve nada na registry.
 
-O SDK do MCP é uma **peer dependency opcional**: `tormenta20` (a biblioteca de dados) instala e funciona sem ele; só o servidor MCP precisa do pacote extra. Configuração de cliente, contrato das ferramentas, formato das respostas e limitações: [docs/mcp.md](docs/mcp.md). Exemplo pronto: [docs/examples/mcp-client-config.json](docs/examples/mcp-client-config.json).
+O SDK do MCP é uma **peer dependency opcional**: `biblioteca-de-tanna-toh` (a biblioteca de dados) instala e funciona sem ele; só o servidor MCP precisa do pacote extra. Configuração de cliente, contrato das ferramentas, formato das respostas e limitações: [docs/mcp.md](docs/mcp.md). Exemplo pronto: [docs/examples/mcp-client-config.json](docs/examples/mcp-client-config.json).
 
 ## Servidor REST
 
@@ -152,8 +154,8 @@ MCP**: as duas camadas (MCP e REST) delegam ao mesmo contrato interno, então
 devolvem exatamente o mesmo payload.
 
 ```bash
-npm install tormenta20
-npx tormenta20-rest --port 3000
+npm install biblioteca-de-tanna-toh
+npx tanna-toh-rest --port 3000
 curl "http://127.0.0.1:3000/v1/search?q=Intimidação&limit=3"
 curl "http://127.0.0.1:3000/v1/entities/arma/adaga"
 ```
@@ -245,8 +247,8 @@ Contagens medidas no banco gerado (`db/tormenta20.sqlite3`, `select count(*)` po
 ### Setup
 
 ```bash
-git clone https://github.com/YggdrasilGeekNetwork/tormenta20.git
-cd tormenta20
+git clone https://github.com/matheuszinn/tormenta20-knowledge.git
+cd tormenta20-knowledge
 bundle install
 npm install
 ```
@@ -280,7 +282,7 @@ Ao mudar o formato de um JSON ou o schema, atualize `bin/build_db` e `src/ts/see
 ### Estrutura do Projeto
 
 ```
-tormenta20/
+tormenta20-knowledge/
 ├── src/
 │   ├── json/          # Dados fonte em JSON (um arquivo por registro; `livro` indica o suplemento)
 │   ├── ruby/          # Código Ruby (ActiveRecord models)
@@ -308,7 +310,7 @@ npm test
 
 ## Contributing
 
-Bug reports e pull requests são bem-vindos em https://github.com/YggdrasilGeekNetwork/tormenta20.
+Bug reports e pull requests são bem-vindos em https://github.com/matheuszinn/tormenta20-knowledge.
 
 ## License
 

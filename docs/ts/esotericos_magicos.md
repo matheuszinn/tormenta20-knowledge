@@ -3,7 +3,7 @@
 Esotéricos mágicos de Heróis de Arton (cajados, varinhas…).
 
 ```ts
-import { EsotericoMagico } from 'tormenta20'
+import { EsotericoMagico } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

@@ -1,7 +1,7 @@
 # Classes — TypeScript
 
 ```ts
-import { Classe } from 'tormenta20'
+import { Classe } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Atributos
