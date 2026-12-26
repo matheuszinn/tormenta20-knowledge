@@ -72,6 +72,16 @@ afterAll(async () => {
   await server.close()
 })
 
+// ── 0. initialize: atribuição ao conteúdo ────────────────────────────────────
+
+describe("initialize", () => {
+  it("as instructions do servidor atribuem o conteúdo à Jambô Editora", () => {
+    const instructions = client.getInstructions() ?? ""
+    expect(instructions).toContain("Jambô Editora")
+    expect(instructions).toContain("https://jamboeditora.com.br")
+  })
+})
+
 // ── 1. tools/list ─────────────────────────────────────────────────────────────
 
 describe("tools/list", () => {

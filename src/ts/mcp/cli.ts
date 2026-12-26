@@ -24,6 +24,8 @@ import { fileURLToPath } from "node:url"
 // Only a string constant: database.ts reads the environment lazily, so this
 // static import does not open the database before the CLI configures it.
 import { REMOVED_CREATE_ON_BUILD } from "../database.js"
+// Only a string constant (no dependencies): the attribution logged at startup.
+import { AVISO_LEGAL } from "../aviso-legal.js"
 
 const PROGRAM = "tanna-toh-mcp"
 
@@ -43,7 +45,10 @@ Variáveis de ambiente:
   TORMENTA20_DB_MODE   "built_in" (padrão) ou "path" (somente leitura).
   TORMENTA20_DB_PATH   Caminho do banco quando o modo é "path".
 
-O servidor é somente leitura: nada é escrito no banco.`
+O servidor é somente leitura: nada é escrito no banco.
+
+Projeto de fã não oficial. Conteúdo de Tormenta20 © Jambô Editora, todos os
+direitos reservados; compre os livros em https://jamboeditora.com.br.`
 
 /** Logs to stderr — never to stdout, which carries only JSON-RPC messages. */
 function log(message: string): void {
@@ -283,6 +288,7 @@ async function loadLibrary(): Promise<Library> {
 /** One-line startup report plus the staleness warning (stderr only). */
 function reportStartup(info: PackageInfo, library: Library): void {
   log(`biblioteca-de-tanna-toh ${info.version} | banco: ${library.database.dbPath} (modo: ${library.database.mode})`)
+  log(AVISO_LEGAL)
 
   try {
     const dbMtime = statSync(library.database.dbPath).mtimeMs

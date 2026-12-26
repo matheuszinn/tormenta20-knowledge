@@ -2,7 +2,7 @@
   "name": "biblioteca-de-tanna-toh",
   "version": "0.0.0",
   "//version": "set automatically from the GitHub release tag by CI (npm version ${tag} --no-git-tag-version)",
-  "description": "Biblioteca de Tanna-Toh: dados do RPG brasileiro Tormenta20 (magias, classes, origens, deuses, poderes, equipamentos, raças, criaturas e regras) em SQLite, com busca determinística, servidor MCP e REST.",
+  "description": "Biblioteca de Tanna-Toh: dados do RPG brasileiro Tormenta20 (magias, classes, origens, deuses, poderes, equipamentos, raças, criaturas e regras) em SQLite, com busca determinística, servidor MCP e REST. Projeto de fã não oficial; conteúdo de Tormenta20 © Jambô Editora, todos os direitos reservados (a MIT cobre só o código).",
   "type": "module",
   "exports": {
     ".": {
@@ -34,7 +34,8 @@
   "files": [
     "dist",
     "db/tormenta20.sqlite3",
-    "src/schema/tabelas.json"
+    "src/schema/tabelas.json",
+    "AVISO_LEGAL.md"
   ],
   "scripts": {
     "build": "tsc",

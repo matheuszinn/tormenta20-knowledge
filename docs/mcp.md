@@ -343,11 +343,15 @@ recusada pelo SDK antes do handler — a mensagem nesse caso vem do validador do
 
 ## Logs
 
-Uma linha na inicialização, em stderr:
+Duas linhas na inicialização, em stderr — a segunda é a atribuição do conteúdo:
 
 ```text
-[tanna-toh-mcp] tormenta20 1.2.3 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
+[tanna-toh-mcp] biblioteca-de-tanna-toh 2.0.0 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
+[tanna-toh-mcp] Projeto de fã não oficial, sem afiliação com a Jambô Editora. Tormenta20, Arton e o conteúdo dos livros são da Jambô Editora e de seus autores, todos os direitos reservados; a licença MIT cobre só o código. Os dados são referência e não substituem os livros: compre-os em https://jamboeditora.com.br.
 ```
+
+O mesmo texto vai nas `instructions` da resposta de `initialize` (metadado do servidor; o
+payload das tools não muda). Veja [`AVISO_LEGAL.md`](../AVISO_LEGAL.md).
 
 Se o arquivo do banco for mais antigo que o pacote, um aviso é impresso. Isso importa porque
 o banco é **gerado**: `src/json/**` é a fonte da verdade e o `.sqlite3` é artefato. Um host
