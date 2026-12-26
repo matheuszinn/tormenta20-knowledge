@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "spec_helper"
+require "open3"
+require "tmpdir"
 
 RSpec.describe Tormenta20::Database do
   describe "connection" do
@@ -28,6 +30,41 @@ RSpec.describe Tormenta20::Database do
     it "returns the schema file path" do
       expect(described_class.schema_path).to be_a(String)
       expect(described_class.schema_path).to end_with("db/schema.sql")
+    end
+  end
+
+  describe "banco ausente" do
+    # Roda num processo à parte: o módulo guarda modo, caminho e conexão, e
+    # `require "tormenta20"` já chama `setup`.
+    def run_with_missing_db(script)
+      Dir.mktmpdir do |dir|
+        missing = File.join(dir, "nao_existe.sqlite3")
+        env = { "TORMENTA20_DB_MODE" => "path", "TORMENTA20_DB_PATH" => missing }
+        lib = File.expand_path("../../src/ruby", __dir__)
+        _out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", lib, "-e", script)
+        yield err, status, missing
+      end
+    end
+
+    it "levanta DatabaseMissingError com o caminho e o comando de build" do
+      run_with_missing_db('require "tormenta20"; Tormenta20.origens.count') do |err, status, missing|
+        expect(status).not_to be_success
+        expect(err).to include("Tormenta20::DatabaseMissingError")
+        expect(err).to include("banco não encontrado em #{missing}; rode `bundle exec rake build_db`")
+      end
+    end
+
+    it "não cria o arquivo ausente" do
+      run_with_missing_db('require "tormenta20" rescue nil') do |_err, _status, missing|
+        expect(File).not_to exist(missing)
+      end
+    end
+  end
+
+  describe ".reset" do
+    it "recusa recriar o banco e não apaga o arquivo" do
+      expect { described_class.reset }.to raise_error(NotImplementedError, /rake build_db/)
+      expect(File).to exist(described_class.db_path)
     end
   end
 

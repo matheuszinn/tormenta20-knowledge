@@ -2,22 +2,32 @@
 
 require "active_record"
 require "sqlite3"
-require "fileutils"
 
 module Tormenta20
+  # Raised when the SQLite file is not where the gem expects it. The database is
+  # built from `src/json/**` by `bin/build_db` (`bundle exec rake build_db`) and
+  # shipped with the gem; it is never built at runtime.
+  class DatabaseMissingError < StandardError
+    # @param path [String] where the database was looked for
+    def initialize(path)
+      super("banco não encontrado em #{path}; rode `bundle exec rake build_db`")
+    end
+  end
+
   # Database connection and setup management for Tormenta20.
   #
   # Configuration via environment variables:
   # - TORMENTA20_DB_MODE: "built_in" (default), "create_on_build", or "path"
   # - TORMENTA20_DB_PATH: Custom path (required when mode is "path")
   #
+  # The database is never created at runtime: when the file is missing every mode
+  # raises {Tormenta20::DatabaseMissingError}. `create_on_build` is still accepted
+  # and behaves like `built_in` (default path); build the file with
+  # `bundle exec rake build_db`.
+  #
   # @example Using built-in database (default)
   #   # No configuration needed, uses pre-built database from gem
   #   require 'tormenta20'
-  #
-  # @example Creating database on build
-  #   # Set before requiring the gem:
-  #   # TORMENTA20_DB_MODE=create_on_build
   #
   # @example Using custom path
   #   # TORMENTA20_DB_MODE=path
@@ -40,11 +50,12 @@ module Tormenta20
       # Initialize and configure the database connection.
       #
       # @return [void]
+      # @raise [DatabaseMissingError] when the SQLite file does not exist
       def setup
         validate_mode!
-        @setup_done = true
+        raise DatabaseMissingError, db_path unless File.exist?(db_path)
 
-        ensure_database_exists if mode == "create_on_build"
+        @setup_done = true
         connect_to_database
       end
 
@@ -72,15 +83,14 @@ module Tormenta20
         @connected = false
       end
 
-      # Reset database by dropping and recreating it.
+      # The database used to be dropped and rebuilt here by a runtime seeder.
+      # It is now built only by `bin/build_db`, so this refuses instead of
+      # deleting a file it cannot recreate.
       #
-      # @return [void]
-      # @note This will delete all data in the database
+      # @raise [NotImplementedError] always
       def reset
-        disconnect
-        File.delete(db_path) if File.exist?(db_path)
-        ensure_database_exists
-        connect_to_database
+        raise NotImplementedError,
+              "o banco não é recriado em runtime; rode `bundle exec rake build_db` (#{db_path})"
       end
 
       # Get the default database file path.
@@ -128,33 +138,6 @@ module Tormenta20
         Models::Base.logger = nil
 
         @connected = true
-      end
-
-      def ensure_database_exists
-        db_dir = File.dirname(db_path)
-        FileUtils.mkdir_p(db_dir) unless Dir.exist?(db_dir)
-
-        return if File.exist?(db_path)
-
-        SQLite3::Database.new(db_path).close
-        run_schema if schema_exists?
-        seed_database
-      end
-
-      def seed_database
-        return if Seeder.seeded?
-
-        Seeder.seed_all(verbose: false)
-      end
-
-      def schema_exists?
-        File.exist?(schema_path)
-      end
-
-      def run_schema
-        connect_to_database
-        sql = File.read(schema_path)
-        Models::Base.connection.raw_connection.execute_batch(sql)
       end
     end
   end

@@ -3,9 +3,12 @@
 
 require "optparse"
 require "fileutils"
+require "rbconfig"
 
 # CLI for managing the Tormenta20 database
 module Tormenta20CLI
+  REPO_ROOT = File.expand_path("..", __dir__)
+
   class << self
     def run(args)
       options = parse_options(args)
@@ -73,66 +76,46 @@ module Tormenta20CLI
       if options[:path]
         ENV["TORMENTA20_DB_MODE"] = "path"
         ENV["TORMENTA20_DB_PATH"] = File.expand_path(options[:path])
-      else
-        ENV["TORMENTA20_DB_MODE"] = "create_on_build"
       end
 
       require "tormenta20"
     end
 
+    # The database is built only by bin/build_db (the same script as
+    # `bundle exec rake build_db`); there is no runtime seeder.
     def build_database(options)
-      puts "Building database..."
+      path = File.expand_path(options[:path] || File.join(REPO_ROOT, "db", "tormenta20.sqlite3"))
 
-      if options[:path]
-        path = File.expand_path(options[:path])
-        FileUtils.rm_f(path) if options[:force] && File.exist?(path)
-
-        if File.exist?(path) && !options[:force]
-          puts "Database already exists at #{path}"
-          puts "Use --force to overwrite"
-          exit 1
-        end
-
-        ENV["TORMENTA20_DB_MODE"] = "path"
-        ENV["TORMENTA20_DB_PATH"] = path
-      else
-        ENV["TORMENTA20_DB_MODE"] = "create_on_build"
+      if File.exist?(path) && !options[:force]
+        puts "Database already exists at #{path}"
+        puts "Use --force to overwrite"
+        exit 1
       end
 
+      puts "Building database..."
+      build_db = File.join(REPO_ROOT, "bin", "build_db")
+      unless File.exist?(build_db)
+        puts "Error: #{build_db} not found; build the database from a checkout of the repository"
+        exit 1
+      end
+
+      exit 1 unless system({ "TORMENTA20_DB_PATH" => path }, RbConfig.ruby, build_db)
+
+      ENV["TORMENTA20_DB_MODE"] = "path"
+      ENV["TORMENTA20_DB_PATH"] = path
       require "tormenta20"
-
-      # Force rebuild
-      Tormenta20::Database.disconnect if Tormenta20::Database.connected?
-      FileUtils.rm_f(Tormenta20::Database.db_path) if options[:force]
-
-      Tormenta20::Database.send(:ensure_database_exists)
-      Tormenta20::Database.send(:connect_to_database)
-
-      puts "Database built at: #{Tormenta20::Database.db_path}"
+      puts "Database built at: #{path}"
       show_summary
     end
 
-    def seed_data(options)
-      setup_env(options)
-
-      tables = options[:tables] || all_tables
-
-      puts "Seeding tables: #{tables.join(", ")}"
-
-      tables.each do |table|
-        seed_table(table, options)
-      end
-
-      show_summary
+    def seed_data(_options)
+      puts "Error: per-table seeding was removed; the database is built as a whole."
+      puts "Use `tormenta20 build --force` (or `bundle exec rake build_db`)."
+      exit 1
     end
 
     def reset_database(options)
-      setup_env(options)
-
-      puts "Resetting database..."
-      Tormenta20::Database.reset
-      puts "Database reset complete."
-      show_summary
+      build_database(options.merge(force: true))
     end
 
     def show_info(options)
@@ -162,23 +145,9 @@ module Tormenta20CLI
       puts "Exported to: #{output_dir}"
     end
 
-    def import_json(options)
-      setup_env(options)
-
-      json_path = options[:json_path]
-      unless json_path
-        puts "Error: --json PATH is required"
-        exit 1
-      end
-
-      if File.directory?(json_path)
-        import_directory(json_path, options)
-      elsif File.file?(json_path)
-        import_file(json_path, options)
-      else
-        puts "Error: Path not found: #{json_path}"
-        exit 1
-      end
+    def import_json(_options)
+      puts "Error: the database is read-only. Add or edit the JSON under src/json/ and run `tormenta20 build --force`."
+      exit 1
     end
 
     def show_help
@@ -188,18 +157,18 @@ module Tormenta20CLI
         Usage: tormenta20 <command> [options]
 
         Commands:
-          build     Build/rebuild the database from JSON files
-          seed      Seed specific tables
-          reset     Reset the database (delete and rebuild)
+          build     Build the database from src/json (runs bin/build_db)
+          reset     Rebuild the database (same as build --force)
           info      Show database information
           export    Export data to JSON files
-          import    Import JSON file(s) into the database
           help      Show this help
+
+        Removed: `seed` (per-table seeding) and `import` (the database is
+        read-only; edit src/json and rebuild).
 
         Options:
           -p, --path PATH       Custom database path
-          -t, --tables TABLES   Comma-separated tables (origens,classes,magias,...)
-          -j, --json PATH       JSON file or directory to import
+          -t, --tables TABLES   Comma-separated tables to export (origens,classes,magias,...)
           -o, --output PATH     Output directory for export
           -v, --verbose         Verbose output
           -f, --force           Force overwrite existing files
@@ -212,8 +181,6 @@ module Tormenta20CLI
         Examples:
           tormenta20 build                          # Build with default path
           tormenta20 build -p ./my.db -f            # Build at custom path
-          tormenta20 seed -t magias,classes         # Seed only specific tables
-          tormenta20 import -j ./custom_spell.json  # Import a JSON file
           tormenta20 export -o ./backup             # Export all to JSON
           tormenta20 info                           # Show database info
       HELP
@@ -221,44 +188,6 @@ module Tormenta20CLI
 
     def all_tables
       %w[origens poderes divindades classes magias armas armaduras escudos itens materiais_especiais melhorias regras]
-    end
-
-    def seed_table(table, _options)
-      print "  Seeding #{table}..."
-
-      case table
-      when "origens"
-        Tormenta20::Seeder.send(:seed_origens)
-      when "poderes"
-        Tormenta20::Seeder.send(:seed_poderes_habilidades_unicas)
-        Tormenta20::Seeder.send(:seed_poderes_concedidos)
-        Tormenta20::Seeder.send(:seed_poderes_tormenta)
-      when "divindades"
-        Tormenta20::Seeder.send(:seed_divindades)
-      when "classes"
-        Tormenta20::Seeder.send(:seed_classes)
-      when "magias"
-        Tormenta20::Seeder.send(:seed_magias)
-      when "armas"
-        Tormenta20::Seeder.send(:seed_armas)
-      when "armaduras"
-        Tormenta20::Seeder.send(:seed_armaduras)
-      when "escudos"
-        Tormenta20::Seeder.send(:seed_escudos)
-      when "itens"
-        Tormenta20::Seeder.send(:seed_itens)
-      when "materiais_especiais"
-        Tormenta20::Seeder.send(:seed_materiais_especiais)
-      when "melhorias"
-        Tormenta20::Seeder.send(:seed_melhorias)
-      when "regras"
-        Tormenta20::Seeder.send(:seed_regras)
-      else
-        puts " unknown table"
-        return
-      end
-
-      puts " done"
     end
 
     def export_table(table, output_dir, options)
@@ -276,56 +205,6 @@ module Tormenta20CLI
       end
 
       puts "  Exported #{count} #{table}" if options[:verbose]
-    end
-
-    def import_directory(dir_path, options)
-      Dir.glob(File.join(dir_path, "**/*.json")).each do |file|
-        import_file(file, options)
-      end
-    end
-
-    def import_file(file_path, options)
-      data = JSON.parse(File.read(file_path), symbolize_names: true)
-
-      # Try to determine the table from the file path or data
-      table = detect_table(file_path, data)
-      model = table_to_model(table)
-
-      unless model
-        puts "  Skipping #{file_path}: unknown table"
-        return
-      end
-
-      record = model.find_or_initialize_by(id: data[:id])
-      data.each do |key, value|
-        record.send("#{key}=", value) if record.respond_to?("#{key}=")
-      end
-      record.save!
-
-      puts "  Imported #{data[:id]} into #{table}" if options[:verbose]
-    rescue StandardError => e
-      puts "  Error importing #{file_path}: #{e.message}"
-    end
-
-    def detect_table(file_path, data)
-      # Try to detect from path
-      path_parts = file_path.split("/")
-      possible_tables = all_tables
-
-      path_parts.each do |part|
-        return part if possible_tables.include?(part)
-      end
-
-      # Try to detect from data structure
-      return "magias" if data[:circle] && data[:school]
-      return "classes" if data[:hit_points] && data[:abilities]
-      return "divindades" if data[:energy] && data[:granted_powers]
-      return "origens" if data[:benefits] && data[:unique_power]
-      return "armas" if data[:damage] && data[:critical]
-      return "armaduras" if data[:defense_bonus] && data[:category]
-      return "escudos" if data[:defense_bonus] && !data[:category]
-
-      nil
     end
 
     def table_to_model(table)

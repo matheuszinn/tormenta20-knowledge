@@ -42,17 +42,8 @@ module Tormenta20
 
       # @!group Read-only enforcement
 
-      class << self
-        # @return [Boolean] true while {Tormenta20::Seeder} is populating a fresh database.
-        #   Internal escape hatch: seeding is a legitimate write path, distinct from a
-        #   consumer of the built gem mutating data.
-        def seeding?
-          Thread.current[:tormenta20_seeding] == true
-        end
-      end
-
       def readonly?
-        !self.class.seeding?
+        true
       end
 
       def destroy

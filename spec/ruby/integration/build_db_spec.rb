@@ -39,6 +39,28 @@ RSpec.describe "banco gerado pelo bin/build_db" do
     end
   end
 
+  # Vinha de spec/ruby/rules/seeder_armas_spec.rb (Tormenta20::Seeder#seed_armas).
+  describe "armas" do
+    let(:files) { Dir.glob(File.join(json_base, "equipamentos/armas", "**", "*.json")) }
+
+    it "importa todas as armas" do
+      expect(files).not_to be_empty
+      expect(Tormenta20::Models::Arma.count).to eq(files.size)
+    end
+
+    it "grava propósito e empunhadura de toda arma como no JSON" do
+      files.each do |file|
+        data = parse(file)
+        expect(row("armas", data["id"])).to include("purpose" => data["proposito"], "grip" => data["empunhadura"])
+      end
+    end
+
+    it "grava categoria, propósito e empunhadura de armas conhecidas" do
+      expect(row("armas", "adaga")).to include("purpose" => "corpo_a_corpo", "grip" => "leve", "category" => "simples")
+      expect(row("armas", "arco_longo")).to include("purpose" => "distancia", "grip" => "duas_maos")
+    end
+  end
+
   it "pocoes: grava as colunas da poção" do
     expect(row("pocoes", "abençoar_alimentos")).to include("subtipo" => "oleo", "pm_cost" => 1, "categoria" => "menor")
   end
