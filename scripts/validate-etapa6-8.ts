@@ -76,7 +76,10 @@ const offRoute = nlSet.cases.filter((nlCase) => {
     call === null ||
     key === undefined ||
     call.tool !== nlCase.expectedCall.tool ||
-    call.args[key] !== nlCase.expectedCall.args[key]
+    call.args[key] !== nlCase.expectedCall.args[key] ||
+    ["creatureType", "movement", "ndMin", "ndMax"].some(
+      (filter) => filter in nlCase.expectedCall.args && call.args[filter] !== nlCase.expectedCall.args[filter]
+    )
   )
 })
 gate(
@@ -91,9 +94,13 @@ measured("R3: campos do payload", `${nl.r3Present}/${nl.r3Checked}`)
 const vagasSet = loadVagasSet()
 const vagas = summariseVagas(await evaluateVagas(vagasSet), vagasSet.limit)
 console.log(`\nEtapa 8 — perguntas vagas (v${vagasSet.version}, top ${vagasSet.limit})`)
-measured("crua, com o tipo filtrado", `${vagas.hits.crua}/${vagas.cases}`)
-measured("interpretador, de ponta a ponta", `${vagas.hits.interpretador}/${vagas.cases}`)
-measured("reformulada, com o tipo filtrado", `${vagas.hits.reformulada}/${vagas.cases}`)
+for (const grupo of ["ajuste", "controle"] as const) {
+  const { hits, cases } = vagas.byGroup[grupo]
+  measured(
+    `${grupo}: crua / interpretador / reformulada`,
+    `${hits.crua}/${cases} · ${hits.interpretador}/${cases} · ${hits.reformulada}/${cases}`
+  )
+}
 
 console.log(
   `\n${failures === 0 ? "Gates verdes." : `${failures} gate(s) falharam.`} ` +

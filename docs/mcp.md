@@ -180,6 +180,14 @@ sem caixa).
   biblioteca limita em 50), `bookIds?`, `includeIndex?` (padrão `true`), `verbose?`.
 - `matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`,
   `structured`, `index` (índice remissivo = pista de localização, **não** confirmação).
+- Filtros de criatura: `ndMin?`, `ndMax?` (inclusivos), `creatureType?` (`Animal`,
+  `Construto`, `Espírito`, `Humanoide`, `Monstro`, `Morto-vivo`) e `movement?`
+  (`terrestre`, `voo`, `escalada`, `escavacao`, `natacao`). Qualquer um deles restringe a
+  busca a `criatura` e permite `query: ""`, que lista as fichas por ND e nome:
+
+```json
+{ "query": "", "ndMin": 5, "bookIds": ["ameacas_de_arton"] }
+```
 
 ### `get_entity`
 

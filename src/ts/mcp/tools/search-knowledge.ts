@@ -24,8 +24,12 @@ import {
   optionalBoolean,
   optionalEntityTypes,
   optionalLimit,
+  InvalidInputError,
+  optionalEnum,
+  optionalNumber,
   requireQuery,
 } from "../validate.js"
+import { CREATURE_MOVEMENTS, CREATURE_TYPES } from "../../knowledge/creature.js"
 
 /** Arguments accepted by {@link handleSearchKnowledge}. */
 export interface SearchKnowledgeArgs {
@@ -35,6 +39,10 @@ export interface SearchKnowledgeArgs {
   bookIds?: string[]
   includeIndex?: boolean
   verbose?: boolean
+  ndMin?: number
+  ndMax?: number
+  creatureType?: string
+  movement?: string
 }
 
 /** Payload of a successful `search_knowledge` call. */
@@ -43,9 +51,31 @@ export type SearchKnowledgePayload = SearchEnvelope<SearchResultPayload>
 /** Parses and validates the raw tool arguments. */
 export function parseSearchKnowledgeArgs(args: unknown): SearchKnowledgeArgs {
   const record = asArgumentRecord(args)
-  const parsed: SearchKnowledgeArgs = {
-    query: requireQuery(record["query"]),
+  const ndMin = optionalNumber(record["ndMin"], "ndMin")
+  const ndMax = optionalNumber(record["ndMax"], "ndMax")
+  const creatureType = optionalEnum(record["creatureType"], "creatureType", CREATURE_TYPES)
+  const movement = optionalEnum(record["movement"], "movement", CREATURE_MOVEMENTS)
+  for (const [field, value] of [["ndMin", ndMin], ["ndMax", ndMax]] as const) {
+    if (value !== undefined && value < 0) {
+      throw new InvalidInputError(`"${field}" precisa ser maior ou igual a zero.`)
+    }
   }
+  if (ndMin !== undefined && ndMax !== undefined && ndMin > ndMax) {
+    throw new InvalidInputError('"ndMin" não pode ser maior que "ndMax".')
+  }
+  const hasCreatureFilter =
+    ndMin !== undefined || ndMax !== undefined || creatureType !== undefined || movement !== undefined
+  // Com filtro de criatura, a busca sem texto lista as fichas que passam no filtro.
+  const rawQuery = record["query"]
+  const query =
+    hasCreatureFilter && (rawQuery === undefined || rawQuery === null || (typeof rawQuery === "string" && rawQuery.trim() === ""))
+      ? ""
+      : requireQuery(rawQuery)
+  const parsed: SearchKnowledgeArgs = { query }
+  if (ndMin !== undefined) parsed.ndMin = ndMin
+  if (ndMax !== undefined) parsed.ndMax = ndMax
+  if (creatureType !== undefined) parsed.creatureType = creatureType
+  if (movement !== undefined) parsed.movement = movement
   const types = optionalEntityTypes(record["types"])
   if (types) parsed.types = types
   const limit = optionalLimit(record["limit"])

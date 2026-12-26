@@ -93,7 +93,7 @@ import { ALIAS_PARA_TIPO } from "../registro.js"
  *   (15/15): condição, classe, regra, escopo magia/poção, modificador,
  *   termo prefixado por tipo e o baseline.
  */
-export const INTERPRETER_VERSION = "1.0.0"
+export const INTERPRETER_VERSION = "1.1.0"
 
 /** As quatro ferramentas públicas que o interpretador pode devolver. */
 export type InterpretedTool = "search_knowledge" | "get_entity" | "search_effects" | "search_rules"
@@ -712,6 +712,185 @@ function interpretTypedTerm(words: readonly Word[]): InterpretedCall | null {
   return { tool: "search_knowledge", args: { query: phraseOf(remainder), types: [type] } }
 }
 
+// ── R6b — criaturas: tipo, ND e deslocamento da ficha ────────────────────────
+
+/** Palavras que põem a pergunta no escopo de criaturas, além dos aliases do registro. */
+const CREATURE_WORDS: ReadonlySet<string> = new Set([
+  ...Object.entries(TYPE_WORDS)
+    .filter(([, type]) => type === "criatura")
+    .map(([word]) => word),
+  "bicho",
+  "bichos",
+  "fera",
+  "feras",
+])
+
+/** Tipo da ficha nomeado na pergunta (forma normalizada, uma ou duas palavras). */
+const CREATURE_TYPE_WORDS: readonly (readonly [readonly string[], string])[] = [
+  [["morto", "vivo"], "Morto-vivo"],
+  [["mortos", "vivos"], "Morto-vivo"],
+  [["construto"], "Construto"],
+  [["construtos"], "Construto"],
+  [["espirito"], "Espírito"],
+  [["espiritos"], "Espírito"],
+  [["humanoide"], "Humanoide"],
+  [["humanoides"], "Humanoide"],
+  [["animal"], "Animal"],
+  [["animais"], "Animal"],
+]
+
+/** Verbo ou adjetivo de deslocamento → modo da ficha. */
+const MOVEMENT_WORDS: Readonly<Record<string, string>> = Object.freeze({
+  voa: "voo",
+  voam: "voo",
+  voar: "voo",
+  voando: "voo",
+  voo: "voo",
+  voador: "voo",
+  voadora: "voo",
+  voadores: "voo",
+  voadoras: "voo",
+  nadar: "natacao",
+  nadam: "natacao",
+  nadador: "natacao",
+  nadadora: "natacao",
+  escala: "escalada",
+  escalam: "escalada",
+  escalar: "escalada",
+  escava: "escavacao",
+  escavam: "escavacao",
+  escavar: "escavacao",
+})
+
+/** `nd 5`, `nd 5 ou mais`, `nd acima de 5`, `nd até 3`, `nd no máximo 3`. */
+function ndRange(norm: readonly string[]): { ndMin?: number; ndMax?: number; used: Set<number> } | null {
+  const at = norm.indexOf("nd")
+  if (at === -1) return null
+  const used = new Set<number>([at])
+  let cursor = at + 1
+  let direction: "min" | "max" | "eq" = "eq"
+  const lead = norm.slice(cursor, cursor + 3)
+  const skip = (count: number): void => {
+    for (let i = 0; i < count; i += 1) used.add(cursor + i)
+    cursor += count
+  }
+  if (lead[0] === "acima" || lead[0] === "superior" || lead[0] === "maior") {
+    direction = "min"
+    skip(lead[1] === "de" || lead[1] === "a" || lead[1] === "que" ? 2 : 1)
+  } else if (lead[0] === "ate" || lead[0] === "abaixo" || lead[0] === "menor") {
+    direction = "max"
+    skip(lead[1] === "de" || lead[1] === "que" ? 2 : 1)
+  } else if (lead[0] === "no" && lead[1] === "maximo") {
+    direction = "max"
+    skip(2)
+  } else if (lead[0] === "minimo" || (lead[0] === "no" && lead[1] === "minimo")) {
+    direction = "min"
+    skip(lead[0] === "no" ? 2 : 1)
+  }
+  const value = Number(norm[cursor])
+  if (norm[cursor] === undefined || !/^[0-9]+$/.test(norm[cursor] ?? "") || !Number.isFinite(value)) return null
+  used.add(cursor)
+  cursor += 1
+  if (direction === "eq" && norm[cursor] === "ou") {
+    const tail = norm[cursor + 1]
+    if (tail === "mais" || tail === "superior" || tail === "maior" || tail === "acima") {
+      direction = "min"
+      used.add(cursor)
+      used.add(cursor + 1)
+    } else if (tail === "menos" || tail === "inferior" || tail === "menor" || tail === "abaixo") {
+      direction = "max"
+      used.add(cursor)
+      used.add(cursor + 1)
+    }
+  }
+  if (direction === "min") return { ndMin: value, used }
+  if (direction === "max") return { ndMax: value, used }
+  return { ndMin: value, ndMax: value, used }
+}
+
+/**
+ * R6b — pergunta sobre criaturas. Dispara quando a pergunta nomeia uma
+ * criatura (`criatura`, `monstro`, `ameaça`, `bicho`, `fera`): o tipo vira
+ * `types: ["criatura"]`, e o que a ficha responde melhor que o texto vira
+ * filtro — tipo da ficha (`morto-vivo`), ND (`nd 5 ou mais`) e deslocamento
+ * (`voa`). O resto da pergunta fica como `query`; sem resto, `query: ""`
+ * lista as fichas que passam no filtro.
+ */
+function interpretCreature(words: readonly Word[]): InterpretedCall | null {
+  const norm = words.flatMap((word) => (word.norm.length === 0 ? [] : word.norm.split(" ")))
+  // "bicho de estimação" / "animal de estimação" é um companheiro, não uma ficha.
+  const isPet = (index: number): boolean => norm[index + 1] === "de" && norm[index + 2] === "estimacao"
+  if (!norm.some((token, index) => CREATURE_WORDS.has(token) && !isPet(index))) return null
+
+  const used = new Set<number>()
+  norm.forEach((token, index) => {
+    if (CREATURE_WORDS.has(token)) used.add(index)
+  })
+  const args: Record<string, unknown> = { types: ["criatura"] }
+
+  for (const [pattern, type] of CREATURE_TYPE_WORDS) {
+    const at = norm.findIndex((_, index) => pattern.every((part, offset) => norm[index + offset] === part))
+    if (at === -1) continue
+    args["creatureType"] = type
+    pattern.forEach((_, offset) => used.add(at + offset))
+    break
+  }
+  norm.forEach((token, index) => {
+    const movement = MOVEMENT_WORDS[token]
+    if (movement !== undefined && args["movement"] === undefined) {
+      args["movement"] = movement
+      used.add(index)
+    }
+  })
+  const nd = ndRange(norm)
+  if (nd) {
+    if (nd.ndMin !== undefined) args["ndMin"] = nd.ndMin
+    if (nd.ndMax !== undefined) args["ndMax"] = nd.ndMax
+    for (const index of nd.used) used.add(index)
+  }
+
+  const rest = norm.filter((token, index) => !used.has(index) && tokenizeQuery(token).length > 0)
+  const hasFilter = ["creatureType", "movement", "ndMin", "ndMax"].some((key) => key in args)
+  if (rest.length === 0 && !hasFilter) return null
+  return { tool: "search_knowledge", args: { query: rest.join(" "), ...args } }
+}
+
+// ── R7 — busca livre, com o tipo quando a pergunta o nomeia ──────────────────
+
+/** Palavras de tipo coloquiais, além dos aliases do registro. */
+const EXTRA_TYPE_WORDS: Readonly<Record<string, EntityType>> = Object.freeze({
+  feitico: "magia",
+  feiticos: "magia",
+  ferramenta: "item",
+  ferramentas: "item",
+})
+
+/**
+ * R7 — nenhuma regra específica casou. Se a pergunta nomeia um tipo em
+ * qualquer posição (`"poder para…"`, `"magia que…"`), a busca fica restrita a
+ * ele e a palavra do tipo sai da consulta; senão, a pergunta vai inteira.
+ */
+function interpretFreeSearch(words: readonly Word[], raw: string): InterpretedCall {
+  // A palavra de tipo seguida de "de" é substantivo composto ("arma de fogo"),
+  // não o escopo da pergunta. Com mais de uma, vale a última ("item
+  // litúrgico": o adjetivo especifica o tipo).
+  const isType = (word: Word | undefined): boolean =>
+    word !== undefined && (TYPE_WORDS[word.norm] !== undefined || EXTRA_TYPE_WORDS[word.norm] !== undefined)
+  let index = -1
+  words.forEach((word, position) => {
+    if (!isType(word)) return
+    const specializes = isType(words[position - 1])
+    if (specializes || !CONNECTORS.has(words[position + 1]?.norm ?? "")) index = position
+  })
+  if (index === -1) return { tool: "search_knowledge", args: { query: raw } }
+  const word = words[index] as Word
+  const type = (TYPE_WORDS[word.norm] ?? EXTRA_TYPE_WORDS[word.norm]) as EntityType
+  // "item litúrgico": a palavra genérica antes do tipo específico também sai.
+  const rest = words.filter((_, position) => position !== index && !(position === index - 1 && isType(words[position])))
+  if (!rest.some((other) => !isStopword(other))) return { tool: "search_knowledge", args: { query: raw } }
+  return { tool: "search_knowledge", args: { query: phraseOf(rest), types: [type] } }
+}
+
 // ── API pública ──────────────────────────────────────────────────────────────
 
 /**
@@ -755,6 +934,8 @@ export function interpretQuestion(question: string): InterpretedCall | null {
     interpretRule(words) ??
     interpretScopedSearch(words) ??
     interpretEffects(words, normalized) ??
-    interpretTypedTerm(words) ?? { tool: "search_knowledge", args: { query: raw } }
+    interpretCreature(words) ??
+    interpretTypedTerm(words) ??
+    interpretFreeSearch(words, raw)
   )
 }

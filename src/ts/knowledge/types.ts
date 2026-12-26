@@ -146,11 +146,24 @@ export interface SearchResult {
 
 /** Options for a general knowledge query. Etapa 2 consumes these. */
 export interface SearchOptions {
+  /**
+   * Texto livre. Não pode ser vazio, exceto quando um filtro de criatura
+   * (`ndMin`, `ndMax`, `creatureType`, `movement`) é passado: aí `""` lista as
+   * criaturas que passam no filtro, por ND e nome.
+   */
   query: string;
   types?: EntityType[];
   limit?: number;
   bookIds?: string[];
   includeIndex?: boolean;
+  /** ND mínimo (inclusivo). Restringe a busca a `criatura`. */
+  ndMin?: number;
+  /** ND máximo (inclusivo). Restringe a busca a `criatura`. */
+  ndMax?: number;
+  /** Tipo da ficha (`Morto-vivo`, `Construto`, …). Restringe a busca a `criatura`. */
+  creatureType?: string;
+  /** Modo de deslocamento (`voo`, `natacao`, …). Restringe a busca a `criatura`. */
+  movement?: string;
 }
 
 /**

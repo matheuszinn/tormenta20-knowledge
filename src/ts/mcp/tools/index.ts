@@ -21,6 +21,7 @@
 import { internalError, toolError, type ToolResult } from "../format.js"
 import { InvalidInputError, USABLE_ENTITY_TYPES } from "../validate.js"
 import { EFFECT_ENTITY_TYPES } from "../../registro.js"
+import { CREATURE_MOVEMENTS, CREATURE_TYPES } from "../../knowledge/creature.js"
 import { handleSearchKnowledge } from "./search-knowledge.js"
 import { handleGetEntity } from "./get-entity.js"
 import { handleSearchEffects } from "./search-effects.js"
@@ -115,6 +116,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       "`criatura` cobre todas as fichas de ameaças, inclusive NPCs; `npc` não existe como tipo e é recusado.",
       "`verbose: false` (padrão) devolve o envelope compacto com a descrição cortada em 200 caracteres e no máximo 3 fontes por resultado — `sourcesTruncated: true` aparece quando o corte acontece; `verbose: true` devolve a descrição inteira e todas as fontes.",
       "`matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`, `structured`, `index` (índice remissivo = pista de localização, não confirmação).",
+      "Filtros de criatura (`ndMin`, `ndMax`, `creatureType`, `movement`) leem a ficha e restringem a busca a `criatura`; com eles, `query` pode ser vazio (`\"\"`) e a resposta lista as fichas por ND e nome.",
       ...COMMON_NOTES,
     ].join(" "),
     inputSchema: {
@@ -122,9 +124,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       properties: {
         query: {
           type: "string",
-          minLength: 1,
           description:
-            'Termo de busca em texto livre (não vazio). Ex.: "intimidação", "bola de fogo", "adaga".',
+            'Termo de busca em texto livre (não vazio, exceto com filtro de criatura). Ex.: "intimidação", "bola de fogo", "adaga".',
         },
         types: {
           type: "array",
@@ -141,6 +142,22 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           description: "Inclui o índice remissivo como fonte de descoberta (padrão true).",
         },
         verbose: VERBOSE_SCHEMA,
+        ndMin: {
+          type: "number",
+          minimum: 0,
+          description: "ND mínimo (inclusivo). Qualquer filtro de criatura restringe a busca a `criatura` e torna `query` opcional.",
+        },
+        ndMax: { type: "number", minimum: 0, description: "ND máximo (inclusivo)." },
+        creatureType: {
+          type: "string",
+          enum: [...CREATURE_TYPES],
+          description: "Tipo da ficha da criatura.",
+        },
+        movement: {
+          type: "string",
+          enum: [...CREATURE_MOVEMENTS],
+          description: "Modo de deslocamento que a criatura tem (ex.: `voo`).",
+        },
       },
       required: ["query"],
       additionalProperties: false,

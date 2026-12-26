@@ -53,6 +53,7 @@ describe("perguntas vagas — formato", () => {
       expect(vaga.reformulated.trim(), vaga.id).not.toBe("")
       expect(vaga.source.trim(), vaga.id).not.toBe("")
       expect(vaga.cause.trim(), vaga.id).not.toBe("")
+      expect(["ajuste", "controle"], `${vaga.id}: grupo inválido`).toContain(vaga.grupo)
       expect(vaga.types.length, `${vaga.id}: sem tipo`).toBeGreaterThan(0)
       expect(vaga.expect.mustInclude.length, `${vaga.id}: sem resposta certa`).toBeGreaterThan(0)
       for (const ref of vaga.expect.mustInclude) expect(ref, vaga.id).toMatch(ENTITY_REF)
@@ -92,6 +93,8 @@ describe("perguntas vagas — medição", () => {
     }
 
     const summary = summariseVagas(results, set.limit)
+    expect(summary.byGroup.ajuste.cases + summary.byGroup.controle.cases).toBe(summary.cases)
+    expect(summary.byGroup.controle.cases, "o grupo de controle não pode sumir").toBeGreaterThan(0)
     for (const column of COLUMNS) {
       expect(summary.hits[column]).toBeGreaterThanOrEqual(0)
       expect(summary.hits[column]).toBeLessThanOrEqual(summary.cases)

@@ -95,8 +95,12 @@ describe("tools/list", () => {
     expect(searchKnowledge.required).toEqual(["query"])
     expect(Object.keys(searchKnowledge.properties).sort()).toEqual([
       "bookIds",
+      "creatureType",
       "includeIndex",
       "limit",
+      "movement",
+      "ndMax",
+      "ndMin",
       "query",
       "types",
       "verbose",
