@@ -225,9 +225,13 @@ que é só menção textual.
     `não`/`sem`/`exceto`).
 - `value` só existe quando o número é extraível de um campo de dado. **Nunca infira `+N` de
   um item sem `value`.** `source` é o caminho do dado (`itens.effects.bonus_intimidacao`).
-- Tipos com payload de efeito (12): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
+- Tipos com payload de efeito (22): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
   `encantamento`, `material_especial`, `acessorio_magico`, `magia`, `poder`, `raca`,
-  `condicao`.
+  `condicao`, `complicacao`, `arma_magica_especifica`, `armadura_magica_especifica`,
+  `esoterico_magico`, `item_liturgico`, `artefato`, `base_tipo`, `comodo`, `mobilia`,
+  `construcao_dominio`. A fonte é `EFFECT_ENTITY_TYPES` em `src/ts/knowledge/effects.ts`;
+  as descrições da tool são geradas dela, então o texto que o cliente recebe está
+  sempre certo — esta lista é uma cópia para leitura.
 
 ### `search_rules`
 
