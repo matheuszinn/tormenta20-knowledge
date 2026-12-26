@@ -3,10 +3,11 @@
  * filters: anything that cannot be checked against the profile is
  * `nao_classificado`, never `nao_cumpre`.
  */
+import { ClasseVariante } from "../models/classe_variante.js"
 import { Divindade } from "../models/divindade.js"
 import { Raca } from "../models/raca.js"
 import type { RaceGrant } from "./race-grants.js"
-import type { CharacterProfile, EligibilityResult, UnmetRequirement } from "./types.js"
+import type { CharacterClass, CharacterProfile, EligibilityResult, UnmetRequirement } from "./types.js"
 
 export type { CharacterClass, CharacterProfile, Eligibility, EligibilityResult, UnmetRequirement } from "./types.js"
 
@@ -19,6 +20,7 @@ const unknown = (motivo: string): Verdict => ({ estado: "nao_classificado", moti
 /** Columns holding requirements: `poderes`/`melhorias`, `encantamentos`, `comodos`/`construcoes_dominio`. */
 const REQUIREMENT_KEYS = ["prerequisites", "prerequisitos", "prerequisito"]
 
+let variantBases: ReadonlyMap<string, string | null> | undefined
 let raceIds: ReadonlySet<string> | undefined
 let deityIds: ReadonlySet<string> | undefined
 
@@ -66,14 +68,32 @@ function checkGrant(racas: readonly string[], { raca }: CharacterProfile): Verdi
 
 function checkClass(classId: string, { classes }: CharacterProfile): Verdict {
   if (!classes?.length) return unknown(`exige a classe ${classId}; o personagem não informa classe`)
-  return classes.some((c) => c.id === classId) ? null : fails(`exige a classe ${classId}`)
+  if (classes.some((c) => c.id === classId)) return null
+  const variant = variantOf(classId, classes)
+  return variant ? unknown(variantMotivo(classId, variant.id)) : fails(`exige a classe ${classId}`)
+}
+
+/** A variant of `classId` among the character's classes, the highest level one. */
+function variantOf(classId: string, classes: readonly CharacterClass[]): CharacterClass | undefined {
+  variantBases ??= new Map(ClasseVariante.all().map((v) => [v.id, v.baseClassId]))
+  return classes.filter((c) => variantBases!.get(c.id) === classId).sort((a, b) => b.nivel - a.nivel)[0]
+}
+
+function variantMotivo(classId: string, variantId: string): string {
+  return `classe variante de ${classId} (${variantId}): confira se a variante mantém o poder`
 }
 
 function checkClassLevel(classId: string, level: number, { classes }: CharacterProfile): Verdict {
   const exige = `exige nível ${level} de ${classId}`
   if (!classes?.length) return unknown(`${exige}; o personagem não informa classe`)
   const own = classes.find((c) => c.id === classId)
-  if (!own) return fails(`${exige} (o personagem não tem essa classe)`)
+  if (!own) {
+    const variant = variantOf(classId, classes)
+    if (!variant) return fails(`${exige} (o personagem não tem essa classe)`)
+    return variant.nivel >= level
+      ? unknown(variantMotivo(classId, variant.id))
+      : fails(`${exige} (o personagem tem ${variant.nivel} na variante ${variant.id})`)
+  }
   return own.nivel >= level ? null : fails(`${exige} (o personagem tem ${own.nivel})`)
 }
 

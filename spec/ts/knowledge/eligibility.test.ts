@@ -43,6 +43,22 @@ describe("evaluateEligibility — colunas do registro", () => {
     expect(poder("vestido_para_a_ocasiao", { classes: [{ id: "bardo", nivel: 3 }] }).eligibility).toBe("nao_cumpre")
   })
 
+  it("não classifica classe variante da classe exigida, sem nunca negar", () => {
+    const result = poder("vestido_para_a_ocasiao", { classes: [{ id: "ventanista", nivel: 3 }] })
+    expect(result.eligibility).toBe("nao_classificado")
+    expect(result.unmetRequirements.map((u) => u.motivo)).toContain(
+      "classe variante de ladino (ventanista): confira se a variante mantém o poder"
+    )
+  })
+
+  it("no nível de classe, a variante só nega quando o nível não basta", () => {
+    const req = { prerequisites: [{ type: "class_lvl", sub_type: "hard", class: "ladino", value: 5 }] }
+    const nivel = (n: number) => sintetico(req, { classes: [{ id: "ventanista", nivel: n }] })
+    expect(nivel(5).eligibility).toBe("nao_classificado")
+    expect(nivel(5).unmetRequirements[0]!.motivo).toContain("classe variante de ladino (ventanista)")
+    expect(nivel(4).eligibility).toBe("nao_cumpre")
+  })
+
   it("não classifica origem nem distinção", () => {
     expect(sintetico({ origin_id: "nobre" }, { raca: "humano" }).eligibility).toBe("nao_classificado")
     expect(sintetico({ distincao_id: "bufao_de_hyninn" }, { raca: "humano" }).eligibility).toBe("nao_classificado")
