@@ -3,7 +3,7 @@
  *
  * Dois níveis de prova:
  *
- * 1. **golden** — as 15 perguntas de `eval/cases/nl-eval.json` (a medição de
+ * 1. **golden** — as perguntas de `eval/cases/nl-eval.json` (a medição de
  *    `docs/knowledge-query.md` §18.4) passam por {@link interpretQuestion} e a
  *    ferramenta + o argumento decisivo (`query`/`target`/`id`) precisam ser os
  *    do `expectedCall`. Os filtros opcionais (`limit`, `entityTypes`) NÃO são

@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-26",
+  "dataVersion": {
+    "package": "0.0.0",
+    "dbFile": "db/tormenta20.sqlite3"
+  },
+  "limit": 10,
+  "notes": "Medição, não gate. As 20 primeiras perguntas, as respostas certas e as reformulações vêm de /analise-embeddings/resultado.md: foram escritas pela mesma pessoa (Claude) depois de ver os dados, então a coluna reformulada é otimista. O caso novo-1 mede uma lacuna de rota do conteúdo novo.",
+  "cases": [
+    {
+      "id": "vaga-1-paralisa-e-voa",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "monstro que paralisa e voa",
+      "cause": "multihop (dois traços no stat block)",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "paralisado voo",
+      "expect": {
+        "mustInclude": [
+          "criatura:reishid",
+          "criatura:reishid_lider_de_culto",
+          "criatura:goblin_de_ferro_mark_ii"
+        ]
+      }
+    },
+    {
+      "id": "vaga-2-falar-com-morto",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "como falo com alguém que já morreu?",
+      "cause": "paráfrase",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "cadáver perguntas",
+      "expect": {
+        "mustInclude": [
+          "magia:voz_divina"
+        ]
+      }
+    },
+    {
+      "id": "vaga-3-impedir-mentira",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "quero impedir que mintam para mim",
+      "cause": "paráfrase (flexão: mintam → mentir)",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "mentir",
+      "expect": {
+        "mustInclude": [
+          "magia:circulo_da_justica"
+        ]
+      }
+    },
+    {
+      "id": "vaga-4-ler-pensamento",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "descobrir o que uma pessoa está pensando",
+      "cause": "paráfrase",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "ler pensamentos",
+      "expect": {
+        "mustInclude": [
+          "magia:compreensao"
+        ]
+      }
+    },
+    {
+      "id": "vaga-5-outra-cidade",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "chegar em outra cidade num piscar de olhos",
+      "cause": "paráfrase",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "teletransporte",
+      "expect": {
+        "mustInclude": [
+          "magia:teletransporte"
+        ]
+      }
+    },
+    {
+      "id": "vaga-6-despencar",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "não morrer ao despencar de um penhasco",
+      "cause": "paráfrase",
+      "types": [
+        "magia"
+      ],
+      "reformulated": "queda",
+      "expect": {
+        "mustInclude": [
+          "magia:queda_suave",
+          "magia:voo"
+        ]
+      }
+    },
+    {
+      "id": "vaga-7-fundo-do-mar",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "explorar o fundo do mar sem me afogar",
+      "cause": "paráfrase",
+      "types": [
+        "magia",
+        "poder"
+      ],
+      "reformulated": "respirar água",
+      "expect": {
+        "mustInclude": [
+          "magia:suporte_ambiental",
+          "poder:anfibio",
+          "poder:transformacao_anfibia"
+        ]
+      }
+    },
+    {
+      "id": "vaga-8-golpe-no-lugar",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "levar o golpe no lugar de um amigo",
+      "cause": "paráfrase",
+      "types": [
+        "poder"
+      ],
+      "reformulated": "sofrer dano lugar aliado",
+      "expect": {
+        "mustInclude": [
+          "poder:defesa_do_martir",
+          "poder:escudo_vivo",
+          "poder:martir"
+        ]
+      }
+    },
+    {
+      "id": "vaga-9-finge-bau",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "bicho que finge ser um baú",
+      "cause": "paráfrase (descrição)",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "mímico",
+      "expect": {
+        "mustInclude": [
+          "criatura:mimico"
+        ]
+      }
+    },
+    {
+      "id": "vaga-10-veias",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "criatura que se alimenta das veias das vítimas",
+      "cause": "paráfrase",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "drenar sangue",
+      "expect": {
+        "mustInclude": [
+          "criatura:vampiro",
+          "criatura:estirge",
+          "criatura:enxame_estirge",
+          "criatura:nuvem_de_estirges",
+          "criatura:fera_lider",
+          "criatura:fera_vassalo"
+        ]
+      }
+    },
+    {
+      "id": "vaga-11-estatua",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "monstro que deixa as pessoas virarem estátua",
+      "cause": "paráfrase",
+      "types": [
+        "criatura"
+      ],
+      "reformulated": "petrificar",
+      "expect": {
+        "mustInclude": [
+          "criatura:basilisco",
+          "criatura:cocatriz",
+          "criatura:cocatriz_real",
+          "criatura:gorgona",
+          "criatura:gorgona_matriarca"
+        ]
+      }
+    },
+    {
+      "id": "vaga-12-problema-de-vista",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "personagem com problema de vista",
+      "cause": "paráfrase",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "enxergar",
+      "expect": {
+        "mustInclude": [
+          "complicacao:miope",
+          "complicacao:caolho"
+        ]
+      }
+    },
+    {
+      "id": "vaga-13-medroso",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "herói medroso que foge da briga",
+      "cause": "paráfrase (flexão: medroso → medo)",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "medo",
+      "expect": {
+        "mustInclude": [
+          "complicacao:covarde",
+          "complicacao:temeroso"
+        ]
+      }
+    },
+    {
+      "id": "vaga-14-alcoolatra",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "personagem alcoólatra",
+      "cause": "paráfrase",
+      "types": [
+        "complicacao"
+      ],
+      "reformulated": "bebida",
+      "expect": {
+        "mustInclude": [
+          "complicacao:coragem_liquida"
+        ]
+      }
+    },
+    {
+      "id": "vaga-15-orfao-de-rua",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "cresci sozinho sem pai nem mãe, roubando para comer",
+      "cause": "paráfrase",
+      "types": [
+        "origem"
+      ],
+      "reformulated": "criança rua",
+      "expect": {
+        "mustInclude": [
+          "origem:pivete"
+        ]
+      }
+    },
+    {
+      "id": "vaga-16-arrombar-cadeado",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "ferramenta para arrombar cadeado",
+      "cause": "paráfrase",
+      "types": [
+        "item"
+      ],
+      "reformulated": "abrir fechaduras",
+      "expect": {
+        "mustInclude": [
+          "item:gazua",
+          "item:po_de_cinza",
+          "item:pe_de_cabra",
+          "item:estetoscopio"
+        ]
+      }
+    },
+    {
+      "id": "vaga-17-pagar-menos",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "pagar menos nas lojas",
+      "cause": "paráfrase",
+      "types": [
+        "poder"
+      ],
+      "reformulated": "desconto comprar",
+      "expect": {
+        "mustInclude": [
+          "poder:contatos_no_submundo",
+          "poder:membro_do_principado",
+          "poder:fornecedor_de_smokestone",
+          "poder:quebra_galho"
+        ]
+      }
+    },
+    {
+      "id": "vaga-18-nao-consegue-se-mexer",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "meu personagem não consegue se mexer",
+      "cause": "paráfrase",
+      "types": [
+        "condicao"
+      ],
+      "reformulated": "imóvel",
+      "expect": {
+        "mustInclude": [
+          "condicao:paralisado",
+          "condicao:imovel",
+          "condicao:agarrado",
+          "condicao:petrificado"
+        ]
+      }
+    },
+    {
+      "id": "vaga-19-trazer-de-volta",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "trazer de volta um companheiro que caiu em combate",
+      "cause": "paráfrase",
+      "types": [
+        "magia",
+        "poder"
+      ],
+      "reformulated": "ressuscitar",
+      "expect": {
+        "mustInclude": [
+          "magia:intervencao_divina",
+          "magia:segunda_chance",
+          "poder:dom_da_ressurreicao",
+          "poder:acompanhamento_medico",
+          "magia:reanimacao_impura"
+        ]
+      }
+    },
+    {
+      "id": "vaga-20-bicho-de-estimacao",
+      "source": "análise de embeddings (2026-12-26), pergunta vaga",
+      "question": "ter um bicho de estimação que luta comigo",
+      "cause": "paráfrase",
+      "types": [
+        "poder"
+      ],
+      "reformulated": "companheiro animal",
+      "expect": {
+        "mustInclude": [
+          "poder:companheiro_animal_cacador",
+          "poder:companheiro_animal_druida",
+          "poder:amigo_especial",
+          "poder:familiar",
+          "poder:parceiro",
+          "poder:mascote",
+          "poder:melhor_amigo",
+          "poder:familiar_ofidico",
+          "poder:companheiro_silvestre"
+        ]
+      }
+    },
+    {
+      "id": "novo-1-item-liturgico-de-deus",
+      "source": "conteúdo novo (2026-12-26) — lacuna de rota",
+      "question": "item litúrgico de sszzaas",
+      "cause": "tipo sem alias no registro (`item_liturgico` tem `aliases: []`)",
+      "types": [
+        "item_liturgico"
+      ],
+      "reformulated": "sszzaas",
+      "expect": {
+        "mustInclude": [
+          "item_liturgico:adaga_ofidica"
+        ]
+      }
+    }
+  ]
+}

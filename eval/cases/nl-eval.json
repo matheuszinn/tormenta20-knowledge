@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-10-29",
+  "updatedAt": "2026-12-26",
   "dataVersion": {
     "package": "0.0.0",
     "dbFile": "db/tormenta20.sqlite3"
@@ -433,6 +433,149 @@
           ]
         },
         "note": "A pergunta crua está em `question`; `expectedCall.args.query` traz a forma canônica (\"explosão\"), sem a paráfrase \"faz uma explosão de fogo\". A descrição da magia confirma o fogo."
+      }
+    },
+    {
+      "id": "nl-16-complicacao-covarde",
+      "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
+      "question": "complicação de covarde",
+      "cause": "padrão `<tipo> de <termo>` (R6 do interpretador)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "covarde",
+          "types": [
+            "complicacao"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "complicacao:covarde"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "complicacao:covarde": [
+            "description",
+            "fields.effects"
+          ]
+        },
+        "note": "A pergunta crua está em `question`; `expectedCall.args.query` é o termo depois de \"complicação de\". Tabela nova (Heróis de Arton)."
+      }
+    },
+    {
+      "id": "nl-17-distincao-amazona",
+      "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
+      "question": "distinção de amazona",
+      "cause": "padrão `<tipo> de <termo>` (R6 do interpretador)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "amazona",
+          "types": [
+            "distincao"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "distincao:amazona"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "distincao:amazona": [
+            "fields.nivel_minimo",
+            "fields.admissao"
+          ]
+        },
+        "note": "A pergunta crua está em `question`. Sem o tipo, \"amazona\" também devolve a origem e o poder do Atlas; o tipo resolve."
+      }
+    },
+    {
+      "id": "nl-18-origem-sambur",
+      "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
+      "question": "origem de sambur",
+      "cause": "padrão `<tipo> de <termo>` (R6 do interpretador)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "sambur",
+          "types": [
+            "origem"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "origem:agricultor_sambur"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "origem:agricultor_sambur": [
+            "fields.benefits"
+          ]
+        },
+        "note": "A pergunta crua está em `question`. Origem regional do Atlas de Arton."
+      }
+    },
+    {
+      "id": "nl-19-criatura-morto-vivo",
+      "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
+      "question": "criatura de morto-vivo",
+      "cause": "padrão `<tipo> de <termo>` (R6 do interpretador)",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "morto-vivo",
+          "types": [
+            "criatura"
+          ],
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "criatura:carnical",
+          "criatura:alma_acorrentada"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "criatura:carnical": [
+            "fields.tipo",
+            "fields.nd"
+          ]
+        },
+        "note": "A pergunta crua está em `question`. A rota não tem filtro por `tipo` de criatura; a resposta vem do texto e traz extras (ver `s12-12-criaturas-mortos-vivos` no golden de conhecimento)."
+      }
+    },
+    {
+      "id": "nl-20-nd-do-mimico",
+      "source": "conteúdo novo (2026-12-26) — pergunta escrita para cobrir a tabela, não medida com usuário",
+      "question": "qual o ND do mímico?",
+      "cause": "nenhuma: a busca crua já acha a criatura pelo nome",
+      "expectedCall": {
+        "tool": "search_knowledge",
+        "args": {
+          "query": "qual o ND do mímico?",
+          "limit": 20
+        }
+      },
+      "expect": {
+        "mustInclude": [
+          "criatura:mimico"
+        ],
+        "mustExclude": [],
+        "payloadFields": {
+          "criatura:mimico": [
+            "fields.nd",
+            "fields.pv",
+            "fields.defesa"
+          ]
+        },
+        "note": "A pergunta crua está em `question` e é também o `query`. Controle das criaturas: o nome basta, e o ND vem nos campos curados."
       }
     }
   ]

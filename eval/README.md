@@ -9,8 +9,12 @@ executáveis de três formas:
    recall/precisão caso a caso para uma pessoa ler antes do release;
 3. **camada NL→tool** — `eval/cases/nl-eval.json`, `scripts/eval-nl.ts` e
    `spec/ts/eval/nl-eval.test.ts`, que partem da **pergunta crua** do usuário
-   (as 15 de `docs/knowledge-query.md` §18.4) e medem R1 (busca literal), R2
-   (rota esperada, gate) e R3 (campos do payload).
+   (as 15 de `docs/knowledge-query.md` §18.4 e 5 do conteúdo novo) e medem R1
+   (busca literal), R2 (rota esperada, gate) e R3 (campos do payload);
+4. **perguntas vagas** — `eval/cases/nl-vagas.json`, `scripts/eval-nl-vagas.ts`
+   e `spec/ts/eval/nl-vagas.test.ts`, que **só medem**: as 20 perguntas da
+   análise de embeddings e as lacunas de rota do conteúdo novo, em três
+   colunas (crua, interpretador, reformulada). Nenhum número é gate.
 
 O conjunto nasce da Etapa 6 do SPEC (`SPEC-tormenta20-knowledge-ai.md` §11 e
 §12). Cada caso chama **exatamente o contrato que uma IA usa**:
@@ -26,7 +30,10 @@ usado para montar a resposta. A única exceção deliberada é o caso de paridad
 | `eval/cases/knowledge-eval.json` | o conjunto versionado (dado, não código) |
 | `scripts/eval-knowledge.ts` | runner + relatório, com CLI e métricas |
 | `spec/ts/eval/knowledge-eval.test.ts` | gate de CI: um `it` por caso + formato + agregado |
-| `eval/cases/nl-eval.json` | as 15 perguntas cruas de §18.4 + rota esperada + entidades |
+| `eval/cases/nl-eval.json` | 20 perguntas cruas (15 de §18.4 + 5 do conteúdo novo) + rota esperada + entidades |
+| `eval/cases/nl-vagas.json` | perguntas vagas + tipo + reformulação + respostas certas (medição) |
+| `scripts/eval-nl-vagas.ts` | runner das perguntas vagas: posição da primeira resposta certa em três colunas |
+| `spec/ts/eval/nl-vagas.test.ts` | formato das perguntas vagas + a medição roda; nenhum número fixo |
 | `scripts/eval-nl.ts` | runner da camada NL→tool (R1 medição, R2 gate, R3 payload) |
 | `spec/ts/eval/nl-eval.test.ts` | gate de CI da camada NL→tool: formato + R2 por pergunta |
 | `eval/README.md` | este documento |
@@ -52,7 +59,11 @@ npx tsx scripts/eval-nl.ts
 npx tsx scripts/eval-nl.ts --json
 npx tsx scripts/eval-nl.ts --case nl-5-penalidade-de-armadura --verbose
 
-# gate de CI (os dois conjuntos)
+# perguntas vagas: medição em três colunas, nunca gate
+npx tsx scripts/eval-nl-vagas.ts
+npx tsx scripts/eval-nl-vagas.ts --json
+
+# gate de CI (os três conjuntos)
 npx vitest run spec/ts/eval/
 ```
 
@@ -302,7 +313,23 @@ provam que nenhum número foi promovido.
 | #9 busca sem acento | `s9-9-acento-intimidacao` | mesmos ids/ordem do caso acentuado |
 | #9 busca com caixa diferente | `s9-9-caixa-intimidacao` | idem, com `INTIMIDACAO` |
 | #10 termo inexistente | `s9-10-termo-inexistente` | lista vazia + note, sem erro |
-| #11–#14 criaturas/NPC | — | **fora de escopo** (Etapa 0.5 cancelada; não há tabela `criaturas`) |
+| #11 criaturas de ND ≥ 5 em Ameaças | — | **lacuna de contrato**: não há filtro por `nd` (ver abaixo) |
+| #12 monstros mortos-vivos | `s12-12-criaturas-mortos-vivos` | busca textual; 49 dos 53 mortos-vivos entre os 50 primeiros |
+| #13 criaturas com resistência a fogo | `s12-13-criatura-resistencia-fogo` | o dado chega por `get_entity`; `search_effects` não cobre criaturas por decisão |
+| #14 onde o monstro X aparece | `s12-14-onde-aparece-mimico` | livro sem página: ainda não há índice de criaturas |
+
+### Conteúdo novo do upstream (2026-12)
+
+Casos acrescentados depois da mescla com o upstream (`docs/knowledge-query.md`
+§20), um ou dois por tabela nova. Todos nascem `reviewed: false`.
+
+| Tabela | Caso(s) | O que prova |
+|---|---|---|
+| `ameacas` (criaturas) | `s12-12`, `s12-13`, `s12-14`, `criatura-livro-basico-sem-fonte` | campos da ficha no payload; livro sem página inventada; `sources: []` para o livro básico sem índice |
+| `complicacoes` | `complicacao-busca-covarde`, `complicacao-efeito-medo` | busca por tipo; efeito tipado alcançado por `search_effects` (conjunto fechado de 2) |
+| `distincoes` | `distincao-get-entity-amazona`, `busca-amazona-tres-tipos` | campo curado `nivel_minimo`; mesmo nome em três tabelas e dois livros |
+| `origens` regionais (Atlas) | `origem-regional-filtro-livro`, `origem-regional-sambur` | filtro `bookIds`; benefícios no payload curado |
+| `itens_liturgicos` | `item-liturgico-sszzaas` | busca pela divindade; `fields.deities` |
 
 ### Superfícies e distinções epistêmicas
 
@@ -323,7 +350,7 @@ provam que nenhum número foi promovido.
 | entrada inválida é erro | `surface-erro-query-vazia` (`isError` sem stack) |
 | paridade MCP × biblioteca | `parity-search-intimidacao-itens` |
 
-### Camada NL→tool — as 15 perguntas de §18.4
+### Camada NL→tool — as 15 perguntas de §18.4 e 5 do conteúdo novo
 
 Pergunta crua, rota que o motor DEVE tomar e entidades que a resposta precisa.
 R1 é a medição literal; R2 é o gate. A tabela abaixo é a fonte humana; o golden
@@ -346,10 +373,19 @@ executável é `eval/cases/nl-eval.json`.
 | 13 | o que acontece quando fico abalado? | `get_entity id="abalado" type="condicao"` | `condicao:abalado` |
 | 14 | quanto de vida o bárbaro tem no nível 1? | `get_entity id="barbaro" type="classe"` | `classe:barbaro` |
 | 15 | qual magia faz uma explosão de fogo? | `search_knowledge query="explosão" types=["magia"]` | `magia:bola_de_fogo` |
+| 16 | complicação de covarde | `search_knowledge query="covarde" types=["complicacao"]` | `complicacao:covarde` |
+| 17 | distinção de amazona | `search_knowledge query="amazona" types=["distincao"]` | `distincao:amazona` |
+| 18 | origem de sambur | `search_knowledge query="sambur" types=["origem"]` | `origem:agricultor_sambur` |
+| 19 | criatura de morto-vivo | `search_knowledge query="morto-vivo" types=["criatura"]` | `criatura:carnical`, `criatura:alma_acorrentada` |
+| 20 | qual o ND do mímico? | `search_knowledge` (pergunta crua) | `criatura:mimico` |
 
 Observações de autoria:
 
-- O `interpretQuestion` reproduz 15/15 destas rotas (ver a seção acima); o
+- As perguntas 16–20 não vêm de usuário: foram escritas para cobrir as
+  tabelas novas com as rotas que o interpretador já tem. São proteção contra
+  regressão, não medição de qualidade. A medição do conteúdo novo com
+  perguntas vagas está em `nl-vagas.json` (seção abaixo).
+- O `interpretQuestion` reproduz 20/20 destas rotas (ver a seção acima); o
   comparador do spec olha ferramenta + argumento decisivo, não `limit`/filtros.
 - O caso 7 é o controle da medição: não é linguagem natural, é um termo digitado
   como o usuário digitaria. Foi o único hit literal de §18.4.
@@ -364,6 +400,30 @@ Observações de autoria:
 - R3 registra os campos que a resposta precisa (`fields.hit_points`,
   `fields.progression`, `fields.data`, `fields.vision`, `description`, …) e
   **não reprova** quando falta — a cobertura é reportada para a lane de payload.
+
+### Perguntas vagas — só medição
+
+`nl-vagas.json` guarda as 20 perguntas da análise de embeddings de
+2026-12-26 (as respostas certas e as reformulações são as da análise) e as
+lacunas de rota do conteúdo novo. Cada pergunta é medida em três colunas,
+contando a posição da primeira resposta certa entre os 10 primeiros:
+
+| Coluna | Chamada | O que diz |
+|---|---|---|
+| crua | `search_knowledge` com a pergunta e o filtro de tipo | o mesmo desenho da análise, para comparar |
+| interpretador | `interpretQuestion(pergunta)` e a chamada que ele escolhe | o que o motor faz hoje de ponta a ponta |
+| reformulada | `search_knowledge` com as palavras do livro e o tipo | teto otimista da busca lexical |
+
+Medição de 2026-12-26 (`npx tsx scripts/eval-nl-vagas.ts`): crua **8/21**,
+interpretador **2/21**, reformulada **20/21**. Nas 20 perguntas da análise, a
+crua dá 7/20 e a reformulada 19/20, os mesmos números da análise. A coluna do
+interpretador é a novidade: sem o filtro de tipo que a análise acrescentava à
+mão, o motor acha a resposta em só 2 das 21. A pergunta vaga não nomeia o
+tipo, e o interpretador não tem regra para ela, então cai em R7 (busca livre
+com a pergunta inteira).
+
+O spec não afirma nenhum desses números. Ele exige formato, que toda resposta
+certa exista no banco e que a medição rode nas três colunas.
 
 ## Lacunas conhecidas e decisões de autoria
 
@@ -413,6 +473,25 @@ Observações de autoria:
    ampliação é por grupo de apelidos, não por substring: `"int"` casa
    `inteligencia` como membro do grupo, enquanto `"intel"` não casa nada.
 
+8. **SPEC §12 #11 (criaturas de ND ≥ 5) não tem caso.** O payload traz
+   `fields.nd`, mas nenhuma ferramenta filtra por número de ficha: a pergunta
+   só seria respondida lendo todas as criaturas do livro. Lacuna de contrato,
+   como o #8.
+9. **Criaturas ficam fora de `search_effects` por decisão** (§20.2, item 5 do
+   registro de auditoria): a ficha traz totais, não modificadores. Por isso o
+   #13 é provado por `get_entity`, e a busca textual "resistência a fogo" acha
+   3 das 13 criaturas com `resistencias.fogo` entre as 50 primeiras.
+10. **A busca por "morto-vivo" depende do texto.** Não há filtro por `tipo` de
+    criatura; aparecem extras que casam por "vivo" no nome (`dejeto_vivo`) e
+    faltam 4 dos 53 mortos-vivos entre os 50 primeiros.
+11. **`item_liturgico` não tem aliases no registro.** "item litúrgico de
+    sszzaas" não é roteado para o tipo e a resposta não aparece entre os 10
+    primeiros; com o tipo filtrado, aparece em 2º. Medido em `nl-vagas.json`.
+12. **Heróis, Deuses e Atlas ainda não têm índice remissivo.** Os casos do
+    conteúdo novo afirmam o livro (`sources[0].bookId`) e, onde importa,
+    `sources[0].page: null`. Quando o índice entrar, essas expectativas mudam
+    de propósito.
+
 ## Como adicionar um caso
 
 1. Faça a chamada real, sem inventar:
@@ -459,6 +538,7 @@ motivo para ajustar um número.
 
 O conjunto é lexical e determinístico, como o motor. Ele prova presença,
 ausência, páginas e a distinção entre dado estruturado e menção textual; não
-mede "utilidade" nem cobre criaturas/NPC (fora de escopo). Uma resposta
+mede "utilidade". Criaturas entraram com a mescla do upstream; os filtros por
+número de ficha (ND, PV) ainda não existem no contrato. Uma resposta
 plausível que não esteja em nenhuma expectativa não é detectada — por isso os
 `extras` existem e por isso a revisão humana continua sendo o gate.

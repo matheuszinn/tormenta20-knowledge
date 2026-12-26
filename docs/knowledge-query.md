@@ -2289,3 +2289,48 @@ anteriores descrevem a base de antes e ficam como histórico: onde elas dizem
 
 - Índice remissivo de Heróis, Deuses e Atlas, e páginas das criaturas.
 - Conferir os registros listados em `upstream/README.md`.
+
+## 21. Avaliação ampliada para o conteúdo novo (2026-12)
+
+**Aguardando validação do mantenedor.** Só medição: nenhuma mudança de busca.
+Roteiro de revisão em `docs/validacao-etapas-6-e-8.md`.
+
+### 21.1 O que entrou
+
+| Conjunto | Antes | Agora |
+|---|---|---|
+| `eval/cases/knowledge-eval.json` | 22 casos | 33 (criaturas, complicações, distinções, origens regionais, itens litúrgicos) |
+| `eval/cases/nl-eval.json` | 15 perguntas | 20 (5 do conteúdo novo, com as rotas que o interpretador já tem) |
+| `eval/cases/nl-vagas.json` | — | 21 perguntas vagas, só medição |
+
+Os fixtures de criaturas do SPEC §12 (#11–#14) deixaram de estar fora de
+escopo com a tabela `ameacas`: #12, #13 e #14 ganharam caso; #11 (ND ≥ 5) é
+lacuna de contrato, porque nenhuma ferramenta filtra por número da ficha.
+
+### 21.2 A medição
+
+| Medida | Resultado |
+|---|---|
+| golden de conhecimento | 33/33 ok, recall 1.000, precisão 1.000 em 13 casos exaustivos |
+| golden NL, R2 | 20/20 |
+| golden NL, R1 (pergunta crua) | 16/20 |
+| perguntas vagas, crua com tipo (top 10) | 8/21 |
+| perguntas vagas, interpretador de ponta a ponta | 2/21 |
+| perguntas vagas, reformulada com tipo | 20/21 |
+
+Nas 20 perguntas da análise de embeddings, a crua e a reformulada reproduzem a
+análise (7/20 e 19/20). A coluna nova é a do interpretador: a pergunta vaga não
+nomeia o tipo, o interpretador cai na busca livre e acha a resposta em 2 de 21.
+
+### 21.3 Achados para a próxima rodada de busca
+
+1. A busca "morto-vivo" acha 49 dos 53 mortos-vivos entre os 50 primeiros e
+   põe à frente extras que casam por "vivo" no nome.
+2. "resistência a fogo" acha 3 das 13 criaturas com `resistencias.fogo` entre
+   as 50 primeiras; criaturas ficam fora de `search_effects` (§20.2, item 5).
+3. `item_liturgico` não tem aliases no registro, então "item litúrgico de X"
+   não chega ao tipo.
+4. Em `complicacoes`, o alvo casa em `effects[].categoria` e a evidência sai
+   `text_match`, embora o `value: -5` esteja no mesmo objeto.
+5. `s9-6-get-entity-adaga` espera a página 152, que é o número de PDF; a
+   impressa é 146. É a conversão pendente do §19.6, não erro do caso.

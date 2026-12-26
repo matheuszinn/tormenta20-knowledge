@@ -87,7 +87,8 @@ step individually** discipline:
 
 Validation scripts live under `scripts/`. Naming: `validate-etapa<N>.ts`
 matching the Etapa being shipped (`validate-etapa1.ts` … `validate-etapa5.ts`
-exist; Etapas 6–8 are validated through the eval scripts and the suites).
+exist; Etapas 6 and 8 have a summary in `validate-etapa6-8.ts`, on top of the
+eval scripts and the suites).
 
 ## Estado das Etapas (SPEC §11)
 
@@ -197,8 +198,10 @@ Known translation sites (TS seeder):
 | JSON lint | `find src/json -name "*.json" \| xargs bundle exec jsonlint` (install via `gem install jsonlint`) |
 | Full local CI | `bin/ci` |
 | Override DB path (TS) | `TORMENTA20_DB_PATH=/some/path.db npm run seed` |
-| Knowledge golden (22 cases) | `npx tsx scripts/eval-knowledge.ts` (gate; exit 0) |
-| NL→tool golden (15 questions) | `npx tsx scripts/eval-nl.ts` (R1 measured, R2 gate, R3 report) |
+| Knowledge golden (33 cases) | `npx tsx scripts/eval-knowledge.ts` (gate; exit 0) |
+| NL→tool golden (20 questions) | `npx tsx scripts/eval-nl.ts` (R1 measured, R2 gate, R3 report) |
+| Vague questions (measurement only) | `npx tsx scripts/eval-nl-vagas.ts` |
+| Etapas 6 + 8 summary | `npx tsx scripts/validate-etapa6-8.ts` (roteiro: `docs/validacao-etapas-6-e-8.md`) |
 | Compare with upstream (dry run) | `npm run sync:upstream` (add `-- --aplicar` to write) |
 | Seeder parity check | `npx tsx scripts/check-seeder-parity.ts` |
 | Etapa validation scripts | `npx tsx scripts/validate-etapa<N>.ts` (1–5) |
