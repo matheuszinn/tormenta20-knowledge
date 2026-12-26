@@ -229,7 +229,7 @@ que é só menção textual.
   `encantamento`, `material_especial`, `acessorio_magico`, `magia`, `poder`, `raca`,
   `condicao`, `complicacao`, `arma_magica_especifica`, `armadura_magica_especifica`,
   `esoterico_magico`, `item_liturgico`, `artefato`, `base_tipo`, `comodo`, `mobilia`,
-  `construcao_dominio`. A fonte é `EFFECT_ENTITY_TYPES` em `src/ts/knowledge/effects.ts`;
+  `construcao_dominio`. A fonte é `colunasDeEfeito` no registro `src/schema/tabelas.json` (`EFFECT_ENTITY_TYPES` em `src/ts/registro.ts`);
   as descrições da tool são geradas dela, então o texto que o cliente recebe está
   sempre certo — esta lista é uma cópia para leitura.
 

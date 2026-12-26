@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest"
-import { EFFECT_ENTITY_TYPES, searchEffects } from "../../../src/ts/knowledge/effects.js"
+import { searchEffects } from "../../../src/ts/knowledge/effects.js"
+import { EFFECT_ENTITY_TYPES } from "../../../src/ts/registro.js"
 import { TOOL_DEFINITIONS, USABLE_ENTITY_TYPES } from "../../../src/ts/mcp/tools/index.js"
 
 /**
  * As descrições de `search_effects` são geradas de `EFFECT_ENTITY_TYPES`
- * (knowledge/effects.ts). Este teste segura as duas pontas: o texto publicado
- * lista exatamente esses tipos, com a contagem certa, e cada tipo da lista é
- * aceito pelo schema e de fato devolve evidência de efeito.
+ * (src/ts/registro.ts, a partir do registro de tabelas). Este teste segura as
+ * duas pontas: o texto publicado lista exatamente esses tipos, com a contagem
+ * certa, e cada tipo da lista é aceito pelo schema e de fato devolve evidência
+ * de efeito.
  */
 describe("search_effects — tipos com payload de efeito", () => {
   const tool = TOOL_DEFINITIONS.find((t) => t.name === "search_effects")!

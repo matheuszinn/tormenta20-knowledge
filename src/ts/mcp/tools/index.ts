@@ -20,7 +20,7 @@
 
 import { internalError, toolError, type ToolResult } from "../format.js"
 import { InvalidInputError, USABLE_ENTITY_TYPES } from "../validate.js"
-import { EFFECT_ENTITY_TYPES } from "../../knowledge/effects.js"
+import { EFFECT_ENTITY_TYPES } from "../../registro.js"
 import { handleSearchKnowledge } from "./search-knowledge.js"
 import { handleGetEntity } from "./get-entity.js"
 import { handleSearchEffects } from "./search-effects.js"

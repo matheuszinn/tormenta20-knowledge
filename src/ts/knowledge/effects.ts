@@ -53,6 +53,7 @@ import { Comodo } from "../models/comodo.js"
 import { Mobilia } from "../models/mobilia.js"
 import { ConstrucaoDominio } from "../models/construcao_dominio.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
+import { TABELAS_COM_EFEITO } from "../registro.js"
 import { normalize, stripAccents } from "./normalize.js"
 import { queryTokens } from "./query.js"
 import { CHANNEL_ORDER, textsFor } from "./text.js"
@@ -172,46 +173,15 @@ interface EffectModelCtor {
 }
 
 /**
- * Canonical table order for this API (subset of `TABLE_TO_ENTITY_TYPE`).
- * Also the deterministic tie-breaker between entities on the same tier.
+ * Canonical table order for this API: the registry tables with effect columns
+ * (`colunasDeEfeito`), in registry order. Also the deterministic tie-breaker
+ * between entities on the same tier.
  */
-const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter((table) =>
-  [
-    "armas",
-    "armaduras",
-    "escudos",
-    "itens",
-    "melhorias",
-    "encantamentos",
-    "materiais_especiais",
-    "acessorios_magicos",
-    "magias",
-    "poderes",
-    "racas",
-    "condicoes",
-    "complicacoes",
-    "armas_magicas_especificas",
-    "armaduras_magicas_especificas",
-    "esotericos_magicos",
-    "itens_liturgicos",
-    "artefatos",
-    "bases_tipos",
-    "comodos",
-    "mobilias",
-    "construcoes_dominio",
-  ].includes(table)
-)
+const TABLE_ORDER: readonly string[] = TABELAS_COM_EFEITO.map((e) => e.tabela)
 
 /**
- * Entity types with an effect payload, in {@link TABLE_ORDER}. The MCP tool
- * descriptions are generated from this list, so they cannot drift from it.
- */
-export const EFFECT_ENTITY_TYPES: readonly EntityType[] = Object.freeze(
-  TABLE_ORDER.map((table) => TABLE_TO_ENTITY_TYPE[table]),
-)
-
-/**
- * In-scope effect payloads, addressed by **model** key (the DB column name),
+ * In-scope effect payloads (`colunasDeEfeito` in the table registry), addressed
+ * by **model** key (the DB column name),
  * not by the JSON source key (`efeito` in the JSON becomes `effects` in the
  * DB for items/melhorias, and stays `efeito` for encantamentos/acessórios).
  *
@@ -226,30 +196,9 @@ export const EFFECT_ENTITY_TYPES: readonly EntityType[] = Object.freeze(
  * - `classes_variantes.diffs` — what the variant swaps, not modifiers.
  * - `pocoes`, `divindades`, `regras`, `tabelas`, `distincoes` — no effect payload.
  */
-const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  armas: ["properties"],
-  armaduras: ["properties"],
-  escudos: ["properties"],
-  itens: ["effects"],
-  melhorias: ["efeito", "effects"],
-  encantamentos: ["efeito", "effects"],
-  materiais_especiais: ["effects"],
-  acessorios_magicos: ["efeito", "effects"],
-  magias: ["effects", "enhancements"],
-  poderes: ["effects"],
-  racas: ["attribute_bonuses", "skill_bonuses"],
-  condicoes: ["effects"],
-  complicacoes: ["effects"],
-  armas_magicas_especificas: ["effects"],
-  armaduras_magicas_especificas: ["effects"],
-  esotericos_magicos: ["effects"],
-  itens_liturgicos: ["effects"],
-  artefatos: ["effects"],
-  bases_tipos: ["effects"],
-  comodos: ["effects"],
-  mobilias: ["effects"],
-  construcoes_dominio: ["effects"],
-})
+const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  Object.fromEntries(TABELAS_COM_EFEITO.map((e) => [e.tabela, e.colunasDeEfeito])),
+)
 
 const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
   armas: Arma as unknown as EffectModelCtor,

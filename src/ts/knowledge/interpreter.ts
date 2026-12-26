@@ -83,6 +83,7 @@ import { Pocao } from "../models/pocao.js"
 import { normalize, tokenizeQuery } from "./normalize.js"
 import { expandToken } from "./synonyms.js"
 import type { EntityType } from "./types.js"
+import { ALIAS_PARA_TIPO } from "../registro.js"
 
 /**
  * Versão das regras de {@link interpretQuestion}. Bump a cada edição (ver o
@@ -195,69 +196,15 @@ function phraseOf(words: readonly Word[]): string {
 // ── Vocabulário de tipo ──────────────────────────────────────────────────────
 
 /**
- * Palavra da pergunta (normalizada) → `EntityType` real.
+ * Palavra da pergunta (normalizada) → `EntityType` real. Vem de `aliases` no
+ * registro de tabelas (`src/schema/tabelas.json`).
  *
  * Só valores que existem em `EntityType` e em `USABLE_ENTITY_TYPES` estão aqui:
  * o interpretador nunca publica um tipo que a camada de ferramentas recusaria.
  * Plurais e femininos são entradas separadas porque a comparação é por token
  * exato (`"armadura"` nunca casa com `"arma"`).
  */
-const TYPE_WORDS: Readonly<Record<string, EntityType>> = Object.freeze({
-  arma: "arma",
-  armas: "arma",
-  armadura: "armadura",
-  armaduras: "armadura",
-  escudo: "escudo",
-  escudos: "escudo",
-  item: "item",
-  itens: "item",
-  melhoria: "melhoria",
-  melhorias: "melhoria",
-  encantamento: "encantamento",
-  encantamentos: "encantamento",
-  material: "material_especial",
-  materiais: "material_especial",
-  acessorio: "acessorio_magico",
-  acessorios: "acessorio_magico",
-  pocao: "pocao",
-  pocoes: "pocao",
-  magia: "magia",
-  magias: "magia",
-  poder: "poder",
-  poderes: "poder",
-  classe: "classe",
-  classes: "classe",
-  raca: "raca",
-  racas: "raca",
-  origem: "origem",
-  origens: "origem",
-  divindade: "divindade",
-  divindades: "divindade",
-  condicao: "condicao",
-  condicoes: "condicao",
-  regra: "regra",
-  regras: "regra",
-  pericia: "pericia",
-  pericias: "pericia",
-  tabela: "tabela",
-  tabelas: "tabela",
-  criatura: "criatura",
-  criaturas: "criatura",
-  ameaca: "criatura",
-  ameacas: "criatura",
-  monstro: "criatura",
-  monstros: "criatura",
-  distincao: "distincao",
-  distincoes: "distincao",
-  complicacao: "complicacao",
-  complicacoes: "complicacao",
-  artefato: "artefato",
-  artefatos: "artefato",
-  comodo: "comodo",
-  comodos: "comodo",
-  mobilia: "mobilia",
-  mobilias: "mobilia",
-})
+const TYPE_WORDS: Readonly<Record<string, EntityType>> = ALIAS_PARA_TIPO
 
 /** Tipos que uma pergunta de magia/poção restringe (R4). */
 const SCOPE_WORDS: Readonly<Record<string, EntityType>> = Object.freeze({

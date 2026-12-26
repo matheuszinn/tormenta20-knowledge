@@ -99,3 +99,22 @@ export const TABELA_PARA_TIPO: Readonly<Record<string, EntityType>> = Object.fre
 
 /** As tabelas que os seeders preenchem pelas colunas declaradas. */
 export const TABELAS_SIMPLES: readonly EntradaTabela[] = Object.freeze(REGISTRO.filter((e) => e.seed === "simples"))
+
+/** Tabelas com payload de efeito (colunas de efeito não vazias), na ordem do registro. */
+export const TABELAS_COM_EFEITO: readonly EntradaTabela[] = Object.freeze(
+  REGISTRO.filter((e) => e.colunasDeEfeito.length > 0),
+)
+
+/**
+ * `EntityType`s com payload de efeito, na ordem do registro. As descrições de
+ * `search_effects` no MCP são geradas desta lista.
+ */
+export const EFFECT_ENTITY_TYPES: readonly EntityType[] = Object.freeze(TABELAS_COM_EFEITO.map((e) => e.tipo))
+
+/** Todos os `EntityType`s com tabela, na ordem do registro (`npc` fica de fora: não tem tabela). */
+export const TIPOS_COM_TABELA: readonly EntityType[] = Object.freeze(REGISTRO.map((e) => e.tipo))
+
+/** Alias normalizado → `EntityType`, a partir de `aliases` de cada entrada. */
+export const ALIAS_PARA_TIPO: Readonly<Record<string, EntityType>> = Object.freeze(
+  Object.fromEntries(REGISTRO.flatMap((e) => e.aliases.map((alias) => [alias, e.tipo] as const))),
+)

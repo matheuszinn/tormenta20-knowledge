@@ -1,6 +1,7 @@
 import type { SearchResult, EntityType } from "./types.js";
 import { sourcesOf } from "./sources.js";
 import type { BookReference } from "../models/concerns/book_referenceable.js";
+import { TABELA_PARA_TIPO } from "../registro.js";
 
 /**
  * Minimum shape a TS model must expose to be turned into a `SearchResult`.
@@ -26,44 +27,12 @@ export interface KnowledgeModelLike {
 /**
  * Maps a TS model table name to its public `EntityType`.
  *
- * One canonical mapping — keep in sync with the `EntityType` union in
- * `./types.ts`. `poderes` collapses every power subtype
- * (`poder_concedido`, `poder_tormenta`, `poder_geral`, …) to `poder`.
+ * Comes from the table registry (`src/schema/tabelas.json`, see
+ * `../registro.ts`), in its canonical order. `poderes` collapses every power
+ * subtype (`poder_concedido`, `poder_tormenta`, `poder_geral`, …) to `poder`.
+ * A spec checks it against the `EntityType` union in `./types.ts`.
  */
-export const TABLE_TO_ENTITY_TYPE: Readonly<Record<string, EntityType>> = Object.freeze({
-  armas: "arma",
-  armaduras: "armadura",
-  escudos: "escudo",
-  itens: "item",
-  melhorias: "melhoria",
-  encantamentos: "encantamento",
-  materiais_especiais: "material_especial",
-  pocoes: "pocao",
-  acessorios_magicos: "acessorio_magico",
-  magias: "magia",
-  poderes: "poder",
-  classes: "classe",
-  origens: "origem",
-  racas: "raca",
-  divindades: "divindade",
-  condicoes: "condicao",
-  regras: "regra",
-  pericias: "pericia",
-  tabelas: "tabela",
-  ameacas: "criatura",
-  distincoes: "distincao",
-  classes_variantes: "classe_variante",
-  complicacoes: "complicacao",
-  armas_magicas_especificas: "arma_magica_especifica",
-  armaduras_magicas_especificas: "armadura_magica_especifica",
-  esotericos_magicos: "esoterico_magico",
-  itens_liturgicos: "item_liturgico",
-  artefatos: "artefato",
-  bases_tipos: "base_tipo",
-  comodos: "comodo",
-  mobilias: "mobilia",
-  construcoes_dominio: "construcao_dominio",
-});
+export const TABLE_TO_ENTITY_TYPE: Readonly<Record<string, EntityType>> = TABELA_PARA_TIPO;
 
 /**
  * Tables that are not user-facing entities and must never be adapted into a
