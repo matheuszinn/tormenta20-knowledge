@@ -151,8 +151,9 @@
             "effectEvidence[0].source": "poderes.effects.skill_bonuses[0].base"
           },
           "poder:voz_poderosa": {
-            "effectEvidence[0].classification": "text_match",
-            "effectEvidence[0].value": null
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 2,
+            "effectEvidence[0].target": "intimidacao"
           },
           "poder:adaptavel": {
             "sources[0].bookId": "ameacas_de_arton",
@@ -161,7 +162,7 @@
           }
         }
       },
-      "notes": "41 poderes citam Intimidação em `poderes.effects` ou na descrição; 11 têm valor numérico comprovado (ex.: `adaptavel`, +2, agora com `skill_bonus` estruturado). Os demais são `text_match`/`unclassified`. Poderes cuja única ligação é um pré-requisito aparecem em `search_knowledge`, mas NÃO aqui. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
+      "notes": "41 poderes citam Intimidação em `poderes.effects` ou na descrição; 11 têm valor numérico comprovado (ex.: `adaptavel`, +2, agora com `skill_bonus` estruturado). Os demais são `text_match`/`unclassified`. Poderes cuja única ligação é um pré-requisito aparecem em `search_knowledge`, mas NÃO aqui. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos. Corrigido em 2026-12-26: `voz_poderosa` era `text_match` porque o classificador não lia `skill` em lista (`[\"diplomacia\", \"intimidacao\"]`); o +2 está no dado e agora é `structured`. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
     },
     {
       "id": "s9-2-search-knowledge-poderes-intimidacao",
@@ -323,7 +324,7 @@
         "exhaustive": false,
         "minCount": 50,
         "fields": {
-          "total": 756,
+          "total": 757,
           "returned": 50,
           "magia:invisibilidade": {
             "effectEvidence[0].classification": "structured",
@@ -338,7 +339,7 @@
           }
         }
       },
-      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 756 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2) → 756 (registros novos do upstream; `macabra`, +2, saiu dos 50 primeiros)."
+      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 757 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2) → 756 (registros novos do upstream; `macabra`, +2, saiu dos 50 primeiros) → 757 (2026-12-26: efeito escrito como objeto passou a ser lido; entrou `caminhos_da_natureza`, cujo aprimoramento dá +5 em Sobrevivência. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor)."
     },
     {
       "id": "s9-6-nome-exato-adaga",

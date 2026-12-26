@@ -460,6 +460,12 @@ interface ExtractedItem {
   /** Target implied by the enclosing array element's `skill`/`attribute`. */
   elementTarget?: string
   /**
+   * Every skill the enclosing element names when its `skill` is a list
+   * (`{"skill": ["diplomacia", "intimidacao"], "value": 2}` is +2 in both).
+   * `elementTarget` is the first; {@link resolveTarget} picks the requested one.
+   */
+  elementTargets?: readonly string[]
+  /**
    * PT-BR terms implied by the enclosing array element's `type` (see
    * {@link EFFECT_TYPE_TERMS}), already normalized tokens.
    */
@@ -478,6 +484,7 @@ interface ExtractedItem {
 interface ElementContext {
   operation?: EffectOperation
   target?: string
+  targets?: readonly string[]
   typeTerms?: readonly string[]
   valueGate?: "modifier" | "non_modifier"
 }
@@ -535,6 +542,7 @@ function pushItem(
   }
   if (context?.operation !== undefined) item.elementOperation = context.operation
   if (context?.target !== undefined) item.elementTarget = context.target
+  if (context?.targets !== undefined) item.elementTargets = context.targets
   if (context?.typeTerms !== undefined) item.typeTerms = context.typeTerms
   if (context?.valueGate !== undefined) item.valueGate = context.valueGate
   out.push(item)
@@ -598,10 +606,47 @@ function walkValue(
   }
 
   if (typeof value === "object") {
-    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-      walkValue(nested, path.length > 0 ? `${path}.${key}` : key, key, context, vocabulary, out)
+    const record = value as Record<string, unknown>
+    const own = objectEffectContext(record, ownKey, vocabulary)
+    const inner = own ? mergeContext(context, own) : context
+    for (const [key, nested] of Object.entries(record)) {
+      walkValue(nested, path.length > 0 ? `${path}.${key}` : key, key, inner, vocabulary, out)
     }
   }
+}
+
+/**
+ * Context of an effect written as an object instead of an array element:
+ * `"skill_improvement": {"skill": "intimidacao", "value": 2}` means "+2
+ * Intimidação" exactly like `[{"type": "skill_improvement", ...}]`.
+ *
+ * Only records that name a `skill`/`pericia` AND say they are a modifier — an
+ * own `type`, or a key that is a modifier type (`skill_improvement`) or is a
+ * bonus/penalty record (`bonus`, `skill_bonus`, `stackable_bonus`, `skill_penalty`) — get
+ * one. `resistance: {"skill": "vontade"}` and `teste: {"pericia": …, "cd": 20}`
+ * stay key-driven: a saving throw or a CD is not a bonus.
+ */
+/**
+ * Keys that hold a single bonus/penalty record. Deliberately closed:
+ * `evita_penalidade: {"pericia": "cura", "penalidade_sem_item": -5}` removes a
+ * penalty, and claiming "-5 Cura" from it would invert the rule.
+ */
+const OBJECT_MODIFIER_KEY = /^(skill_|stackable_)?(bonus|penalty)$/
+
+function objectEffectContext(
+  record: Record<string, unknown>,
+  ownKey: string,
+  vocabulary: Vocabulary
+): ElementContext | undefined {
+  const skill = record["skill"] ?? record["pericia"]
+  if (typeof skill !== "string" && !Array.isArray(skill)) return undefined
+  const key = normalizeKey(ownKey)
+  const hasType = typeof record["type"] === "string"
+  const keyIsModifierType = key.length > 0 && isModifierType(key)
+  if (!hasType && !keyIsModifierType && !OBJECT_MODIFIER_KEY.test(key)) return undefined
+  // The key stands in for a missing `type` only when it is a known modifier
+  // type; otherwise no value gate is set (an unknown type would drop the number).
+  return elementContext(hasType || !keyIsModifierType ? record : { ...record, type: ownKey }, vocabulary)
 }
 
 function mergeContext(
@@ -612,6 +657,7 @@ function mergeContext(
   return {
     operation: inner.operation ?? outer.operation,
     target: inner.target ?? outer.target,
+    targets: inner.target !== undefined ? inner.targets : outer.targets,
     typeTerms: inner.typeTerms ?? outer.typeTerms,
     valueGate: inner.valueGate ?? outer.valueGate,
   }
@@ -853,6 +899,15 @@ function elementContext(
   if (typeof skill === "string") {
     const resolved = resolveTargetValue(skill, vocabulary)
     if (resolved) context.target = resolved
+  } else if (Array.isArray(skill)) {
+    const resolved = skill
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => resolveTargetValue(entry, vocabulary))
+      .filter((entry): entry is string => entry !== undefined)
+    if (resolved.length > 0) {
+      context.target = resolved[0]
+      if (resolved.length > 1) context.targets = resolved
+    }
   }
 
   if (context.target === undefined) {
@@ -950,7 +1005,8 @@ const TARGET_PREFIXES: readonly string[] = [
 function resolveTarget(
   item: ExtractedItem,
   vocabulary: Vocabulary,
-  inheritsElementTarget: boolean
+  inheritsElementTarget: boolean,
+  requested?: RequestedTarget
 ): string | undefined {
   const key = normalizeKey(item.ownKey)
 
@@ -967,7 +1023,16 @@ function resolveTarget(
     if (vocabulary.skills.has(key) || vocabulary.aliases.has(key)) return key
   }
 
-  return inheritsElementTarget ? item.elementTarget : undefined
+  if (!inheritsElementTarget) return undefined
+  // A list of skills (`["diplomacia", "intimidacao"]`) gives the value to each
+  // one: report the one the caller asked for, the first otherwise.
+  if (requested !== undefined && item.elementTargets !== undefined) {
+    for (const target of requested.all) {
+      const hit = item.elementTargets.find((candidate) => sameTarget(candidate, target))
+      if (hit !== undefined) return hit
+    }
+  }
+  return item.elementTarget
 }
 
 // ── Classification ───────────────────────────────────────────────────────────
@@ -1006,7 +1071,7 @@ function classifyItem(
     isBookkeepingLeaf(item.path) ||
     (column === "properties" && OBJECT_STAT_KEY.test(item.ownKey))
   const hedged = isHedged(item.rawText)
-  const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value))
+  const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value), requested)
   const operation = gatedOut ? "neutral" : detectOperation(item)
   const value = gatedOut || hedged ? undefined : item.value
 
