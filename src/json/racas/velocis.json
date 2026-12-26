@@ -4,7 +4,7 @@
   "description": "Povo-trovão velociraptor veloz e caçador implacável das savanas e florestas densas de Galrasia.",
   "size": "médio",
   "movement": 12,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "destreza": 2,

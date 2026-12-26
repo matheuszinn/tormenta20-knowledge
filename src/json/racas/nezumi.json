@@ -4,7 +4,7 @@
   "description": "Humanoides ratos sobreviventes nativos das ilhas de Tamu-ra, conhecidos pela resiliência, velocidade e engenho rústico.",
   "size": "pequeno",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "constituicao": 2,

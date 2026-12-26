@@ -2,7 +2,7 @@
   "id": "kobolds",
   "name": "Kobolds",
   "description": "Um personagem kobolds é um ajuntamento de pequenos répteis que agem e lutam em conjunto como uma única entidade engenhosa.",
-  "size": "pequeno",
+  "size": "médio",
   "movement": 9,
   "vision": "visao_no_escuro",
   "vision_range": null,

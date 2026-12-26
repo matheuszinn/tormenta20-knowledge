@@ -4,7 +4,7 @@
   "description": "Híbridos mecânico-orgânicos que combinam carne e componentes metálicos ou mecânicos em simbiose.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_no_escuro",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
     "carisma": -2,

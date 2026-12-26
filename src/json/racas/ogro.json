@@ -4,7 +4,7 @@
   "description": "Gigantescos e musculosos habitantes das montanhas e ermos artonianos com força avassaladora e compleição intimidadora.",
   "size": "grande",
   "movement": 9,
-  "vision": "visao_no_escuro",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "forca": 3,

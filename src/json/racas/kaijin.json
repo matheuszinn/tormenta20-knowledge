@@ -4,7 +4,7 @@
   "description": "Nascidos da contaminação da Tormenta em Tamu-ra, com couraças avermelhadas e força monstruosa, buscando honra ou redenção.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_no_escuro",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
     "forca": 2,

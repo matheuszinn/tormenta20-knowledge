@@ -4,7 +4,7 @@
   "description": "Humanoides hienídeos agressivos e gregários que caçam em matilhas implacáveis e respeitam a força.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
     "constituicao": 2,

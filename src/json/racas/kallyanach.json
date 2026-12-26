@@ -4,11 +4,9 @@
   "description": "Humanoides abençoados com sangue dracônico direto de Kallyadranoch, ostentando escamas, cauda e sopro elemental.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_no_escuro",
+  "vision": "normal",
   "vision_range": null,
-  "attribute_bonuses": {
-    "escolha": "+2 em um atributo ou +1 em dois atributos"
-  },
+  "attribute_bonuses": {},
   "skill_bonuses": [],
   "racial_abilities": [
     "heranca_draconica",

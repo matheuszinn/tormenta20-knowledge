@@ -3,7 +3,7 @@
   "name": "Harpia",
   "description": "Criaturas aladas predadoras com asas emplumadas e garras rapinantes nos pés, capazes de voar e aterrorizar com seus gritos estridentes.",
   "size": "médio",
-  "movement": 12,
+  "movement": 9,
   "vision": "visao_no_escuro",
   "vision_range": null,
   "attribute_bonuses": {

@@ -4,7 +4,7 @@
   "description": "Primos aquáticos dos elfos terrestres adaptados às profundezas do Grande Oceano, com brânquias e pele em tons oceânicos.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "destreza": 2,

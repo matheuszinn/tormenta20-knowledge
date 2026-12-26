@@ -4,13 +4,9 @@
   "description": "Povo serpentino com tronco humanoide e cauda de cobra em vez de pernas, sutis e ágeis no combate.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
-  "attribute_bonuses": {
-    "forca": 1,
-    "destreza": 1,
-    "constituicao": 1
-  },
+  "attribute_bonuses": {},
   "skill_bonuses": [],
   "racial_abilities": [
     "cauda",

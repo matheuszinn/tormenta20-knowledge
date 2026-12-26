@@ -4,7 +4,7 @@
   "description": "Humanoides com feições e asas de corvo de Tamu-ra, esgrimistas graciosos e ilusionistas naturais.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "visao_no_escuro",
   "vision_range": null,
   "attribute_bonuses": {
     "destreza": 2,

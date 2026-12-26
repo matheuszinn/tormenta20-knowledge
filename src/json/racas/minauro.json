@@ -4,7 +4,7 @@
   "description": "Descendentes da mistura de minotauros com humanos ou outras raças, mantendo chifres e determinação mas sem a fobia de labirintos.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
     "forca": 1,

@@ -2,7 +2,7 @@
   "id": "trog_anao",
   "name": "Trog Anão",
   "description": "Variante reptiliana menor dos trogs com a resistência obstinada dos anões e mau cheiro característico.",
-  "size": "pequeno",
+  "size": "médio",
   "movement": 6,
   "vision": "visao_no_escuro",
   "vision_range": null,

@@ -4,12 +4,9 @@
   "description": "Habitantes dos Reinos de Moreania abençoados pelos Doze Deuses Animais, com traços da herança de seu clã ancestral.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "normal",
   "vision_range": null,
-  "attribute_bonuses": {
-    "heranca": 1,
-    "outros_dois": 1
-  },
+  "attribute_bonuses": {},
   "skill_bonuses": [],
   "racial_abilities": [
     "heranca_moreau"

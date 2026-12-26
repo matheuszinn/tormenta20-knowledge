@@ -4,7 +4,7 @@
   "description": "Membros alados dos povos-trovão de Galrasia, sábios exploradores dos céus e observadores atentos da natureza.",
   "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "baixa_luminosidade",
   "vision_range": null,
   "attribute_bonuses": {
     "sabedoria": 2,

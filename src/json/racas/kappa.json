@@ -2,9 +2,9 @@
   "id": "kappa",
   "name": "Kappa",
   "description": "Espíritos aquáticos anfíbios com carapaça de tartaruga e prato d'água no topo da cabeça, travessos e leais a promessas.",
-  "size": "pequeno",
+  "size": "médio",
   "movement": 9,
-  "vision": "visao_na_penumbra",
+  "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
     "destreza": 2,
