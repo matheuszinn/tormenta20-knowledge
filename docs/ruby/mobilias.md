@@ -14,6 +14,7 @@ Acesso: `Tormenta20.mobilias` (`Tormenta20::Models::Mobilia`)
 | `effects` | Array | Efeitos mecânicos |
 | `preco` | Integer | Preço em T$ |
 | `comodo_alvo` | String | Cômodo em que deve ser instalada, ou `nil` |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

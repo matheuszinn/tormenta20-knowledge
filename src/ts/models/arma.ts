@@ -37,6 +37,10 @@ export class Arma extends BaseModel {
   /** JSON array of special property objects. */
   get properties(): unknown[] { return BaseModel.json(this._row.properties, []) }
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** Id in `municoes` of the ammunition this weapon fires, or `null`. */
+  get ammunition(): string | null { return (this._row.ammunition as string) ?? null }
+  /** `"disparo"` or `"arremesso"` for ranged weapons, else `null`. */
+  get rangedSubtype(): string | null { return (this._row.ranged_subtype as string) ?? null }
 
   /** `true` if the weapon has a range increment. */
   get isRanged(): boolean { return this.range !== null }
@@ -54,6 +58,7 @@ export class Arma extends BaseModel {
       id: this.id, name: this.name, category: this.category, price: this.price,
       damage: this.damage, damage_type: this.damageType, critical: this.critical,
       range: this.range, weight: this.weight, properties: this.properties,
+      ammunition: this.ammunition, ranged_subtype: this.rangedSubtype,
       description: this.description,
     }
   }

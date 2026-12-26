@@ -16,6 +16,7 @@ Anéis, amuletos, capas e outros acessórios mágicos com efeitos passivos ou at
 | `roll_max` | Integer / nil | Maior rolagem na tabela de tesouro |
 | `description` | String / nil | Descrição do item |
 | `efeito` | Hash | Efeitos mecânicos estruturados |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)

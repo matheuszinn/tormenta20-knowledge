@@ -15,6 +15,7 @@ import { Complicacao } from 'tormenta20'
 | `description` | `string \| null` | Descrição |
 | `categoria` | `string` | `geral` ou id de classe |
 | `effects` | `unknown[]` | Efeitos mecânicos |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

@@ -17,6 +17,9 @@ Acesso: `Tormenta20.armaduras` (`Tormenta20::Models::Armadura`)
 | `weight` | Float | Espaços |
 | `properties` | Array | Regras especiais |
 | `description` | String | Descrição |
+| `don_time` | String | Ação para vestir ou remover (`acao_completa`, `5_minutos`…) |
+| `sleep_fatigued` | Integer | 1 se dormir com ela deixa fatigado |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

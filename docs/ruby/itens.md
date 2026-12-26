@@ -15,6 +15,7 @@ Acesso: `Tormenta20.itens` (`Tormenta20::Models::Item`)
 | `weight` | Float | Espaços, ou `nil` |
 | `description` | String | Descrição |
 | `effects` | Hash | Demais dados do item (efeito, duração, etc.) |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

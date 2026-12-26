@@ -102,9 +102,9 @@ describe("tools/list", () => {
       "verbose",
     ])
     expect(searchKnowledge.additionalProperties).toBe(false)
-    // The 32 usable types are published as an enum; the reserved one is not.
+    // The 33 usable types are published as an enum; the reserved one is not.
     const typeEnum: string[] = searchKnowledge.properties.types.items.enum
-    expect(typeEnum).toHaveLength(32)
+    expect(typeEnum).toHaveLength(33)
     expect(typeEnum).toContain("pericia")
     expect(typeEnum).toContain("tabela")
     expect(typeEnum).toContain("criatura")

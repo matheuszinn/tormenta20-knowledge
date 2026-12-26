@@ -24,6 +24,7 @@ import { Divindade } from 'tormenta20'
 | `rank` | `"maior" \| "menor"` | Posição no Panteão |
 | `natureza` | `string \| null` | Natureza do deus menor |
 | `statusDivino` | `number \| null` | Status divino (1–5) do deus menor |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

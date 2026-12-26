@@ -59,7 +59,7 @@ export interface ToolDefinition {
   inputSchema: JsonSchemaObject
 }
 
-/** The 32 usable `EntityType` values, comma separated, for the descriptions. */
+/** The usable `EntityType` values (one per registry table), comma separated, for the descriptions. */
 const TYPE_LIST = USABLE_ENTITY_TYPES.join(", ")
 
 /** The entity types with an effect payload, comma separated, for `search_effects`. */
@@ -111,7 +111,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
     title: "Buscar entidades na base de Tormenta20",
     description: [
       "Busca entidades por nome, descrição, efeitos estruturados e índice remissivo (busca lexical, sem acentos e sem caixa).",
-      `Tipos aceitos em \`types\` (32): ${TYPE_LIST}.`,
+      `Tipos aceitos em \`types\` (${USABLE_ENTITY_TYPES.length}): ${TYPE_LIST}.`,
       "`criatura` cobre todas as fichas de ameaças, inclusive NPCs; `npc` não existe como tipo e é recusado.",
       "`verbose: false` (padrão) devolve o envelope compacto com a descrição cortada em 200 caracteres e no máximo 3 fontes por resultado — `sourcesTruncated: true` aparece quando o corte acontece; `verbose: true` devolve a descrição inteira e todas as fontes.",
       "`matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`, `structured`, `index` (índice remissivo = pista de localização, não confirmação).",
@@ -151,7 +151,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
     title: "Obter uma entidade pelo identificador",
     description: [
       "Busca determinística por `id` estável (não passa por ranking): devolve a entidade completa, sem truncar descrição nem fontes.",
-      `Tipos aceitos em \`type\` (32): ${TYPE_LIST}.`,
+      `Tipos aceitos em \`type\` (${USABLE_ENTITY_TYPES.length}): ${TYPE_LIST}.`,
       "Use depois de uma busca compacta, para pagar o detalhe só na entidade que importa.",
       "`found: true` traz `entity` com `id`, `type`, `name`, `description` inteira, `sources` completas (livro, abreviação, página e rótulo formatado) e `matchedBy` (vazio: uma consulta por id não é um casamento de busca).",
       "`found: false` significa que a base não contém a entidade — é dado, não erro. Nesse caso a resposta traz uma `note` em PT-BR.",

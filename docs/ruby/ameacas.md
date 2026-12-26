@@ -31,6 +31,7 @@ Acesso: `Tormenta20.ameacas` (`Tormenta20::Models::Ameaca`)
 | `description` | String | Descrição |
 | `familiar` | String | Benefício como familiar, ou `nil` |
 | `parceiro` | Hash / nil | Benefícios como parceiro: `{ tipo, restricao, iniciante, veterano, mestre }` |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

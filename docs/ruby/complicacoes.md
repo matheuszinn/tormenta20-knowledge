@@ -13,6 +13,7 @@ Acesso: `Tormenta20.complicacoes` (`Tormenta20::Models::Complicacao`)
 | `description` | String | Descrição |
 | `categoria` | String | `geral` ou id de classe |
 | `effects` | Array | Efeitos mecânicos |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

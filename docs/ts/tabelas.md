@@ -15,6 +15,7 @@ Tabelas de referência do livro (resultados de teste, listas de rolagem, progres
 | `description` | `string \| null` | Para que a tabela serve |
 | `headers` | `string[]` | Rótulos das colunas |
 | `rows` | `unknown[][]` | Linhas da tabela |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries

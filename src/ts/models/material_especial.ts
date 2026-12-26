@@ -15,6 +15,10 @@ const TABLE = "materiais_especiais"
  */
 export class MaterialEspecial extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** What the material looks like, or `null`. */
+  get appearance(): string | null { return (this._row.appearance as string) ?? null }
+  /** Where the material comes from, or `null`. */
+  get origin(): string | null { return (this._row.origin as string) ?? null }
   /** JSON array of equipment types this material can be used for. */
   get applicableTo(): unknown[] { return BaseModel.json(this._row.applicable_to, []) }
   /** JSON object with price modifier data (multiplier or flat bonus). */
@@ -34,7 +38,7 @@ export class MaterialEspecial extends BaseModel {
     return {
       id: this.id, name: this.name, description: this.description,
       applicable_to: this.applicableTo, price_modifier: this.priceModifier, effects: this.effects,
-      typed_effects: this.typedEffects,
+      typed_effects: this.typedEffects, appearance: this.appearance, origin: this.origin,
     }
   }
 

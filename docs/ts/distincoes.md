@@ -17,6 +17,7 @@ import { Distincao } from 'tormenta20'
 | `marcaNome` | `string \| null` | Nome da Marca da Distinção |
 | `marcaDescricao` | `string \| null` | Efeito da Marca |
 | `nivelMinimo` | `number` | Nível mínimo (padrão 5) |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

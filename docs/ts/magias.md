@@ -22,6 +22,7 @@ import { Magia, type MagiaType, type MagiaSchool } from 'tormenta20'
 | `counterspell` | `string \| null` | ID da contramagia |
 | `enhancements` | `unknown[]` | Aprimoramentos disponíveis |
 | `effects` | `unknown[]` | Efeitos mecânicos |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries

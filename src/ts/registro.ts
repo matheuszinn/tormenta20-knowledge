@@ -40,6 +40,15 @@ export interface EntradaTabela {
   readonly seed: ModoDeSeed
   /** Só nas tabelas `simples`: coluna → valor quando o JSON omite a chave. */
   readonly colunas?: Readonly<Record<string, unknown>>
+  /** Chave do JSON → coluna para onde o seeder a leva (não vai para `data`). */
+  readonly chavesTransformadas: Readonly<Record<string, string>>
+  /** Chave do JSON → por que ela não é guardada (não vai para `data`). */
+  readonly chavesIgnoradas: Readonly<Record<string, string>>
+  /**
+   * O seeder da tabela monta o próprio `data` (poderes, itens, regras). As
+   * outras recebem as sobras do JSON na passada geral (`preencherSobras`).
+   */
+  readonly dataPropria: boolean
 }
 
 /** Caminho do registro dentro do pacote. */
@@ -47,6 +56,11 @@ export const REGISTRO_PATH = join(findPackageRoot(), "src", "schema", "tabelas.j
 
 function fail(message: string): never {
   throw new Error(`registro de tabelas (${REGISTRO_PATH}): ${message}`)
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) &&
+    Object.values(value).every((v) => typeof v === "string")
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -75,6 +89,10 @@ function carregar(): readonly EntradaTabela[] {
         fail(`${onde}: tabela simples precisa de \`colunas\``)
       }
       if (e.seed === "proprio" && temColunas) fail(`${onde}: \`colunas\` só vale para tabela simples`)
+      for (const k of ["chavesTransformadas", "chavesIgnoradas"]) {
+        if (e[k] !== undefined && !isStringRecord(e[k])) fail(`${onde}.${k} precisa ser objeto chave → texto`)
+      }
+      if (e.dataPropria !== undefined && typeof e.dataPropria !== "boolean") fail(`${onde}.dataPropria precisa ser booleano`)
       return Object.freeze({
         tabela: e.tabela as string,
         tipo: e.tipo as EntityType,
@@ -84,6 +102,9 @@ function carregar(): readonly EntradaTabela[] {
         colunasDeEfeito: Object.freeze([...(e.colunasDeEfeito as string[])]),
         seed: e.seed as ModoDeSeed,
         ...(temColunas ? { colunas: Object.freeze({ ...(e.colunas as Record<string, unknown>) }) } : {}),
+        chavesTransformadas: Object.freeze({ ...((e.chavesTransformadas ?? {}) as Record<string, string>) }),
+        chavesIgnoradas: Object.freeze({ ...((e.chavesIgnoradas ?? {}) as Record<string, string>) }),
+        dataPropria: e.dataPropria === true,
       })
     }),
   )

@@ -22,6 +22,9 @@ import { Arma } from 'tormenta20'
 | `properties` | `unknown[]` | Habilidades da arma e regras especiais |
 | `description` | `string \| null` | Descrição |
 | `isRanged / isMelee` | `boolean` | Atalhos |
+| `ammunition` | string \| null | Id em `municoes` da munição que a arma dispara |
+| `rangedSubtype` | string \| null | `disparo` ou `arremesso`, nas armas de ataque à distância |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

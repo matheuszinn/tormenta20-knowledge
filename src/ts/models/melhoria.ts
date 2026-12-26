@@ -17,6 +17,12 @@ const TABLE = "melhorias"
  */
 export class Melhoria extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** Melhorias required before this one (ids, or a free-text requirement). */
+  get prerequisites(): string[] { return BaseModel.json(this._row.prerequisites, []) }
+  /** Ids of melhorias that cannot share an item with this one. */
+  get incompatibleWith(): string[] { return BaseModel.json(this._row.incompatible_with, []) }
+  /** Item restriction (e.g. `{ tipo: "armadura_pesada" }`), or `null`. */
+  get restriction(): Record<string, unknown> | null { return BaseModel.json(this._row.restriction, null) }
   /** JSON array of equipment types this melhoria can be applied to. */
   get applicableTo(): unknown[] { return BaseModel.json(this._row.applicable_to, []) }
   /**
@@ -42,6 +48,7 @@ export class Melhoria extends BaseModel {
       id: this.id, name: this.name, description: this.description,
       applicable_to: this.applicableTo, price: this.price,
       efeito: this.efeito, effects: this.effects,
+      prerequisites: this.prerequisites, incompatible_with: this.incompatibleWith, restriction: this.restriction,
     }
   }
 

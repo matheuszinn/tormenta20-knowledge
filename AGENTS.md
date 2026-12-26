@@ -46,7 +46,8 @@ This is its own project, not a mirror: it started as a fork and keeps pulling ne
 - Conflicts keep **our** value. A field where upstream is right goes in `upstream/regras.json` with a `motivo`; never hand-patch the result, the next sync would undo it.
 - `upstream/DIVERGENCIAS.md` is generated. Do not edit it.
 - Same content, two shapes: `efeito` is ours (keyed object), `effects` is upstream's (typed list). `melhorias`, `encantamentos` and `acessorios_magicos` have both columns; `materiais_especiais` has `effects` (ours) and `typed_effects`. Never copy one into the other.
-- Leftover keys without a column go to `poderes.data` / `itens.data`, so no field is lost silently.
+- Leftover keys without a column go to the table's `data` column, so no field is lost silently. Every registry table has one: `poderes`, `itens` and `regras` build it in their own seeder (`dataPropria`); the rest get it from the shared pass (`preencherSobras` in TS, `fill_leftovers` in Ruby), which skips column names, `page`/`pagina` and the keys the registry lists under `chavesTransformadas`/`chavesIgnoradas`.
+- Rule for a new key: give it a column when nearly every record has it or it is worth filtering on; otherwise leave it in `data` and add it to `SOBRAS_CONHECIDAS` in `spec/ts/seeder_cobertura_chaves.test.ts` (the spec fails on any unlisted leftover).
 
 ## Knowledge Engine, MCP, REST — the contract
 

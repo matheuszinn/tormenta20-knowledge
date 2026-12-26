@@ -2,7 +2,7 @@
  * Programmatic search API for the Knowledge Engine (SPEC §5.2 / §5.3).
  *
  * Etapa 2 scope:
- * - accent/case-insensitive lexical search over the 32 entity tables;
+ * - accent/case-insensitive lexical search over the entity tables of the registry;
  * - deterministic `getEntity` lookup by ID (no ranking);
  * - `matchedBy` populated with the channels that hit;
  * - no `score`, no `evidence`, no LLM/embeddings (Etapas 3+/4+).
@@ -17,6 +17,7 @@ import { IndiceRemissivo } from "../models/indice_remissivo.js"
 import { Arma } from "../models/arma.js"
 import { Armadura } from "../models/armadura.js"
 import { Escudo } from "../models/escudo.js"
+import { Municao } from "../models/municao.js"
 import { Item } from "../models/item.js"
 import { Melhoria } from "../models/melhoria.js"
 import { Encantamento } from "../models/encantamento.js"
@@ -99,6 +100,7 @@ export const TABLE_TO_MODEL: Readonly<Record<string, SearchableModelCtor>> = Obj
   armas: Arma as unknown as SearchableModelCtor,
   armaduras: Armadura as unknown as SearchableModelCtor,
   escudos: Escudo as unknown as SearchableModelCtor,
+  municoes: Municao as unknown as SearchableModelCtor,
   itens: Item as unknown as SearchableModelCtor,
   melhorias: Melhoria as unknown as SearchableModelCtor,
   encantamentos: Encantamento as unknown as SearchableModelCtor,

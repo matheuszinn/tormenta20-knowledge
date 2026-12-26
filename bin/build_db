@@ -67,6 +67,7 @@ def main
   seed_condicoes(db)
   seed_pericias(db)
   seed_tabelas(db)
+  fill_leftovers(db)
   seed_indice_remissivo(db)
 
   db.close
@@ -339,7 +340,8 @@ def seed_armaduras(db)
     properties = data["especial"].then { |s| s.nil? ? [] : [s] }
 
     db.execute(
-      "INSERT INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, don_time, " \
+      "sleep_fatigued, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -349,6 +351,8 @@ def seed_armaduras(db)
         data["penalidade_armadura"] || 0,
         data["espacos"],
         properties.to_json,
+        data["vestir_remover"],
+        data["dormir_fatigado"] ? 1 : 0,
         data["description"],
         livro_id_of(data)
       ]
@@ -377,7 +381,7 @@ def seed_armas(db)
 
     db.execute(
       "INSERT INTO armas (id, name, category, price, damage, damage_type, critical, range, purpose, grip, weight, properties, " \
-      "description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "ammunition, ranged_subtype, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -391,6 +395,8 @@ def seed_armas(db)
         data["empunhadura"],
         data["espacos"],
         properties.to_json,
+        data["municao"],
+        data["subtipo_distancia"],
         data["description"],
         livro_id_of(data)
       ]
@@ -450,8 +456,12 @@ end
 
 def seed_escudos(db)
   import_json_files(db, "equipamentos/escudos", "escudos",
-                    %w[id name price defense_bonus armor_penalty weight properties description],
+                    %w[id name category price defense_bonus armor_penalty weight properties attack don_time
+                       description],
                     transform: lambda { |data|
+                      data["category"] = data["categoria"]
+                      data["attack"] = data["ataque"]
+                      data["don_time"] = data["vestir_remover"]
                       data["price"] ||= data.delete("preco")
                       data["defense_bonus"] ||= data.delete("bonus_defesa") || 0
                       data["armor_penalty"] ||= data.delete("penalidade_armadura") || 0
@@ -463,13 +473,15 @@ end
 
 def seed_materiais_especiais(db)
   import_json_files(db, "itens_superiores/materiais_especiais", "materiais_especiais",
-                    %w[id name description applicable_to price_modifier effects typed_effects],
+                    %w[id name description applicable_to price_modifier effects typed_effects appearance origin],
                     transform: lambda { |data|
                       # Mirror src/ts/seeder.ts key mapping.
                       data["applicable_to"] ||= []
                       data["price_modifier"] = data["precos_adicionais"] || data["price_modifier"] || {}
                       data["typed_effects"] = data["effects"] || {}
                       data["effects"] = data["efeitos"] || {}
+                      data["appearance"] = data["aparencia"]
+                      data["origin"] = data["origem"]
                       data
                     })
 end
@@ -484,7 +496,8 @@ def seed_melhorias(db)
     next if data["id"].nil?
 
     db.execute(
-      "INSERT INTO melhorias (id, name, description, applicable_to, price, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO melhorias (id, name, description, applicable_to, price, efeito, effects, prerequisites, " \
+      "incompatible_with, restriction, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -493,6 +506,11 @@ def seed_melhorias(db)
         data["price"],
         (data["efeito"] || {}).to_json,
         (data["effects"] || []).to_json,
+        # Os arquivos usam as duas grafias (nenhum traz as duas) e às vezes um
+        # texto solto em vez de lista; a coluna é sempre lista.
+        [data["prerequisitos"] || data["prerequisites"] || []].flatten.to_json,
+        (data["incompativel_com"] || []).to_json,
+        data["restricao"]&.to_json,
         livro_id_of(data)
       ]
     )
@@ -516,7 +534,7 @@ def seed_encantamentos(db)
 
     db.execute(
       "INSERT INTO encantamentos (id, name, description, categoria, escudo_only, conta_como_dois, maldicao, " \
-      "prerequisitos, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "prerequisitos, efeito, effects, aplica_se_a, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -528,6 +546,7 @@ def seed_encantamentos(db)
         (data["prerequisitos"] || []).to_json,
         (data["efeito"] || {}).to_json,
         (data["effects"] || []).to_json,
+        data["aplica_se_a"],
         livro_id_of(data)
       ]
     )
@@ -677,6 +696,41 @@ end
 
 def seed_livros(db)
   import_json_files(db, "livros", "livros", %w[id nome nome_curto])
+end
+
+# Chaves que nenhuma tabela guarda em `data`: vão para o `indice_remissivo`.
+CHAVES_DO_INDICE = %w[page pagina].freeze
+
+# Sobras do JSON em `<tabela>.data`, para toda tabela do registro sem
+# `dataPropria`. Roda depois da carga, sobre os mesmos arquivos que cada seeder
+# lê, e grava toda chave de primeiro nível que não é coluna, não foi
+# transformada (`chavesTransformadas`) nem ignorada (`chavesIgnoradas`).
+# Igual a `preencherSobras` em src/ts/seeder.ts.
+def fill_leftovers(db)
+  REGISTRO_TABELAS.each do |entry|
+    next if entry["dataPropria"]
+
+    dir = File.join(JSON_BASE_PATH, entry["pasta"])
+    next unless Dir.exist?(dir)
+
+    table = entry["tabela"]
+    columns = db.execute("PRAGMA table_info(#{table})").map { |info| info[1] }
+    known = columns + CHAVES_DO_INDICE +
+            (entry["chavesTransformadas"] || {}).keys + (entry["chavesIgnoradas"] || {}).keys
+    pattern = entry["recursiva"] ? File.join(dir, "**", "*.json") : File.join(dir, "*.json")
+    Dir.glob(pattern).each do |file|
+      data = JSON.parse(File.read(file))
+      next unless data["id"].is_a?(String) && !data["id"].empty?
+
+      sobras = leftovers(data, known)
+      next if sobras.empty?
+
+      db.execute("UPDATE #{table} SET data = ? WHERE id = ?", [sobras.to_json, data["id"]])
+      raise "#{table}: sobras de #{data["id"]} sem linha no banco" unless db.changes == 1
+    rescue StandardError => e
+      import_error!(file, e)
+    end
+  end
 end
 
 def register_indice_remissivo(db, data, table)

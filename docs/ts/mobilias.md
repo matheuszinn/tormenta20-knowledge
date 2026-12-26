@@ -16,6 +16,7 @@ import { Mobilia } from 'tormenta20'
 | `effects` | `unknown[]` | Efeitos mecânicos |
 | `preco` | `number \| null` | Preço em T$ |
 | `comodoAlvo` | `string \| null` | Cômodo em que deve ser instalada |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

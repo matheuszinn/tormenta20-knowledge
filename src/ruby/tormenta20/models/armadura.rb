@@ -88,6 +88,8 @@ module Tormenta20
           armor_penalty: armor_penalty,
           weight: weight,
           properties: properties,
+          don_time: don_time,
+          sleep_fatigued: sleep_fatigued == 1,
           description: description
         }.compact
       end

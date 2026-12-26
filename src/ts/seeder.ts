@@ -2,7 +2,7 @@ import Database from "better-sqlite3"
 import { readdirSync, readFileSync, rmSync, statSync } from "fs"
 import { join, dirname } from "path"
 import { fileURLToPath } from "url"
-import { TABELAS_SIMPLES } from "./registro.js"
+import { REGISTRO, TABELAS_SIMPLES } from "./registro.js"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const JSON_DIR = join(__dirname, "../../src/json")
@@ -227,6 +227,7 @@ export function seed(): void {
   seedTabelas(db, insert)
   seedLivros(db, insert)
   seedItensmagicos(db, insert)
+  preencherSobras(db)
   seedIndiceRemissivo()
 
   db.pragma("foreign_keys = ON")
@@ -490,6 +491,8 @@ export function mapArma(a: Record<string, unknown>): RecordArmaRow {
     grip: a.empunhadura ?? null,
     weight: a.espacos ?? 0,
     properties,
+    ammunition: a.municao ?? null,
+    ranged_subtype: a.subtipo_distancia ?? null,
     description: a.description ?? null,
     livro_id: livroIdOf(a),
   }
@@ -546,6 +549,11 @@ export function mapMelhoria(m: Record<string, unknown>): RecordMelhoriaRow {
     // `efeito` is our free-form object; `effects` is the upstream's typed list.
     efeito: m.efeito ?? {},
     effects: m.effects ?? [],
+    // Os arquivos usam as duas grafias (nenhum traz as duas) e às vezes um
+    // texto solto em vez de lista; a coluna é sempre lista.
+    prerequisites: [m.prerequisitos ?? m.prerequisites ?? []].flat(),
+    incompatible_with: m.incompativel_com ?? [],
+    restriction: jsonOrNull(m.restricao),
     livro_id: livroIdOf(m),
   }
 }
@@ -564,6 +572,8 @@ export function mapArmadura(a: Record<string, unknown>): RecordArmaduraRow {
     armor_penalty: a.penalidade_armadura ?? a.armor_penalty ?? 0,
     weight: a.espacos ?? null,
     properties: a.especial == null ? [] : [a.especial],
+    don_time: a.vestir_remover ?? null,
+    sleep_fatigued: a.dormir_fatigado ? 1 : 0,
     description: a.description ?? null,
     livro_id: livroIdOf(a),
   }
@@ -573,11 +583,14 @@ export function mapArmadura(a: Record<string, unknown>): RecordArmaduraRow {
 export function mapEscudo(e: Record<string, unknown>): RecordEscudoRow {
   return {
     id: e.id, name: e.name,
+    category: e.categoria ?? null,
     price: e.preco ?? null,
     defense_bonus: e.bonus_defesa ?? e.defense_bonus ?? 0,
     armor_penalty: e.penalidade_armadura ?? e.armor_penalty ?? 0,
     weight: e.espacos ?? null,
     properties: e.properties ?? (e.especial == null ? [] : [e.especial]),
+    attack: jsonOrNull(e.ataque),
+    don_time: e.vestir_remover ?? null,
     description: e.description ?? null,
     livro_id: livroIdOf(e),
   }
@@ -611,6 +624,7 @@ function seedItensSuperiores(db: Database.Database, insert: ReturnType<typeof Da
     id: m.id, name: m.name, description: m.description ?? null,
     applicable_to: m.applicable_to ?? [], price_modifier: m.precos_adicionais ?? m.price_modifier ?? {},
     effects: m.efeitos ?? {}, typed_effects: m.effects ?? {},
+    appearance: m.aparencia ?? null, origin: m.origem ?? null,
     livro_id: livroIdOf(m),
   })))
   materiais.forEach((m) => registerIndiceRemissivo(db, m, "materiais_especiais"))
@@ -628,6 +642,7 @@ function seedItensSuperiores(db: Database.Database, insert: ReturnType<typeof Da
     maldicao: e.maldicao ? 1 : 0,
     prerequisitos: e.prerequisitos ?? [],
     efeito: e.efeito ?? {}, effects: e.effects ?? [],
+    aplica_se_a: e.aplica_se_a ?? null,
     livro_id: livroIdOf(e),
   })))
   encantamentos.forEach((e) => registerIndiceRemissivo(db, e, "encantamentos"))
@@ -765,6 +780,43 @@ function seedAmeacas(db: Database.Database, insert: ReturnType<typeof Database.p
   const ameacas = loadJsonFiles<Record<string, unknown>>(join(JSON_DIR, "ameacas"))
   insert("ameacas", ameacas.map(mapAmeaca))
   ameacas.forEach((a) => registerIndiceRemissivo(db, a, "ameacas"))
+}
+
+/** Chaves que nenhuma tabela guarda em `data`: vão para o `indice_remissivo`. */
+const CHAVES_DO_INDICE = ["page", "pagina"]
+
+/**
+ * Sobras do JSON em `<tabela>.data`, para toda tabela do registro sem
+ * `dataPropria`. Roda depois da carga, sobre os mesmos arquivos que cada seeder
+ * lê, e grava toda chave de primeiro nível que não é coluna, não foi
+ * transformada (`chavesTransformadas`) nem ignorada (`chavesIgnoradas`).
+ * Igual a `fill_leftovers` em bin/build_db.
+ */
+function preencherSobras(db: Database.Database): void {
+  for (const entrada of REGISTRO) {
+    if (entrada.dataPropria) continue
+    const dir = join(JSON_DIR, entrada.pasta)
+    if (!existsDir(dir)) continue
+    const colunas = (db.prepare(`PRAGMA table_info(${entrada.tabela})`).all() as Array<{ name: string }>).map((c) => c.name)
+    const conhecidas = [
+      ...colunas, ...CHAVES_DO_INDICE,
+      ...Object.keys(entrada.chavesTransformadas), ...Object.keys(entrada.chavesIgnoradas),
+    ]
+    const update = db.prepare(`UPDATE ${entrada.tabela} SET data = ? WHERE id = ?`)
+    const registros = entrada.recursiva
+      ? loadJsonFiles<Record<string, unknown>>(dir)
+      : loadJsonDir<Record<string, unknown>>(dir)
+    db.transaction(() => {
+      for (const registro of registros) {
+        if (typeof registro.id !== "string" || registro.id === "") continue
+        const sobras = leftovers(registro, conhecidas)
+        if (Object.keys(sobras).length === 0) continue
+        if (update.run(JSON.stringify(sobras), registro.id).changes !== 1) {
+          throw new Error(`${entrada.tabela}: sobras de ${registro.id} sem linha no banco`)
+        }
+      }
+    })()
+  }
 }
 
 function seedIndiceRemissivo(): void {

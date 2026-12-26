@@ -37,7 +37,7 @@ const METADADOS = new Set(["indice_remissivo", "livros"])
  * registro. `npc` é reservado e não tem tabela.
  */
 const UNION_SEM_NPC: Record<Exclude<EntityType, "npc">, true> = {
-  arma: true, armadura: true, escudo: true, item: true, melhoria: true, encantamento: true,
+  arma: true, armadura: true, escudo: true, municao: true, item: true, melhoria: true, encantamento: true,
   material_especial: true, pocao: true, acessorio_magico: true, magia: true, poder: true,
   classe: true, origem: true, raca: true, divindade: true, condicao: true, regra: true,
   pericia: true, tabela: true, criatura: true, distincao: true, classe_variante: true,

@@ -17,6 +17,7 @@ import { EsotericoMagico } from 'tormenta20'
 | `rollMin / rollMax` | `number \| null` | Faixa na tabela de tesouro |
 | `description` | `string \| null` | Descrição |
 | `effects` | `unknown[]` | Efeitos mecânicos |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

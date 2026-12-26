@@ -15,6 +15,7 @@ Acesso: `Tormenta20.distincoes` (`Tormenta20::Models::Distincao`)
 | `marca_nome` | String | Nome da Marca da Distinção |
 | `marca_descricao` | String | Efeito da Marca |
 | `nivel_minimo` | Integer | Nível mínimo (veterano = 5) |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

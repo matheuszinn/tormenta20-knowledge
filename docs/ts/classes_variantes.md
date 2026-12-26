@@ -15,6 +15,7 @@ import { ClasseVariante } from 'tormenta20'
 | `baseClassId` | `string` | Id da classe base |
 | `description` | `string \| null` | Descrição |
 | `diffs` | `unknown[]` | Diferenças por nível: `{ nivel, remove, adiciona }` |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

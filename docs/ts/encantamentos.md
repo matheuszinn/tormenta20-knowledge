@@ -19,6 +19,8 @@ Encantamentos mágicos aplicáveis a armas, armaduras e escudos, esotéricos e a
 | `prerequisitos` | `unknown[]` | IDs de encantamentos exigidos |
 | `efeito` | `Record<string, unknown>` | Efeitos mecânicos estruturados |
 | `maldicao` | `boolean` | É maldição |
+| `aplicaSeA` | string \| null | Tipo de item quando não é arma nem armadura (ex.: `vestuário`) |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries

@@ -11,15 +11,23 @@ import { REGISTRO } from "../../src/ts/registro.js"
  * Para cada pasta lida por um seeder, toda chave de primeiro nível dos arquivos
  * tem de cair num destes casos:
  *   1. é o nome de uma coluna da tabela (lido do banco gerado, via PRAGMA);
- *   2. tem uma transformação conhecida no seeder (`transformadas`);
- *   3. a tabela guarda as sobras numa coluna `data` (`sobrasEmData`);
- *   4. é ignorada de propósito, com o motivo escrito (`ignoradas`);
- *   5. é uma perda conhecida ainda sem destino (`PERDAS_CONHECIDAS_A_DECIDIR`).
- * Qualquer outra chave — uma chave nova do upstream, por exemplo — falha.
+ *   2. tem uma transformação conhecida no seeder (`chavesTransformadas` no registro);
+ *   3. é ignorada de propósito, com o motivo escrito (`chavesIgnoradas` no registro);
+ *   4. vai para a coluna `data` da tabela (as sobras).
+ *
+ * As sobras são conferidas no banco: cada uma tem de estar em `<tabela>.data`
+ * com o mesmo valor do JSON. E a lista de sobras de cada tabela fica fixada em
+ * `SOBRAS_CONHECIDAS`, para que uma chave nova (do upstream, por exemplo) seja
+ * notada: o teste falha e quem a trouxe decide se ela ganha coluna ou fica em
+ * `data`. Ganha coluna o campo que aparece em quase todos os registros ou que
+ * serve de filtro; o resto fica em `data`.
  *
  * O teste não verifica que o seeder de fato lê uma chave com nome de coluna; só
  * que ela tem para onde ir. `page`/`pagina` valem para todas as pastas: os dois
  * seeders as levam ao `indice_remissivo` (`registerIndiceRemissivo`).
+ *
+ * Tabelas com `dataPropria` (poderes, itens, regras) montam o `data` no próprio
+ * seeder; para elas só vale a regra geral de que toda sobra vai para `data`.
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -38,110 +46,41 @@ interface Fonte {
   /** O seeder desce nas subpastas. */
   recursiva: boolean
   tabela: string
-  /** O seeder guarda toda chave sem coluna em `<tabela>.data` (função `leftovers`). */
-  sobrasEmData?: boolean
+  /** O seeder monta o próprio `data` (função `leftovers`). */
+  dataPropria: boolean
   /** Chave → para onde o seeder a leva. */
-  transformadas?: Record<string, string>
+  transformadas: Readonly<Record<string, string>>
   /** Chave → por que ela não é guardada. */
-  ignoradas?: Record<string, string>
+  ignoradas: Readonly<Record<string, string>>
 }
 
-type Extras = Omit<Fonte, "pasta" | "recursiva" | "tabela">
-
-const IGNORA_TYPE_CONSTANTE = { type: "constante da pasta; a tabela já diz o tipo" }
-
-/**
- * O que só este teste sabe de cada tabela. Pasta, recursão e tabela vêm do
- * registro (`src/schema/tabelas.json`); uma tabela nova do registro entra aqui
- * sem extras e passa a ser conferida sozinha.
- */
-const EXTRAS: Record<string, Extras> = {
-  poderes: { sobrasEmData: true },
-  magias: {
-    transformadas: {
-      target: "target_amount / target_up_to / target_type",
-      resistance: "resistance_effect / resistance_skill",
-      effect_details: "effect_shape / effect_dimension / effect_size / effect_other_details",
-      extra_costs: "extra_costs_material_component / _material_cost / _pm_debuff / _pm_sacrifice",
-    },
-    ignoradas: {
-      // Só palavra_primordial.json, com valor null: nada se perde. A grafia certa é `counterspell`.
-      counterspel: "grafia errada de counterspell, sempre null",
-    },
-  },
-  armas: {
-    transformadas: {
-      proficiencia: "category (ARMA_CATEGORY_MAP)",
-      preco: "price", dano: "damage", tipo_dano: "damage_type", critico: "critical",
-      alcance: "range", proposito: "purpose", empunhadura: "grip", espacos: "weight",
-      habilidades: "properties", especial: "properties",
-    },
-    ignoradas: IGNORA_TYPE_CONSTANTE,
-  },
-  armaduras: {
-    transformadas: {
-      categoria: "category", preco: "price", bonus_defesa: "defense_bonus",
-      penalidade_armadura: "armor_penalty", espacos: "weight", especial: "properties",
-    },
-    ignoradas: IGNORA_TYPE_CONSTANTE,
-  },
-  escudos: {
-    transformadas: {
-      preco: "price", bonus_defesa: "defense_bonus", penalidade_armadura: "armor_penalty",
-      espacos: "weight", especial: "properties",
-    },
-    ignoradas: IGNORA_TYPE_CONSTANTE,
-  },
-  itens: { sobrasEmData: true },
-  materiais_especiais: {
-    transformadas: { precos_adicionais: "price_modifier", efeitos: "effects", effects: "typed_effects" },
-    ignoradas: { type: "constante \"material_especial\" em todos os arquivos" },
-  },
-  melhorias: {
-    transformadas: { categoria: "applicable_to" },
-    ignoradas: { type: "constante \"melhoria\" em todos os arquivos" },
-  },
-  encantamentos: { ignoradas: { type: "constante \"encantamento\" em todos os arquivos" } },
-  ameacas: { transformadas: { atributos: "for / des / con / int / sab / car" } },
-  regras: { sobrasEmData: true },
-}
-
-/** livros é metadado (fora do registro), mas um seeder o lê de src/json/livros. */
+/** livros é metadado (fora do registro) e não tem `data`, mas um seeder o lê de src/json/livros. */
 const FONTES: Fonte[] = [
-  ...REGISTRO.map((e) => ({ pasta: e.pasta, recursiva: e.recursiva, tabela: e.tabela, ...EXTRAS[e.tabela] })),
-  { pasta: "livros", recursiva: false, tabela: "livros" },
+  ...REGISTRO.map((e) => ({
+    pasta: e.pasta, recursiva: e.recursiva, tabela: e.tabela, dataPropria: e.dataPropria,
+    transformadas: e.chavesTransformadas, ignoradas: e.chavesIgnoradas,
+  })),
+  { pasta: "livros", recursiva: false, tabela: "livros", dataPropria: false, transformadas: {}, ignoradas: {} },
 ]
 
 /**
- * Chaves que existem no JSON e hoje não chegam ao banco. O destino delas
- * (coluna nova, `data`, ou descartar de vez) ainda não foi decidido; ficam aqui
- * para o teste passar hoje e falhar com qualquer chave nova. Ao decidir uma,
- * tire-a daqui — o teste avisa quando uma entrada fica velha.
+ * Tabela → chaves do JSON que hoje vão para `data`. São campos raros (de 1 a
+ * 3 registros cada). Uma chave nova faz o teste falhar: dê a ela uma coluna
+ * (e uma entrada em `chavesTransformadas`, se o nome mudar) ou acrescente-a aqui.
  */
-const PERDAS_CONHECIDAS_A_DECIDIR: Record<string, string[]> = {
-  deuses: ["preferred_weapon_note", "devotees_note"],
+const SOBRAS_CONHECIDAS: Record<string, string[]> = {
+  divindades: ["preferred_weapon_note", "devotees_note"],
   magias: [
     "area", "condition", "extra_details",
-    // conjurar_mortos_vivos.json; grafia errada de "statistic_details".
+    // conjurar_mortos_vivos.json; grafia errada de "statistic_details", mantida como está no JSON.
     "statistc_details",
   ],
-  "equipamentos/armas": ["municao", "subtipo_distancia"],
-  "equipamentos/armaduras": ["vestir_remover", "dormir_fatigado"],
-  "equipamentos/escudos": ["categoria", "ataque", "vestir_remover"],
-  "itens_superiores/materiais_especiais": [
-    "aparencia", "origem", "bonus_geral", "penalidade_geral", "imunes_efeito_chance_falha", "restricoes",
-  ],
-  "itens_superiores/melhorias": [
-    // A tabela melhorias não tem coluna de pré-requisito; os arquivos usam as duas grafias.
-    "prerequisitos", "prerequisites",
-    "aviso", "escolha_na_aplicacao", "incompativel_com", "preco_adicional", "restricao", "ritual_mudanca",
-  ],
-  "itens_superiores/encantamentos": ["aplica_se_a"],
-  complicacoes: ["poder_concedido"],
-  "itens_magicos/armas_especificas": ["efeito", "categoria"],
-  "itens_magicos/armaduras_especificas": ["efeito", "categoria"],
-  "itens_magicos/artefatos": ["efeito", "categoria", "preco"],
+  materiais_especiais: ["bonus_geral", "penalidade_geral", "imunes_efeito_chance_falha", "restricoes"],
+  melhorias: ["aviso", "escolha_na_aplicacao", "preco_adicional", "ritual_mudanca"],
   ameacas: ["resistencia_a_veneno", "reducoes", "resistencia_a_magia_divina", "variantes_ezzayn_especiais"],
+  armas_magicas_especificas: ["efeito", "categoria"],
+  armaduras_magicas_especificas: ["efeito", "categoria"],
+  artefatos: ["efeito", "categoria", "preco"],
 }
 
 function arquivosJson(dir: string, recursiva: boolean): string[] {
@@ -155,87 +94,91 @@ function arquivosJson(dir: string, recursiva: boolean): string[] {
   return out
 }
 
-/** Chave → arquivos que a usam, só dos registros que o seeder importa (id não vazio). */
-function chavesDaFonte(fonte: Fonte): Map<string, string[]> {
-  const chaves = new Map<string, string[]>()
-  for (const file of arquivosJson(join(ROOT, fonte.pasta), fonte.recursiva)) {
+/** Registros que o seeder importa (id não vazio), com o arquivo de origem. */
+function registrosDaFonte(fonte: Fonte): Array<{ arquivo: string; json: Record<string, unknown> }> {
+  return arquivosJson(join(ROOT, fonte.pasta), fonte.recursiva).flatMap((file) => {
     const json = JSON.parse(readFileSync(file, "utf-8")) as Record<string, unknown>
-    if (typeof json.id !== "string" || json.id === "") continue
-    for (const chave of Object.keys(json)) chaves.set(chave, [...(chaves.get(chave) ?? []), relative(ROOT, file)])
-  }
-  return chaves
+    return typeof json.id === "string" && json.id !== "" ? [{ arquivo: relative(ROOT, file), json }] : []
+  })
 }
 
+const db = new Database(DB_PATH, { readonly: true, fileMustExist: true })
+
 function colunasPorTabela(): Map<string, Set<string>> {
-  const db = new Database(DB_PATH, { readonly: true, fileMustExist: true })
-  try {
-    const out = new Map<string, Set<string>>()
-    for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>) {
-      const colunas = db.prepare(`PRAGMA table_info(${name})`).all() as Array<{ name: string }>
-      out.set(name, new Set(colunas.map((c) => c.name)))
-    }
-    return out
-  } finally {
-    db.close()
+  const out = new Map<string, Set<string>>()
+  for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>) {
+    const colunas = db.prepare(`PRAGMA table_info(${name})`).all() as Array<{ name: string }>
+    out.set(name, new Set(colunas.map((c) => c.name)))
   }
+  return out
 }
 
 describe("cobertura de chaves pelos seeders", () => {
   const colunas = colunasPorTabela()
-  const chaves = new Map(FONTES.map((f) => [f.pasta, chavesDaFonte(f)]))
 
-  /** Chaves sem destino de uma fonte: chave → arquivos (até 3, para a mensagem). */
-  const semDestino = (fonte: Fonte): Record<string, string[]> => {
-    if (fonte.sobrasEmData) return {}
+  /** Chaves sem coluna, sem transformação e sem motivo para ignorar: chave → arquivos. */
+  const sobras = (fonte: Fonte): Map<string, string[]> => {
     const cols = colunas.get(fonte.tabela)!
     const conhecidas = new Set([
       ...cols,
       ...Object.keys(TRANSFORMADAS_EM_TODAS),
-      ...Object.keys(fonte.transformadas ?? {}),
-      ...Object.keys(fonte.ignoradas ?? {}),
+      ...Object.keys(fonte.transformadas),
+      ...Object.keys(fonte.ignoradas),
     ])
-    return Object.fromEntries(
-      [...chaves.get(fonte.pasta)!].filter(([k]) => !conhecidas.has(k)).map(([k, files]) => [k, files.slice(0, 3)]),
-    )
+    const out = new Map<string, string[]>()
+    for (const { arquivo, json } of registrosDaFonte(fonte)) {
+      for (const chave of Object.keys(json)) {
+        if (!conhecidas.has(chave)) out.set(chave, [...(out.get(chave) ?? []), arquivo])
+      }
+    }
+    return out
   }
-
-  it("os extras só citam tabelas do registro", () => {
-    const tabelas = new Set(REGISTRO.map((e) => e.tabela))
-    expect(Object.keys(EXTRAS).filter((t) => !tabelas.has(t))).toEqual([])
-  })
 
   it("toda tabela das fontes existe no banco e tem colunas", () => {
     for (const fonte of FONTES) expect(colunas.get(fonte.tabela)?.size, fonte.tabela).toBeGreaterThan(0)
   })
 
-  it("as tabelas com sobras em data têm a coluna data", () => {
-    for (const fonte of FONTES.filter((f) => f.sobrasEmData)) expect(colunas.get(fonte.tabela)!.has("data"), fonte.tabela).toBe(true)
+  it("toda tabela do registro tem a coluna data", () => {
+    for (const { tabela } of REGISTRO) expect(colunas.get(tabela)!.has("data"), tabela).toBe(true)
+  })
+
+  it("as sobras conhecidas só citam tabelas do registro sem dataPropria", () => {
+    const tabelas = new Set(REGISTRO.filter((e) => !e.dataPropria).map((e) => e.tabela))
+    expect(Object.keys(SOBRAS_CONHECIDAS).filter((t) => !tabelas.has(t))).toEqual([])
   })
 
   for (const fonte of FONTES) {
-    it(`${fonte.pasta} → ${fonte.tabela}: toda chave tem destino`, () => {
-      const perdas = new Set(PERDAS_CONHECIDAS_A_DECIDIR[fonte.pasta] ?? [])
-      const novas = Object.fromEntries(Object.entries(semDestino(fonte)).filter(([k]) => !perdas.has(k)))
-      expect(novas, "chave sem coluna, sem transformação, fora de data e fora das listas").toEqual({})
+    if (fonte.dataPropria) continue
+    const temData = fonte.tabela !== "livros"
+
+    it(`${fonte.pasta} → ${fonte.tabela}: as sobras são as conhecidas`, () => {
+      const atuais = Object.fromEntries([...sobras(fonte)].map(([k, files]) => [k, files.slice(0, 3)]))
+      const esperadas = new Set(temData ? SOBRAS_CONHECIDAS[fonte.tabela] ?? [] : [])
+      const novas = Object.fromEntries(Object.entries(atuais).filter(([k]) => !esperadas.has(k)))
+      expect(novas, "chave nova sem coluna: dê a ela uma coluna ou acrescente-a a SOBRAS_CONHECIDAS").toEqual({})
+      const velhas = [...esperadas].filter((k) => !(k in atuais))
+      expect(velhas, "chave de SOBRAS_CONHECIDAS que já tem destino ou sumiu do JSON; tire-a da lista").toEqual([])
+    })
+
+    if (!temData) continue
+    it(`${fonte.pasta} → ${fonte.tabela}: toda sobra está em data, com o mesmo valor`, () => {
+      const chaves = [...sobras(fonte).keys()]
+      const stmt = db.prepare(`SELECT data FROM ${fonte.tabela} WHERE id = ?`)
+      for (const { arquivo, json } of registrosDaFonte(fonte)) {
+        const row = stmt.get(json.id) as { data: string | null } | undefined
+        expect(row, `${arquivo} sem linha no banco`).toBeDefined()
+        const data = JSON.parse(row!.data ?? "{}") as Record<string, unknown>
+        const esperado = Object.fromEntries(chaves.filter((k) => k in json).map((k) => [k, json[k]]))
+        expect(data, arquivo).toEqual(esperado)
+      }
     })
   }
 
-  it("as perdas conhecidas a decidir continuam sendo perdas", () => {
-    for (const [pasta, lista] of Object.entries(PERDAS_CONHECIDAS_A_DECIDIR)) {
-      const fonte = FONTES.find((f) => f.pasta === pasta)
-      expect(fonte, `${pasta} não está em FONTES`).toBeDefined()
-      const atuais = Object.keys(semDestino(fonte!))
-      for (const chave of lista) {
-        expect(atuais, `${pasta}.${chave} já tem destino ou sumiu do JSON; tire-a da lista`).toContain(chave)
-      }
-    }
-  })
-
   it("as chaves transformadas e ignoradas ainda aparecem no JSON", () => {
     for (const fonte of FONTES) {
-      const presentes = chaves.get(fonte.pasta)!
-      for (const chave of [...Object.keys(fonte.transformadas ?? {}), ...Object.keys(fonte.ignoradas ?? {})]) {
-        expect(presentes.has(chave), `${fonte.pasta}.${chave} não aparece em nenhum arquivo; tire-a da lista`).toBe(true)
+      const presentes = new Set(registrosDaFonte(fonte).flatMap(({ json }) => Object.keys(json)))
+      for (const chave of [...Object.keys(fonte.transformadas), ...Object.keys(fonte.ignoradas)]) {
+        expect(presentes.has(chave), `${fonte.pasta}.${chave} não aparece em nenhum arquivo; tire-a do registro`).toBe(true)
       }
     }
   })

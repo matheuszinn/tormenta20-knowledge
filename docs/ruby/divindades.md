@@ -22,6 +22,7 @@ Acesso: `Tormenta20.divindades` (`Tormenta20::Models::Divindade`)
 | `rank` | String | `maior` ou `menor` |
 | `natureza` | String | Natureza do deus menor, ou `nil` |
 | `status_divino` | Integer | Status divino (1–5) do deus menor, ou `nil` |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

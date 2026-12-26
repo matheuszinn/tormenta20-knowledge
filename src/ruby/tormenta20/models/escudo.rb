@@ -51,6 +51,9 @@ module Tormenta20
           armor_penalty: armor_penalty,
           weight: weight,
           properties: properties,
+          category: category,
+          attack: attack,
+          don_time: don_time,
           description: description
         }.compact
       end

@@ -16,6 +16,7 @@ import { Origem } from 'tormenta20'
 | `items` | `unknown[]` | Itens iniciais |
 | `benefits` | `Record<string, unknown>` | `skills` e `powers` oferecidos |
 | `uniquePower` | `string \| null` | Id do poder único |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

@@ -16,6 +16,10 @@ Acesso: `Tormenta20.escudos` (`Tormenta20::Models::Escudo`)
 | `weight` | Float | Espaços |
 | `properties` | Array | Regras especiais |
 | `description` | String | Descrição |
+| `category` | String | `leve` ou `pesado` |
+| `attack` | Hash | Ataque com o escudo (dano, tipo, crítico), ou `nil` |
+| `don_time` | String | Ação para vestir ou remover |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

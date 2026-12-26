@@ -13,6 +13,7 @@ Acesso: `Tormenta20.classes_variantes` (`Tormenta20::Models::ClasseVariante`)
 | `base_class_id` | String | Id da classe base |
 | `description` | String | Descrição |
 | `diffs` | Array | Diferenças por nível: `{ nivel, remove, adiciona }` |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `herois_de_arton`, `deuses_de_arton`, `ameacas_de_arton`, `atlas_de_arton`) |
 
 ## Scopes

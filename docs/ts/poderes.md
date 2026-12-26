@@ -18,6 +18,7 @@ import { Poder, type PoderType } from 'tormenta20'
 | `originId` | `string \| null` | ID da origem associada |
 | `classId` | `string \| null` | ID da classe associada |
 | `deities` | `string[]` | IDs das divindades que o concedem |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Tipos (`PoderType`)

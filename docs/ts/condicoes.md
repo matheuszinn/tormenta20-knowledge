@@ -16,6 +16,7 @@ import { Condicao } from 'tormenta20'
 | `effects` | `unknown[]` | Efeitos mecânicos |
 | `conditionType` | `CondicaoType \| null` | Tipo |
 | `escalatesTo` | `string \| null` | Id da condição mais grave |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

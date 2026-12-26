@@ -134,6 +134,8 @@ module Tormenta20
           range: range,
           weight: weight,
           properties: properties,
+          ammunition: ammunition,
+          ranged_subtype: ranged_subtype,
           description: description
         }.compact
       end

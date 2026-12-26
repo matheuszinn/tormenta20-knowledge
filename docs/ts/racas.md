@@ -25,6 +25,7 @@ import { Raca } from 'tormenta20'
 | `devocao` | `string[] \| null` | Divindades comuns |
 | `abilitySwap` | `{ replaces, options } \| null` | Troca de habilidade |
 | `isMinusculo / isPequeno / isGrande / hasVisaoNoEscuro` | `boolean` | Atalhos |
+| `data` | `Record<string, unknown>` | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livroId` | `string` | Livro de origem (`t20_eja`, `herois_de_arton`, …) |
 
 ## Queries

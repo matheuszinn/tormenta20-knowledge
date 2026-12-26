@@ -25,6 +25,12 @@ export class Escudo extends BaseModel {
   /** JSON array of special property objects. */
   get properties(): unknown[] { return BaseModel.json(this._row.properties, []) }
   get description(): string | null { return (this._row.description as string) ?? null }
+  /** `"leve"` or `"pesado"`. */
+  get category(): string | null { return (this._row.category as string) ?? null }
+  /** Attack made with the shield (damage, type, critical), or `null` if it can't attack. */
+  get attack(): Record<string, unknown> | null { return BaseModel.json(this._row.attack, null) }
+  /** Action needed to don or remove the shield. */
+  get donTime(): string | null { return (this._row.don_time as string) ?? null }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */
   bookReference(): BookReference | null { return getBookReferenceFor(this.id, TABLE) }
@@ -37,6 +43,7 @@ export class Escudo extends BaseModel {
       id: this.id, name: this.name, price: this.price, defense_bonus: this.defenseBonus,
       armor_penalty: this.armorPenalty, weight: this.weight,
       properties: this.properties, description: this.description,
+      category: this.category, attack: this.attack, don_time: this.donTime,
     }
   }
 

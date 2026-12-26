@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS origens (
   items JSON DEFAULT '[]',
   benefits JSON DEFAULT '{}',
   unique_power TEXT,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS divindades (
   rank TEXT DEFAULT 'maior' CHECK(rank IN ('maior', 'menor')),
   natureza TEXT, -- deuses menores apenas: conceito_vivo | entidade_primordial | dragao_real | mortal_ascendido | objeto_desperto
   status_divino INTEGER, -- deuses menores apenas: 1 a 5
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -125,6 +127,7 @@ CREATE TABLE IF NOT EXISTS classes (
   powers JSON DEFAULT '[]',
   progression JSON DEFAULT '[]',
   spellcasting JSON,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -188,6 +191,7 @@ CREATE TABLE IF NOT EXISTS magias (
   effects JSON NOT NULL DEFAULT '[]',
 
   -- Metadata
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -223,6 +227,9 @@ CREATE TABLE IF NOT EXISTS armas (
   weight REAL,
   properties JSON DEFAULT '[]',
   description TEXT,
+  ammunition TEXT,      -- id em municoes (JSON: municao)
+  ranged_subtype TEXT,  -- disparo | arremesso (JSON: subtipo_distancia)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -252,6 +259,9 @@ CREATE TABLE IF NOT EXISTS armaduras (
   weight REAL,
   properties JSON DEFAULT '[]',
   description TEXT,
+  don_time TEXT,                -- ação para vestir ou remover (JSON: vestir_remover)
+  sleep_fatigued INTEGER DEFAULT 0, -- boolean: dormir com ela deixa fatigado (JSON: dormir_fatigado)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -274,12 +284,16 @@ END;
 CREATE TABLE IF NOT EXISTS escudos (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  category TEXT,  -- leve | pesado (JSON: categoria)
   price INTEGER,
   defense_bonus INTEGER NOT NULL,
   armor_penalty INTEGER DEFAULT 0,
   weight REAL,
   properties JSON DEFAULT '[]',
   description TEXT,
+  attack JSON,    -- ataque com o escudo: dano, tipo, crítico (JSON: ataque)
+  don_time TEXT,  -- ação para vestir ou remover (JSON: vestir_remover)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -293,6 +307,33 @@ CREATE TRIGGER IF NOT EXISTS update_escudos_timestamp
 AFTER UPDATE ON escudos
 BEGIN
   UPDATE escudos SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+END;
+
+-- -----------------------------------------------------------------------------
+-- EQUIPAMENTOS - MUNIÇÕES (Ammunition)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS municoes (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  preco REAL,                         -- preço do pacote, em tibares
+  quantidade INTEGER,                 -- unidades por pacote
+  espacos REAL,
+  armas_compativeis JSON DEFAULT '[]', -- ids em armas
+  especial JSON DEFAULT '{}',
+  description TEXT,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
+  livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_municoes_livro ON municoes(livro_id);
+CREATE INDEX IF NOT EXISTS idx_municoes_name ON municoes(name);
+
+CREATE TRIGGER IF NOT EXISTS update_municoes_timestamp
+AFTER UPDATE ON municoes
+BEGIN
+  UPDATE municoes SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
 END;
 
 -- -----------------------------------------------------------------------------
@@ -334,6 +375,9 @@ CREATE TABLE IF NOT EXISTS materiais_especiais (
   price_modifier JSON,
   effects JSON DEFAULT '{}',
   typed_effects JSON DEFAULT '{}', -- por tipo de item: lista de efeitos tipados
+  appearance TEXT, -- JSON: aparencia
+  origin TEXT,     -- JSON: origem
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -363,6 +407,8 @@ CREATE TABLE IF NOT EXISTS encantamentos (
   prerequisitos JSON DEFAULT '[]',
   efeito JSON DEFAULT '{}',           -- objeto livre, chaves variam por registro
   effects JSON DEFAULT '[]',         -- array of typed mechanical effect objects
+  aplica_se_a TEXT,                  -- tipo de item quando não é arma/armadura (ex.: vestuário)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -389,6 +435,10 @@ CREATE TABLE IF NOT EXISTS melhorias (
   price INTEGER,
   efeito JSON DEFAULT '{}',           -- objeto livre, chaves variam por registro
   effects JSON DEFAULT '[]', -- array of typed mechanical effect objects
+  prerequisites JSON DEFAULT '[]',     -- ids de melhorias exigidas, ou texto (JSON: prerequisitos ou prerequisites)
+  incompatible_with JSON DEFAULT '[]', -- ids de melhorias incompatíveis (JSON: incompativel_com)
+  restriction JSON,                    -- restrição de item (JSON: restricao)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -448,6 +498,7 @@ CREATE TABLE IF NOT EXISTS racas (
   longevidade TEXT, -- multiplicador de expectativa de vida (ex: "x2", "x5", "Normal"); conceito introduzido em Heróis de Arton, ausente no EJA
   devotos JSON, -- ids das divindades cultuadas pela raça (["qualquer"] = todas); null quando o livro não diz
   ability_swap JSON, -- { replaces: id, options: [ids] } — habilidade racial fixa substituível por uma de várias variantes (ex: suraggel/Deuses de Arton); null quando não há variantes
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -473,6 +524,7 @@ CREATE TABLE IF NOT EXISTS condicoes (
   effects JSON DEFAULT '[]',
   condition_type TEXT,
   escalates_to TEXT,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -549,6 +601,7 @@ CREATE TABLE IF NOT EXISTS pocoes (
   roll_max INTEGER,
   aprimoramento TEXT,
   description TEXT,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -577,6 +630,7 @@ CREATE TABLE IF NOT EXISTS esotericos_magicos (
   roll_max INTEGER,
   description TEXT,
   effects JSON DEFAULT '[]', -- array of typed mechanical effect objects
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -605,6 +659,7 @@ CREATE TABLE IF NOT EXISTS acessorios_magicos (
   description TEXT,
   efeito JSON DEFAULT '{}',           -- objeto livre, chaves variam por registro
   effects JSON DEFAULT '[]', -- array of typed mechanical effect objects
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -632,6 +687,7 @@ CREATE TABLE IF NOT EXISTS pericias (
   resistance_skill INTEGER NOT NULL DEFAULT 0,
   description TEXT,
   uses JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -658,6 +714,7 @@ CREATE TABLE IF NOT EXISTS tabelas (
   headers JSON NOT NULL DEFAULT '[]',
   rows JSON NOT NULL DEFAULT '[]',
   dice TEXT, -- ex: "1d100", "1d20"; se presente, a 1ª coluna de cada row é uma faixa (ex: "01-05") e a tabela é sorteável via #roll
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -707,6 +764,7 @@ CREATE TABLE IF NOT EXISTS ameacas (
   familiar JSON, -- benefício simples como familiar de conjurador (texto livre), ou null
   parceiro JSON, -- benefícios de parceiro especial, por patamar: {tipo, restricao, iniciante, veterano, mestre}
   description TEXT,
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -734,6 +792,7 @@ CREATE TABLE IF NOT EXISTS armas_magicas_especificas (
   preco INTEGER,
   description TEXT,
   effects JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -760,6 +819,7 @@ CREATE TABLE IF NOT EXISTS armaduras_magicas_especificas (
   preco INTEGER,
   description TEXT,
   effects JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -792,6 +852,7 @@ CREATE TABLE IF NOT EXISTS itens_liturgicos (
   preco INTEGER,
   description TEXT,
   effects JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -816,6 +877,7 @@ CREATE TABLE IF NOT EXISTS artefatos (
   name TEXT NOT NULL,
   description TEXT,
   effects JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -845,6 +907,7 @@ CREATE TABLE IF NOT EXISTS distincoes (
   marca_nome TEXT,             -- nome da "Marca da Distinção"
   marca_descricao TEXT,        -- efeito da marca (concedida automaticamente na admissão)
   nivel_minimo INTEGER DEFAULT 5, -- nível mínimo para obter poderes da distinção (veterano)
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -867,6 +930,7 @@ CREATE TABLE IF NOT EXISTS complicacoes (
   -- Sem coluna de "poder concedido": a regra do livro é escolha livre de QUALQUER poder geral
   -- cujos pré-requisitos sejam cumpridos, não um poder fixo por complicação (confirmado no texto:
   -- "Você é livre para escolher o poder, mas deve preencher seus pré-requisitos").
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -895,6 +959,7 @@ CREATE TABLE IF NOT EXISTS bases_tipos (
   name TEXT NOT NULL,
   description TEXT,
   effects JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -914,6 +979,7 @@ CREATE TABLE IF NOT EXISTS comodos (
   description TEXT,
   effects JSON DEFAULT '[]',
   prerequisito TEXT, -- texto livre (ex: "base formidável ou melhor") ou id de outro cômodo pré-requisito
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -934,6 +1000,7 @@ CREATE TABLE IF NOT EXISTS mobilias (
   effects JSON DEFAULT '[]',
   preco INTEGER,
   comodo_alvo TEXT, -- id do cômodo onde deve ser instalada, se restrita (ex: banheira -> suite); null = qualquer cômodo
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -963,6 +1030,7 @@ CREATE TABLE IF NOT EXISTS construcoes_dominio (
   custo INTEGER, -- custo em Lingotes de Ouro (LO)
   effects JSON DEFAULT '[]',
   prerequisito TEXT, -- texto livre ou id de outra construção/terreno pré-requisito
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -992,6 +1060,7 @@ CREATE TABLE IF NOT EXISTS classes_variantes (
   base_class_id TEXT NOT NULL REFERENCES classes(id),
   description TEXT,
   diffs JSON DEFAULT '[]',
+  data JSON DEFAULT '{}', -- campos do JSON sem coluna própria (ver chavesTransformadas/chavesIgnoradas no registro)
   livro_id TEXT NOT NULL DEFAULT 't20_eja' REFERENCES livros(id),
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP

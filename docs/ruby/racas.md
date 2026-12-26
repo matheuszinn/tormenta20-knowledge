@@ -20,6 +20,7 @@ Acesso: `Tormenta20.racas`
 | `available_chosen_abilities` | Array | Habilidades disponíveis para escolha |
 | `chosen_attribute_bonus` | Hash / nil | Bônus de atributo à escolha |
 | `ability_swap` | Hash / nil | Troca opcional de habilidades raciais |
+| `data` | Hash | Campos do JSON sem coluna própria (`{}` quando não há) |
 | `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Métodos de Instância
