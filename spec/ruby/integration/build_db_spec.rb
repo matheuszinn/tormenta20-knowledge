@@ -39,6 +39,24 @@ RSpec.describe "banco gerado pelo bin/build_db" do
     end
   end
 
+  describe "pré-requisitos de poderes" do
+    let(:requisitos) do
+      Tormenta20::Models::Base.connection.select_values("SELECT prerequisites FROM poderes")
+                              .flat_map { |json| Array(JSON.parse(json)) }.grep(Hash)
+    end
+
+    it "não deixa nenhum tipo listado em aliases" do
+      aliases = parse(File.join(json_base, "../schema/prerequisitos.json"))["aliases"]
+      expect(requisitos.map { |r| r["type"] } & aliases.keys).to be_empty
+    end
+
+    it "transforma a nota de nível de classe em class_lvl" do
+      lista = json_column("poderes", "acelerar_sacrario", "prerequisites")
+      expect(lista).to include({ "type" => "class_lvl", "sub_type" => "hard", "class" => "frade", "value" => 5 })
+      expect(lista.map { |r| r["type"] }).not_to include("character_lvl")
+    end
+  end
+
   # Vinha de spec/ruby/rules/seeder_armas_spec.rb (Tormenta20::Seeder#seed_armas).
   describe "armas" do
     let(:files) { Dir.glob(File.join(json_base, "equipamentos/armas", "**", "*.json")) }

@@ -35,6 +35,7 @@
     "dist",
     "db/tormenta20.sqlite3",
     "src/schema/tabelas.json",
+    "src/schema/prerequisitos.json",
     "AVISO_LEGAL.md"
   ],
   "scripts": {
