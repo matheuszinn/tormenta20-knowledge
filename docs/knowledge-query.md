@@ -81,17 +81,18 @@ Cobertura de drift remanescente:
   `dimention` → `dimension` de forma atômica em todas as camadas
   (JSON, JSON Schema, `db/schema.sql`, ambos os seeders, modelos e docs)
   — ver §4 G.
-- **`db/seeds.rb` segue fora do CI**: agora cobre as 21 tabelas, mas
-  continua sendo código morto (nenhum workflow o invoca). Mantido por
-  política "JSON é fonte da verdade".
+- ~~**`db/seeds.rb` segue fora do CI**~~ **Resolvido (Etapa B da revisão
+  de integrações)** — o arquivo foi removido. As verificações de dado dos
+  specs dele foram para `spec/ruby/integration/build_db_spec.rb`, sobre o
+  banco gerado pelo `bin/build_db`.
 - ~~**`db/schema.sql:316` comentário stale**~~ **Resolvido (Round 3)** —
   corrigido para `-- 'arma' | 'armadura'` (28 encantamentos de arma,
   25 de armadura).
 
-**Restrição residual conhecida**: `db/seeds.rb` cobre as 21 tabelas mas
-não é executável em runtime (`Models::Base#readonly? = true` faz
-`save!` levantar `ActiveRecord::ReadOnlyRecord`). A transformação é
-exercitada via testes de unidade. Mantido por convenção; ver §4 F.
+**Restrição residual conhecida** (histórica): `db/seeds.rb` cobria as 21
+tabelas mas não era executável em runtime. Removido na Etapa B da revisão de
+integrações; hoje há exatamente dois seeders, `bin/build_db` e
+`src/ts/seeder.ts`, ambos cobertos pela paridade.
 
 ---
 
@@ -325,6 +326,9 @@ F. ~~**`db/seeds.rb` vs `bin/build_db`**~~ **Resolvido**:
    testada via `spec/ruby/db/seeds_spec.rb`; as escritas end-to-end
    permanecem não-verificadas. Política: manter em sincronia por
    "JSON é fonte da verdade", não por uso.
+   **Atualização (Etapa B da revisão de integrações):** `db/seeds.rb` e
+   seus specs foram removidos; o que eles afirmavam sobre o dado é
+   conferido em `spec/ruby/integration/build_db_spec.rb`.
 
 G. ~~**`encode_dimention` (sic)**: nome de coluna herdado com typo
    (`magias.effect_dimention` ↔ JSON `effect_details.dimention`). Não
