@@ -13,29 +13,8 @@ versionamento é semântico.
 
 ## [Não publicado]
 
-### Corrigido
+## [2.0.0] - 2026-12-26
 
-- **`search_effects` lê bônus de perícia em lista e escritos como objeto.**
-  `{"skill": ["diplomacia", "intimidacao"], "value": 2}` e
-  `"skill_improvement": {"skill": "intimidacao", "value": 2}` eram só menção no
-  texto; agora são `structured`. Voz Poderosa, Autoridade Eclesiástica, Integrante
-  de Guilda e Pequeno, Mas Não Metade passam a aparecer no filtro de bônus de
-  Intimidação.
-- **Paginação nas três buscas.** `search_knowledge`, `search_effects` e
-  `search_rules` aceitam `offset` no MCP, no REST e na biblioteca
-  (`searchKnowledge`/`searchRules` ganham a opção; `searchEffects` já tinha). Antes
-  a IA só via os 50 primeiros resultados.
-- **Quatro magias de Deuses de Arton que faltavam** (p. 65): Toque de Megalokk,
-  Traição da Lâmina, Traição Mágica e Voz da Razão. Voz da Razão e Toque de
-  Megalokk dão +5 em Intimidação.
-- **Livro dos poderes de origem de Heróis de Arton.** 29 poderes concedidos por
-  origens de Heróis de Arton (Disciplina Carcerária, Onde Mais Dói, Advocacia…)
-  não tinham `livro_id` e apareciam como do livro básico.
-
-## [2.0.0] - AAAA-MM-DD
-
-> **Data:** troque `AAAA-MM-DD` pela data da tag ao publicar.
->
 > **Nome novo.** A partir desta versão o pacote se chama
 > **`biblioteca-de-tanna-toh`** no npm e no RubyGems. O nome `tormenta20`
 > pertence ao mantenedor do upstream, que segue publicando a linha 1.x. A
@@ -57,6 +36,9 @@ versionamento é semântico.
   seeder lia, agora chegam ao banco, com modelos `Municao` em Ruby e
   TypeScript e busca pelo Knowledge Engine, MCP e REST. `armas.ammunition`
   aponta para elas.
+- **Quatro magias de Deuses de Arton que faltavam** (p. 65): Toque de
+  Megalokk, Traição da Lâmina, Traição Mágica e Voz da Razão. Voz da Razão e
+  Toque de Megalokk dão +5 em Intimidação.
 - **`regra/penalidade_de_armadura`**: texto do livro (p. 153), tabela de
   armaduras leves/pesadas e escudos, e as observações correlatas. Era a única
   pergunta de referência sem resposta na base.
@@ -98,6 +80,10 @@ versionamento é semântico.
     daquela classe ou origem (`poderes.class_id` / `poderes.origin_id`).
   - **Fonte sem página**: registro sem índice remissivo devolve o livro de
     `livro_id` e omite `page`.
+  - **Paginação nas três buscas**: `searchKnowledge`, `searchRules` e
+    `searchEffects` aceitam `offset`, e o mesmo vale para `search_knowledge`,
+    `search_rules` e `search_effects` no MCP e no REST; sem ele, só os
+    primeiros `limit` resultados (até 50) ficavam ao alcance da IA.
 - **Busca em linguagem natural.** A consulta é casada por token (a frase exata
   continua sendo o tier mais forte), com lista explícita de stopwords PT-BR e
   um **dicionário de sinônimos versionado** (2.0.0). Medido: as 15 perguntas
@@ -247,6 +233,15 @@ versionamento é semântico.
 
 ### Corrigido
 
+- **`search_effects` lê bônus de perícia em lista e escritos como objeto.**
+  `{"skill": ["diplomacia", "intimidacao"], "value": 2}` e
+  `"skill_improvement": {"skill": "intimidacao", "value": 2}` eram só menção no
+  texto; agora são `structured`. Voz Poderosa, Autoridade Eclesiástica, Integrante
+  de Guilda e Pequeno, Mas Não Metade passam a aparecer no filtro de bônus de
+  Intimidação.
+- **Livro dos poderes de origem de Heróis de Arton.** 29 poderes concedidos por
+  origens de Heróis de Arton (Disciplina Carcerária, Onde Mais Dói, Advocacia…)
+  não tinham `livro_id` e apareciam como do livro básico.
 - **13 habilidades de raça dos kobolds** apontavam para uma raça inexistente;
   voltaram a apontar para `kobolds`.
 - **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois
@@ -279,8 +274,6 @@ versionamento é semântico.
   em `indexOccurrences` sem fabricar entidade.
 - `sources.length > 1` é **inalcançável para `regras`/`pericias`/`tabelas`**
   (nenhum registro dessas tabelas tem mais de uma linha no índice remissivo).
-- A fixture #3 do SPEC §9 ("magias que mencionam Intimidação") tem **resultado
-  vazio** na base atual: é ausência de dado, não falha da API.
 - `get_entity` devolve o contrato `SearchResult` (id, tipo, nome, descrição,
   fontes, `fields` curados). Colunas mecânicas fora dos campos curados não são
   expostas: isso exige uma nova função pública.
