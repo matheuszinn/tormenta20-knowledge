@@ -31,12 +31,28 @@ versionamento é semântico.
   projeto e o upstream. Mantém o que foi corrigido aqui e lista as divergências
   em `upstream/DIVERGENCIAS.md`. Procedimento em
   [upstream/README.md](upstream/README.md).
-- **A busca cobre as tabelas novas**: 13 tipos a mais em `searchKnowledge`,
-  `getEntity`, MCP e REST (32 no total) e 10 a mais em `searchEffects` (22).
+- **A busca cobre as tabelas novas**: 14 tipos a mais em `searchKnowledge`,
+  `getEntity`, MCP e REST (33 no total, com `municao`) e 10 a mais em
+  `searchEffects` (22).
 - **Fonte sem página**: registro sem índice remissivo devolve o livro de
   `livro_id` e omite `page`.
-- `poderes.data`, `itens.data` e `materiais_especiais.typed_effects` guardam os
-  campos que antes não tinham coluna.
+- **Munições viram tabela** (`municoes`, tipo `municao`): os 9 pacotes de
+  `equipamentos/municoes/` (balas, flechas, virotes, pedras…), que nenhum
+  seeder lia, agora chegam ao banco, com modelos `Municao` em Ruby e
+  TypeScript e busca pelo Knowledge Engine, MCP e REST. `armas.ammunition`
+  aponta para elas.
+- **Nenhum campo do JSON se perde mais no seed.** Toda tabela do registro tem
+  a coluna `data` (JSON): chave sem coluna vai para lá sem transformação.
+  `poderes`, `itens` e `regras` seguem montando o próprio `data`;
+  `materiais_especiais.typed_effects` guarda a lista tipada do upstream. O spec
+  de cobertura de chaves falha em qualquer chave nova sem destino.
+- **Colunas novas** para campos que antes se perdiam: `armas.ammunition` e
+  `ranged_subtype`; `armaduras.don_time` e `sleep_fatigued`;
+  `escudos.category`, `attack` e `don_time`; `materiais_especiais.appearance`
+  e `origin`; `melhorias.prerequisites` (as duas grafias do JSON, sempre
+  lista), `incompatible_with` e `restriction`; `encantamentos.aplica_se_a`.
+- **Verificação de referências cruzadas**: arma → munição, munição → arma e
+  habilidade de raça → raça (`spec/ts/referencias_cruzadas.test.ts`).
 - **Registro de tabelas** (`src/schema/tabelas.json`): uma entrada por tabela
   de entidade, lida pelos dois seeders, pelo Knowledge Engine e pelo MCP/REST.
   As listas de tabelas e tipos saem dele; o pacote npm passa a incluir o
@@ -69,7 +85,7 @@ versionamento é semântico.
   opcional** — a biblioteca de dados continua instalando sem ele. Documentação
   em [docs/mcp.md](docs/mcp.md) e exemplo de configuração em
   `docs/examples/mcp-client-config.json`.
-- **Conjunto de avaliação versionado** (`eval/cases/knowledge-eval.json`): 22
+- **Conjunto de avaliação versionado** (`eval/cases/knowledge-eval.json`): 33
   casos de referência derivados das fixtures do SPEC §9, executados pelo mesmo
   contrato que um agente usa (`callTool`), com relatório de precisão e recall
   (`scripts/eval-knowledge.ts`) e gate de regressão em CI.
@@ -169,8 +185,12 @@ versionamento é semântico.
   "o que <classe> ganha por nível" → `get_entity`, e assim por diante.
   Versionado e sem LLM.
 - **Camada NL→tool no conjunto de avaliação** (`eval/cases/nl-eval.json`):
-  15 perguntas cruas, a rota que cada uma deve acionar e as entidades que a
+  20 perguntas cruas, a rota que cada uma deve acionar e as entidades que a
   rota precisa devolver — com relatório de recall por pergunta.
+- **Perguntas vagas, só medição** (`eval/cases/nl-vagas.json`, 21 perguntas,
+  `scripts/eval-nl-vagas.ts`) e o resumo da validação das Etapas 6 e 8
+  (`scripts/validate-etapa6-8.ts`, roteiro em
+  [docs/validacao-etapas-6-e-8.md](docs/validacao-etapas-6-e-8.md)).
 - **`searchEffects` com `offset`**, busca pelo `name` da entidade, tradução
   dos `type` em inglês (`attack_improvement` → ataque) e filtro por
   `classId`.
@@ -184,6 +204,8 @@ versionamento é semântico.
 
 ### Corrigido
 
+- **13 habilidades de raça dos kobolds** apontavam para uma raça inexistente;
+  voltaram a apontar para `kobolds`.
 - **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois
   seeders divergiam: o artefato npm era construído lendo chaves que o JSON
   não tem (`category` em vez de `categoria`, `penalidade` em vez de
@@ -228,6 +250,11 @@ versionamento é semântico.
   casos, a citação fica contaminada — a linha cita páginas que pertencem a
   outro poder de mesmo id. O `page` do JSON, por outro lado, bate com o
   índice em todas as 1.121 entidades com página.
+- **Duas munições citadas por armas ainda não têm arquivo**: `dardos`
+  (zarabatana; o pacote está só na descrição da arma: 20 dardos, T$ 2,
+  0,5 espaço) e `acido` (recarga do sifão cáustico). `armas.ammunition`
+  guarda o id, mas `getEntity("municao", …)` não acha nada. Estão listadas em
+  `MUNICOES_SEM_ARQUIVO` (`spec/ts/referencias_cruzadas.test.ts`).
 - A base é um **artefato gerado** (`src/json/**` é a verdade): um host MCP que
   mantém o processo vivo continua servindo a base antiga até reiniciar. O
   servidor avisa isso no log de startup.
