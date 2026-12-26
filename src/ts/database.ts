@@ -5,7 +5,7 @@ import { existsSync } from "fs"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-function findPackageRoot(): string {
+export function findPackageRoot(): string {
   // Resolves correctly whether called from src/ts/ (dev/test) or dist/ (compiled).
   // Checks for the db/ directory (committed) rather than the sqlite file (gitignored).
   for (const rel of ["../../", "../"]) {

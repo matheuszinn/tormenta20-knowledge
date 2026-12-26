@@ -33,7 +33,8 @@
   },
   "files": [
     "dist",
-    "db/tormenta20.sqlite3"
+    "db/tormenta20.sqlite3",
+    "src/schema/tabelas.json"
   ],
   "scripts": {
     "build": "tsc",

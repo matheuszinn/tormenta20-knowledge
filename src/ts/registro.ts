@@ -1,0 +1,101 @@
+import { readFileSync } from "fs"
+import { join } from "path"
+import { findPackageRoot } from "./database.js"
+import type { EntityType } from "./knowledge/types.js"
+
+/**
+ * Registro declarativo das tabelas de entidade (`src/schema/tabelas.json`).
+ *
+ * É a lista única que o seeder TS, `bin/build_db`, a camada knowledge e o
+ * MCP/REST leem em vez de manter cada um a sua cópia: tabela → `EntityType`,
+ * pasta de origem, aliases do interpretador, colunas de efeito e, para as
+ * tabelas simples, as colunas com o valor padrão. Uma tabela nova vinda do
+ * upstream é uma entrada aqui mais a tabela em `db/schema.sql` (e os modelos).
+ *
+ * O arquivo é lido em runtime (não importado) para que o Ruby leia o mesmo JSON;
+ * por isso ele está em `files` no `package.json`.
+ */
+
+/** Como os seeders preenchem a tabela. */
+export type ModoDeSeed = "simples" | "proprio"
+
+/** Uma tabela de entidade do registro. */
+export interface EntradaTabela {
+  /** Nome em `db/schema.sql`. */
+  readonly tabela: string
+  /** `EntityType` público. */
+  readonly tipo: EntityType
+  /** Pasta de origem, relativa a `src/json`. */
+  readonly pasta: string
+  /** O seeder desce nas subpastas de `pasta`. */
+  readonly recursiva: boolean
+  /** Palavras normalizadas que o interpretador lê como este tipo. */
+  readonly aliases: readonly string[]
+  /** Colunas lidas por `search_effects`; vazio = sem payload de efeito. */
+  readonly colunasDeEfeito: readonly string[]
+  /**
+   * `simples`: os dois seeders gravam as chaves de `colunas` (valor = padrão
+   * quando o JSON omite). `proprio`: transformação própria em cada seeder.
+   */
+  readonly seed: ModoDeSeed
+  /** Só nas tabelas `simples`: coluna → valor quando o JSON omite a chave. */
+  readonly colunas?: Readonly<Record<string, unknown>>
+}
+
+/** Caminho do registro dentro do pacote. */
+export const REGISTRO_PATH = join(findPackageRoot(), "src", "schema", "tabelas.json")
+
+function fail(message: string): never {
+  throw new Error(`registro de tabelas (${REGISTRO_PATH}): ${message}`)
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((v) => typeof v === "string")
+}
+
+/** Lê e confere a forma de cada entrada; erro claro em vez de `undefined` adiante. */
+function carregar(): readonly EntradaTabela[] {
+  const raw = JSON.parse(readFileSync(REGISTRO_PATH, "utf-8")) as { tabelas?: unknown }
+  if (!Array.isArray(raw.tabelas)) fail("falta a lista `tabelas`")
+  const vistas = new Set<string>()
+  return Object.freeze(
+    raw.tabelas.map((e: Record<string, unknown>, i: number) => {
+      const onde = `tabelas[${i}]`
+      for (const k of ["tabela", "tipo", "pasta"]) {
+        if (typeof e[k] !== "string" || e[k] === "") fail(`${onde}.${k} precisa ser texto`)
+      }
+      if (vistas.has(e.tabela as string)) fail(`${onde}: tabela ${e.tabela} repetida`)
+      vistas.add(e.tabela as string)
+      if (typeof e.recursiva !== "boolean") fail(`${onde}.recursiva precisa ser booleano`)
+      if (!isStringArray(e.aliases)) fail(`${onde}.aliases precisa ser lista de texto`)
+      if (!isStringArray(e.colunasDeEfeito)) fail(`${onde}.colunasDeEfeito precisa ser lista de texto`)
+      if (e.seed !== "simples" && e.seed !== "proprio") fail(`${onde}.seed precisa ser "simples" ou "proprio"`)
+      const temColunas = e.colunas !== undefined
+      if (e.seed === "simples" && (!temColunas || typeof e.colunas !== "object" || e.colunas === null || Array.isArray(e.colunas))) {
+        fail(`${onde}: tabela simples precisa de \`colunas\``)
+      }
+      if (e.seed === "proprio" && temColunas) fail(`${onde}: \`colunas\` só vale para tabela simples`)
+      return Object.freeze({
+        tabela: e.tabela as string,
+        tipo: e.tipo as EntityType,
+        pasta: e.pasta as string,
+        recursiva: e.recursiva as boolean,
+        aliases: Object.freeze([...(e.aliases as string[])]),
+        colunasDeEfeito: Object.freeze([...(e.colunasDeEfeito as string[])]),
+        seed: e.seed as ModoDeSeed,
+        ...(temColunas ? { colunas: Object.freeze({ ...(e.colunas as Record<string, unknown>) }) } : {}),
+      })
+    }),
+  )
+}
+
+/** Todas as tabelas de entidade, na ordem canônica. */
+export const REGISTRO: readonly EntradaTabela[] = carregar()
+
+/** Tabela → `EntityType`, na ordem do registro. */
+export const TABELA_PARA_TIPO: Readonly<Record<string, EntityType>> = Object.freeze(
+  Object.fromEntries(REGISTRO.map((e) => [e.tabela, e.tipo])),
+)
+
+/** As tabelas que os seeders preenchem pelas colunas declaradas. */
+export const TABELAS_SIMPLES: readonly EntradaTabela[] = Object.freeze(REGISTRO.filter((e) => e.seed === "simples"))
