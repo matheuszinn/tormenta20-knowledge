@@ -6,7 +6,10 @@
 [![Coverage](https://codecov.io/gh/matheuszinn/tormenta20-knowledge/graph/badge.svg)](https://codecov.io/gh/matheuszinn/tormenta20-knowledge)
 [![Ruby Docs](https://img.shields.io/badge/docs-rubydoc.info-red)](https://rubydoc.info/gems/biblioteca-de-tanna-toh)
 [![Docs](https://img.shields.io/badge/docs-online-blue)](https://matheuszinn.github.io/tormenta20-knowledge/)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE.txt)
+[![License](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE.txt) [![Conteúdo](https://img.shields.io/badge/conte%C3%BAdo-%C2%A9%20Jamb%C3%B4%20Editora-orange)](AVISO_LEGAL.md)
+
+> [!IMPORTANT]
+> **Projeto de fã, não oficial.** Tormenta20, Arton e todo o conteúdo dos livros pertencem à **Jambô Editora** e a seus autores — todos os direitos reservados a eles. A licença MIT cobre só o código, não o conteúdo de jogo. Estes dados são uma referência e não substituem os livros: **[compre os livros oficiais na loja da Jambô](https://jamboeditora.com.br)**. Detalhes e pedido de remoção em [AVISO_LEGAL.md](AVISO_LEGAL.md).
 
 Uma biblioteca Ruby e TypeScript com dados do RPG de mesa brasileiro Tormenta20.
 
@@ -314,8 +317,10 @@ Bug reports e pull requests são bem-vindos em https://github.com/matheuszinn/to
 
 ## License
 
-Disponível como open source sob os termos da [MIT License](https://opensource.org/licenses/MIT).
+O **código** está disponível como open source sob os termos da [MIT License](https://opensource.org/licenses/MIT). O conteúdo de jogo (dados de `src/json/**` e o banco gerado) **não** está sob a MIT: pertence à Jambô Editora (veja abaixo).
 
 ## Aviso Legal
 
 Tormenta20 é uma marca registrada da Jambô Editora. Esta biblioteca é um projeto de fã não oficial e não é afiliada, endossada ou patrocinada pela Jambô Editora.
+
+Tormenta20, Arton e todo o conteúdo dos livros (regras, textos, nomes e cenário) são propriedade da Jambô Editora e de seus autores, com todos os direitos reservados a eles. Os dados servem como referência e não substituem os livros — compre-os em <https://jamboeditora.com.br>. Se a Jambô pedir, o conteúdo será removido; o contato é pelas [issues](https://github.com/matheuszinn/tormenta20-knowledge/issues). O texto completo está em [AVISO_LEGAL.md](AVISO_LEGAL.md).

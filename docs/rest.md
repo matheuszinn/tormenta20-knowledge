@@ -367,11 +367,15 @@ O binário já faz isso ao receber `SIGINT`/`SIGTERM`.
 
 ## Logs
 
-Uma linha na inicialização, em **stderr**:
+Duas linhas na inicialização, em **stderr** — a segunda é a atribuição do conteúdo:
 
 ```text
 [tanna-toh-rest] escutando em http://127.0.0.1:3000 | porta: 3000 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
+[tanna-toh-rest] Projeto de fã não oficial, sem afiliação com a Jambô Editora. Tormenta20, Arton e o conteúdo dos livros são da Jambô Editora e de seus autores, todos os direitos reservados; a licença MIT cobre só o código. Os dados são referência e não substituem os livros: compre-os em https://jamboeditora.com.br.
 ```
+
+O `--help` também traz a atribuição. O `/health` **não** mudou (as chaves dele são contrato
+testado); veja [`AVISO_LEGAL.md`](../AVISO_LEGAL.md).
 
 `stdout` fica vazio enquanto o servidor roda (só `--help`/`--version` escrevem nele). Ao
 receber `SIGINT` ou `SIGTERM`, uma linha `encerrando (SIGINT)` é impressa, o servidor

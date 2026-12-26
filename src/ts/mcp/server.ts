@@ -20,6 +20,7 @@
 import { McpServer, fromJsonSchema } from "@modelcontextprotocol/server"
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import { callTool, TOOL_DEFINITIONS } from "./tools/index.js"
+import { AVISO_LEGAL } from "../aviso-legal.js"
 
 /** Server name advertised in the `initialize` handshake. */
 export const SERVER_NAME = "biblioteca-de-tanna-toh"
@@ -58,10 +59,14 @@ export function createMcpServer(options?: {
   name?: string
   version?: string
 }): McpServer {
-  const server = new McpServer({
-    name: options?.name ?? SERVER_NAME,
-    version: options?.version ?? "0.0.0",
-  })
+  const server = new McpServer(
+    {
+      name: options?.name ?? SERVER_NAME,
+      version: options?.version ?? "0.0.0",
+    },
+    // Metadado do servidor (resposta de `initialize`), não do payload das tools.
+    { instructions: AVISO_LEGAL }
+  )
 
   for (const tool of TOOL_DEFINITIONS) {
     server.registerTool(

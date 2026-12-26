@@ -28,6 +28,8 @@ import { fileURLToPath } from "node:url"
 import { REMOVED_CREATE_ON_BUILD } from "../database.js"
 import { DEFAULT_HOST, DEFAULT_PORT } from "./server.js"
 import type { RestServerAddress } from "./server.js"
+// Only a string constant (no dependencies): the attribution logged at startup.
+import { AVISO_LEGAL } from "../aviso-legal.js"
 
 const PROGRAM = "tanna-toh-rest"
 
@@ -56,7 +58,10 @@ Variáveis de ambiente:
   TORMENTA20_DB_MODE   "built_in" (padrão) ou "path" (somente leitura).
   TORMENTA20_DB_PATH   Caminho do banco quando o modo é "path".
 
-O servidor é somente leitura: nada é escrito no banco.`
+O servidor é somente leitura: nada é escrito no banco.
+
+Projeto de fã não oficial. Conteúdo de Tormenta20 © Jambô Editora, todos os
+direitos reservados; compre os livros em https://jamboeditora.com.br.`
 
 /** Logs to stderr — stdout stays empty while the server is running. */
 function log(message: string): void {
@@ -357,6 +362,7 @@ async function main(): Promise<void> {
   log(
     `escutando em ${address.url} | porta: ${address.port} | banco: ${library.database.dbPath} (modo: ${library.database.mode})`
   )
+  log(AVISO_LEGAL)
 
   let closing = false
   const shutdown = async (signal: string): Promise<void> => {

@@ -123,6 +123,16 @@ versionamento é semântico.
   [docs/validacao-etapas-6-e-8.md](docs/validacao-etapas-6-e-8.md).
 - Referência por modelo para `pericia`, `tabela`, `pocao`, `acessorio_magico` e
   `encantamento` em `docs/ts/` e `docs/ruby/`.
+- **Aviso legal** ([AVISO_LEGAL.md](AVISO_LEGAL.md)): projeto de fã não
+  oficial, sem afiliação com a Jambô Editora; Tormenta20, Arton e o conteúdo
+  dos livros são da Jambô e de seus autores, com todos os direitos reservados;
+  a licença MIT cobre só o código; os dados não substituem os livros (compre-os
+  em <https://jamboeditora.com.br>); pedido de remoção pelas issues. O arquivo
+  vai no pacote npm e no gem, a `description` dos dois menciona a atribuição,
+  o README ganhou um bloco no topo, e o servidor MCP (`instructions` do
+  `initialize`) e os CLIs `tanna-toh-mcp`/`tanna-toh-rest` (log de
+  inicialização e `--help`) repetem a atribuição. O payload das tools e o
+  `/health` não mudaram. A decisão está em `docs/release.md` §7.
 
 ### Alterado
 

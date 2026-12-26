@@ -62,7 +62,9 @@ Antes de criar o GitHub Release:
 
 - [ ] Os segredos do repositório estão cadastrados (seção 4): `NPM_TOKEN` (ou
       o trusted publishing configurado no npm) e `RUBYGEMS_API_KEY`.
-- [ ] A licença permite publicar os dados (decisão do mantenedor).
+- [ ] A licença permite publicar os dados (decisão do mantenedor). Decidido
+      em 2026-12-26: publicar como projeto de fã com aviso legal (seção 7).
+      Conferir que `AVISO_LEGAL.md` entra nos dois pacotes.
 - [ ] `main` está verde: os jobs de `.github/workflows/main.yml` passaram na
       branch que será publicada.
 - [ ] O CHANGELOG tem a seção da versão com as mudanças reais; troque o
@@ -105,9 +107,9 @@ Pós-release:
 ## 3. O que é publicado
 ### npm — `biblioteca-de-tanna-toh`
 
-`files: ["dist", "db/tormenta20.sqlite3", "src/schema/tabelas.json"]` (mais
-`README.md`, `LICENSE.txt` e `package.json`, incluídos automaticamente pelo
-npm).
+`files: ["dist", "db/tormenta20.sqlite3", "src/schema/tabelas.json",
+"AVISO_LEGAL.md"]` (mais `README.md`, `LICENSE.txt` e `package.json`,
+incluídos automaticamente pelo npm).
 
 Medido em 2026-12-26 (`npm pack --dry-run`, branch `release/2.0.0-nome`):
 
@@ -136,8 +138,8 @@ e `CHANGELOG.md` (o gem publica o CHANGELOG).
 O gemspec é `biblioteca-de-tanna-toh.gemspec` (gem de 1,65 MiB, 86 arquivos,
 6,42 MiB descompactado, medido em 2026-12-26). O gem leva `src/ruby/**` (com
 `src/ruby/biblioteca-de-tanna-toh.rb`, que só carrega `tormenta20.rb`),
-`db/schema.sql`, `docs/ruby/**`, `README.md`, `CHANGELOG.md`, `LICENSE.txt` e o
-banco. `require "biblioteca-de-tanna-toh"` e `require "tormenta20"` funcionam;
+`db/schema.sql`, `docs/ruby/**`, `README.md`, `CHANGELOG.md`, `LICENSE.txt`,
+`AVISO_LEGAL.md` e o banco. `require "biblioteca-de-tanna-toh"` e `require "tormenta20"` funcionam;
 o módulo continua `Tormenta20`. O gem não tem executável: o CLI de
 desenvolvimento `exe/tormenta20` foi removido no 2.0.0 (o banco é gerado por
 `bundle exec rake build_db`).
@@ -261,3 +263,41 @@ Estado em 2026-10-28:
 
 > O checkbox 11 foi reclassificado de ◐ para ✅ com a correção da navegação do
 > site e das referências por modelo.
+
+---
+
+## 7. Licença dos dados
+
+**Decisão do mantenedor (2026-12-26): publicar como projeto de fã, com aviso
+legal, aceitando o risco de um pedido de remoção.** O aviso está em
+[`AVISO_LEGAL.md`](../AVISO_LEGAL.md), no topo e no fim do README, na
+`description` dos dois pacotes, nas `instructions` do servidor MCP e no log de
+inicialização dos dois CLIs.
+
+O que pesou:
+
+- **A licença do upstream é MIT e cobre só o código.** O `LICENSE` do projeto
+  de origem (e o [`LICENSE.txt`](../LICENSE.txt) daqui) licencia o software; o
+  conteúdo de Tormenta20 nunca foi do upstream para relicenciar.
+- **A Licença Aberta da Jambô (v1.0, de 24/06/2026) não cobre este uso.** A
+  cláusula 2.2.1 exclui aplicativos, sites e mídias dinâmicas; o conteúdo
+  liberado é limitado a 30% de uma obra derivada; nomes e descrições do
+  cenário ficam reservados. Uma biblioteca com banco consultável e servidores
+  MCP/REST cai na exclusão de 2.2.1, então ela não é a base jurídica do
+  projeto.
+- **Logo, os dados são publicados sem licença.** Todos os direitos seguem com a
+  Jambô Editora e os autores; a MIT não se estende a `src/json/**` nem ao banco.
+
+**Plano B**, se a Jambô pedir ou o mantenedor mudar de ideia: um release sem
+o texto de regras (as descrições em prosa e `regras/`), mantendo só os dados
+mecânicos de itens, poderes, magias etc. Nada foi removido ainda — a decisão
+de remover não foi tomada. Um pedido de remoção chega pelas
+[issues](https://github.com/matheuszinn/tormenta20-knowledge/issues) e é
+atendido.
+
+Fontes:
+
+- Licença Aberta da Jambô Editora: <https://jamboeditora.com.br/licenca-aberta/>
+- `LICENSE` do upstream (MIT, "Copyright (c) 2024 LuanGB"):
+  <https://github.com/YggdrasilGeekNetwork/tormenta20> (`LICENSE.txt`),
+  mantido aqui sem alterações.

@@ -11,7 +11,8 @@ Gem::Specification.new do |spec|
   spec.summary = "Biblioteca de Tanna-Toh: dados do RPG brasileiro Tormenta20 em SQLite, com models ActiveRecord"
   spec.description = "Ruby library providing ActiveRecord models backed by a bundled SQLite database " \
                      "with spells, classes, origins, deities, powers, equipment, races and conditions " \
-                     "from the Tormenta20 system."
+                     "from the Tormenta20 system. Unofficial fan project: Tormenta20 content " \
+                     "© Jambô Editora, all rights reserved (the MIT license covers only the code; see AVISO_LEGAL.md)."
   spec.homepage = "https://github.com/matheuszinn/tormenta20-knowledge#readme"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0.0"
@@ -26,6 +27,7 @@ Gem::Specification.new do |spec|
     "db/schema.sql",
     "docs/ruby/**/*",
     "LICENSE.txt",
+    "AVISO_LEGAL.md",
     "README.md",
     "CHANGELOG.md"
   ].select { |f| File.file?(f) }

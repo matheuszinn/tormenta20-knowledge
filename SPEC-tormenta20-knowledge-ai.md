@@ -803,6 +803,49 @@ publicável.
 
 ### Depois do 2.0
 
+#### Foco aprovado (2026-12-26)
+
+O mantenedor aprovou dois itens como foco depois do 2.0. Os dois respondem à
+pergunta "o que o **meu** personagem pode fazer para ter mais Intimidação?".
+Nenhum dos dois começou, e nenhum muda o estado das Etapas do §11.
+
+**A. Todas as fontes de um bônus num lugar só.** Uma consulta por alvo (perícia,
+atributo, Defesa, PV…) traz tudo que mexe nele: raças, poderes, itens,
+melhorias, encantamentos, magias, condições, cômodos, itens mágicos.
+
+- *Relação com o que existe:* parte de `search_effects` (§5.4), que já cobre as
+  22 tabelas com `colunasDeEfeito` no registro, raças e condições incluídas. O
+  trabalho é agrupar o resultado por alvo e por fonte, e cobrir as tabelas cujo
+  efeito ainda só aparece em prosa, sem promover `text_match` a `structured`
+  (§5.4 e AGENTS.md: nunca inferir `+N` sem campo numérico).
+- *Pronto quando:* existe um caso de avaliação por alvo (ao menos Intimidação,
+  Percepção e Defesa) com as fontes esperadas revisadas por humano, cada fonte
+  traz `sources` (livro/página) e a classe de evidência, e o mesmo resultado sai
+  pela biblioteca, pelo MCP e pelo REST (payload idêntico, como hoje).
+
+**B. Só o que o personagem pode pegar.** Filtrar o resultado de A (e das buscas
+gerais) por raça, classe, nível e divindade do personagem.
+
+- *Relação com o que existe:* depende dos pré-requisitos. Em `poderes`, a coluna
+  `prerequisites` está preenchida em 1.187 de 1.912 registros, mas em duas
+  formas misturadas: texto livre (`["Tudo que Há de Bom"]`) e lista tipada
+  (`{"type":"character_lvl","value":20}`). Antes do filtro, os pré-requisitos
+  precisam virar dado estruturado e conferido (raça, classe, nível, divindade,
+  outro poder, atributo), com o que não for normalizável marcado como tal, e
+  não descartado.
+- *Pronto quando:* um filtro de personagem (`raca`, `classe`, `nivel`,
+  `divindade`) é aceito pela API, pelo MCP e pelo REST; cada resultado diz se o
+  personagem **cumpre**, **não cumpre** ou se o pré-requisito **não foi
+  classificado** (nunca esconde o que não deu para verificar); e há casos de
+  avaliação com personagens de exemplo revisados por humano.
+- *Antes de começar:* conferir se o criador de fichas do Nimb já filtra por
+  requisito, para saber se o diferencial se sustenta.
+
+Fica para depois de A e B: **somar o total** (separar o que acumula do que é
+situacional). É o mais difícil e depende das regras de acúmulo de bônus.
+
+#### Outros itens
+
 - **Patch:** índice de páginas do Atlas de Arton, quando houver acesso ao livro.
 - **Release próprio:** o livro *Guia de Deuses Menores*.
 - Reavaliar embeddings contra a avaliação ampliada, se surgir uma tela sem IA.
