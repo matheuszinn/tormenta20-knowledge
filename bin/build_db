@@ -34,7 +34,7 @@ def main
   # Create database and run schema
   puts "Creating schema..."
   db = SQLite3::Database.new(DB_PATH)
-  db.execute_batch(File.read(SCHEMA_PATH))
+  db.execute_batch(File.read(SCHEMA_PATH, encoding: "UTF-8"))
 
   # Seed all data
   puts "Seeding data..."
@@ -167,7 +167,7 @@ end
 def seed_poder_group(group, **owner)
   count = 0
   Dir.glob(File.join(JSON_BASE_PATH, "poderes", group, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     type, origin_id = yield data
@@ -262,7 +262,7 @@ def seed_magias(db)
 
   count = 0
   Dir.glob(File.join(json_dir, "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     insert_magia(db, data)
     register_indice_remissivo(db, data, "magias")
     count += 1
@@ -333,7 +333,7 @@ def seed_armaduras(db)
 
   count = 0
   Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     category = data["categoria"]
@@ -372,7 +372,7 @@ def seed_armas(db)
 
   count = 0
   Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     raw_cat = data["proficiencia"] || File.basename(File.dirname(file))
@@ -423,7 +423,7 @@ def seed_itens(db)
 
   count = 0
   Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     # Mirror src/ts/seeder.ts: effects holds only partner blocks (plus the
@@ -492,7 +492,7 @@ def seed_melhorias(db)
 
   count = 0
   Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     db.execute(
@@ -529,7 +529,7 @@ def seed_encantamentos(db)
 
   count = 0
   Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     db.execute(
@@ -565,7 +565,7 @@ def seed_pocoes(db)
 
   count = 0
   Dir.glob("#{dir}/*.json").sort.each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     db.execute(
       "INSERT INTO pocoes (id, name, subtipo, spell_id, pm_cost, categoria, preco, roll_min, roll_max, aprimoramento, description, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
       [
@@ -589,7 +589,7 @@ def seed_acessorios(db)
 
   count = 0
   Dir.glob("#{dir}/*.json").sort.each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     db.execute(
       "INSERT INTO acessorios_magicos (id, name, categoria, preco, roll_min, roll_max, description, efeito, effects, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
       [
@@ -649,7 +649,7 @@ end
 def seed_ameacas(db)
   count = 0
   Dir.glob(File.join(JSON_BASE_PATH, "ameacas", "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     next if data["id"].nil?
 
     row = ameaca_row(data)
@@ -719,7 +719,7 @@ def fill_leftovers(db)
             (entry["chavesTransformadas"] || {}).keys + (entry["chavesIgnoradas"] || {}).keys
     pattern = entry["recursiva"] ? File.join(dir, "**", "*.json") : File.join(dir, "*.json")
     Dir.glob(pattern).each do |file|
-      data = JSON.parse(File.read(file))
+      data = JSON.parse(File.read(file, encoding: "UTF-8"))
       next unless data["id"].is_a?(String) && !data["id"].empty?
 
       sobras = leftovers(data, known)
@@ -756,7 +756,7 @@ def seed_indice_remissivo(db)
   count = 0
   Dir.glob(File.join(json_path, "*.json")).each do |file|
     livro_id = File.basename(file, ".json")
-    entries  = JSON.parse(File.read(file))
+    entries  = JSON.parse(File.read(file, encoding: "UTF-8"))
     next unless entries.is_a?(Array)
 
     entries.each do |entry|
@@ -784,7 +784,7 @@ end
 def check_no_needs_review!
   flagged = []
   Dir.glob(File.join(JSON_BASE_PATH, "**", "*.json")).sort.each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     find_needs_review(data, "$", []).each do |path|
       flagged << "#{file.sub("#{JSON_BASE_PATH}/", "")} at #{path}"
     end
@@ -822,7 +822,7 @@ def import_json_files(db, subdir, table, columns, extra: {}, transform: nil)
   columns += ["livro_id"] unless table == "livros"
   count = 0
   Dir.glob(File.join(json_dir, "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
+    data = JSON.parse(File.read(file, encoding: "UTF-8"))
     data = transform.call(data) if transform
     data.merge!(extra)
     register_indice_remissivo(db, data, table)
