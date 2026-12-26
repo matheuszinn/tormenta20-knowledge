@@ -131,7 +131,7 @@ PODER_COLUMN_KEYS = %w[
 ].freeze
 
 PODER_SQL = <<~SQL
-  INSERT OR REPLACE INTO poderes (
+  INSERT INTO poderes (
     id, name, type, description, effects, costs, prerequisites,
     origin_id, class_id, distincao_id, deities, data, livro_id
   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -283,7 +283,7 @@ def insert_magia(db, data)
   extra_costs = data["extra_costs"].is_a?(Hash) ? data["extra_costs"] : {}
 
   sql = <<~SQL
-    INSERT OR REPLACE INTO magias (
+    INSERT INTO magias (
       id, name, type, circle, school, execution, execution_details, range,
       duration, duration_details, counterspell, description,
       target_amount, target_up_to, target_type,
@@ -339,7 +339,7 @@ def seed_armaduras(db)
     properties = data["especial"].then { |s| s.nil? ? [] : [s] }
 
     db.execute(
-      "INSERT OR REPLACE INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -376,7 +376,7 @@ def seed_armas(db)
     properties = [data["habilidades"], data["especial"]].flatten.compact
 
     db.execute(
-      "INSERT OR REPLACE INTO armas (id, name, category, price, damage, damage_type, critical, range, purpose, grip, weight, properties, " \
+      "INSERT INTO armas (id, name, category, price, damage, damage_type, critical, range, purpose, grip, weight, properties, " \
       "description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
@@ -426,7 +426,7 @@ def seed_itens(db)
     effects = Tormenta20::Seeds.build_item_effects(data)
 
     db.execute(
-      "INSERT OR REPLACE INTO itens (id, name, category, price, weight, description, effects, data, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO itens (id, name, category, price, weight, description, effects, data, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -484,7 +484,7 @@ def seed_melhorias(db)
     next if data["id"].nil?
 
     db.execute(
-      "INSERT OR REPLACE INTO melhorias (id, name, description, applicable_to, price, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO melhorias (id, name, description, applicable_to, price, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -515,7 +515,7 @@ def seed_encantamentos(db)
     next if data["id"].nil?
 
     db.execute(
-      "INSERT OR REPLACE INTO encantamentos (id, name, description, categoria, escudo_only, conta_como_dois, maldicao, " \
+      "INSERT INTO encantamentos (id, name, description, categoria, escudo_only, conta_como_dois, maldicao, " \
       "prerequisitos, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
@@ -548,7 +548,7 @@ def seed_pocoes(db)
   Dir.glob("#{dir}/*.json").sort.each do |file|
     data = JSON.parse(File.read(file))
     db.execute(
-      "INSERT OR REPLACE INTO pocoes (id, name, subtipo, spell_id, pm_cost, categoria, preco, roll_min, roll_max, aprimoramento, description, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO pocoes (id, name, subtipo, spell_id, pm_cost, categoria, preco, roll_min, roll_max, aprimoramento, description, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
       [
         data["id"], data["name"], data["subtipo"], data["spell_id"],
         data["pm_cost"], data["categoria"], data["preco"],
@@ -572,7 +572,7 @@ def seed_acessorios(db)
   Dir.glob("#{dir}/*.json").sort.each do |file|
     data = JSON.parse(File.read(file))
     db.execute(
-      "INSERT OR REPLACE INTO acessorios_magicos (id, name, categoria, preco, roll_min, roll_max, description, efeito, effects, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO acessorios_magicos (id, name, categoria, preco, roll_min, roll_max, description, efeito, effects, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
       [
         data["id"], data["name"], data["categoria"],
         data["preco"], data["roll_min"], data["roll_max"], data["description"],
@@ -660,7 +660,7 @@ def seed_ameacas(db)
     next if data["id"].nil?
 
     row = ameaca_row(data)
-    db.execute("INSERT OR REPLACE INTO ameacas (#{row.keys.join(", ")}) VALUES (#{row.map { "?" }.join(", ")})",
+    db.execute("INSERT INTO ameacas (#{row.keys.join(", ")}) VALUES (#{row.map { "?" }.join(", ")})",
                row.values)
     register_indice_remissivo(db, data, "ameacas")
     count += 1
@@ -806,7 +806,7 @@ def import_json_files(db, subdir, table, columns, extra: {}, transform: nil)
     end
 
     placeholders = columns.map { "?" }.join(", ")
-    db.execute("INSERT OR REPLACE INTO #{table} (#{columns.join(", ")}) VALUES (#{placeholders})", values)
+    db.execute("INSERT INTO #{table} (#{columns.join(", ")}) VALUES (#{placeholders})", values)
     count += 1
   rescue StandardError => e
     import_error!(file, e)

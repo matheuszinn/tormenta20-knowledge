@@ -143,9 +143,10 @@ export function registerIndiceRemissivo(
  * Removes the target database before seeding, mirroring `FileUtils.rm_f(DB_PATH)`
  * in `bin/build_db`.
  *
- * The schema uses `CREATE TABLE IF NOT EXISTS` and the seeders write with
- * `INSERT OR REPLACE`, so seeding over an existing file would keep every row
- * whose id disappeared from `src/json/**` (a renamed id, a deleted file). The
+ * The schema uses `CREATE TABLE IF NOT EXISTS`, so seeding over an existing
+ * file would keep every row whose id disappeared from `src/json/**` (a renamed
+ * id, a deleted file) — and, now that the seeders use plain `INSERT`, fail on
+ * every id that is still there. The
  * counts would then silently drift from the data: 31 stale poder rows after the
  * power-id rename. Rebuilding the file is the only way both seeders agree on a
  * fresh checkout and on a machine that seeds repeatedly.
@@ -191,13 +192,22 @@ export function seed(): void {
     const keys = Object.keys(rows[0])
     const cols = keys.join(", ")
     const vals = keys.map(() => "?").join(", ")
-    const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${cols}) VALUES (${vals})`)
-    for (const row of rows) stmt.run(...keys.map((k) => {
-      const v = row[k]
-      if (typeof v === "object" && v !== null) return JSON.stringify(v)
-      if (typeof v === "number" && typeOf(table, k) === "TEXT") return String(v)
-      return v
-    }))
+    // Plain INSERT: two JSON files with the same id in one table abort the
+    // build instead of the second silently replacing the first.
+    const stmt = db.prepare(`INSERT INTO ${table} (${cols}) VALUES (${vals})`)
+    for (const row of rows) {
+      const values = keys.map((k) => {
+        const v = row[k]
+        if (typeof v === "object" && v !== null) return JSON.stringify(v)
+        if (typeof v === "number" && typeOf(table, k) === "TEXT") return String(v)
+        return v
+      })
+      try {
+        stmt.run(...values)
+      } catch (e) {
+        throw new Error(`${table}: falha ao inserir id ${JSON.stringify(row.id)}: ${(e as Error).message}`)
+      }
+    }
   })
 
   seedRacas(db, insert)
@@ -398,7 +408,7 @@ function seedPoderes(db: Database.Database, insert: ReturnType<typeof Database.p
 }
 
 /**
- * Mirrors Ruby's `INSERT OR REPLACE INTO magias` (bin/build_db#insert_magia).
+ * Mirrors Ruby's `INSERT INTO magias` (bin/build_db#insert_magia).
  *
  * `effect_details`/`extra_costs` are flattened into their columns — the whole
  * blob is never stored in `effect_other_details`.
@@ -540,7 +550,7 @@ export function mapMelhoria(m: Record<string, unknown>): RecordMelhoriaRow {
 }
 
 /**
- * Mirrors Ruby's `INSERT OR REPLACE INTO armaduras` (bin/build_db#seed_armaduras):
+ * Mirrors Ruby's `INSERT INTO armaduras` (bin/build_db#seed_armaduras):
  * Portuguese keys only, `properties` = `[especial]` (or `[]` when the JSON has
  * no `especial`).
  */
