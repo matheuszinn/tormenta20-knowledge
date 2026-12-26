@@ -9,29 +9,49 @@
   "area": "linha de 60m ou duas linhas de 30m em V",
   "duration": "instantânea",
   "resistance": {
-    "effect": "Reflexos parcial",
+    "effect": "reduz_parcial",
     "skill": "reflexos"
   },
-  "description": "Golpe sagrado dos céus. Causa 12d8 pontos de dano de luz (12d12 em mortos-vivos) e deixa os alvos cegos e surdos até o fim da cena (Reflexos reduz à metade e evita as condições).",
+  "description": "Um golpe vindo dos céus risca o campo de batalha. Se escolher duas linhas, cada uma deve seguir em uma direção diferente, criando um corte em \"V\". Criaturas na área sofrem 12d8 pontos de dano de luz (ou 12d12, se forem mortos-vivos) e ficam cegas e surdas até o fim da cena (Reflexos reduz à metade e evita as condições).",
   "enhancements": [
     {
       "cost": 3,
       "type": "aumenta",
-      "description": "aumenta o dano em +2d8 (+2d12 contra mortos-vivos)."
+      "description": "aumenta o dano em +2d8 (ou +2d12 contra mortos-vivos).",
+      "extra_details": null
     },
     {
       "cost": 6,
       "type": "muda",
-      "description": "muda a área para linha de 120m ou quatro linhas de 30m em X."
+      "description": "muda a área para uma linha de 120m ou quatro linhas de 30m em direções opostas, formando um \"X\".",
+      "extra_details": null
     }
   ],
   "effects": [
     {
       "type": "dano",
+      "attribute": "pv",
       "amount": "12d8",
-      "damage_type": "luz"
+      "resistance_requirement": "reflexos",
+      "extra_requirements": "12d12 contra mortos-vivos; cega e surda até o fim da cena"
     }
   ],
   "page": 406,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "execution_details": null,
+  "target": {
+    "amount": null,
+    "up_to": null,
+    "type": "area"
+  },
+  "effect": "area",
+  "effect_details": {
+    "shape": "linha",
+    "dimension": "comprimento",
+    "size": "60m (ou duas linhas de 30m)",
+    "other_details": "se escolher duas linhas, cada uma deve seguir em uma direção diferente, criando um corte em \"V\""
+  },
+  "counterspell": null,
+  "duration_details": null,
+  "extra_costs": null
 }

@@ -8,38 +8,73 @@
   "description": "A montaria mais comum no Reinado. Pode ser usado como parceiro montaria. Cavalos sem treinamento se assustam facilmente, sendo necessário um teste de Cavalgar (CD 20) por rodada para permanecer montado durante um combate.",
   "page": 168,
   "parceiro": {
-    "tipo": ["montaria"],
+    "tipo": [
+      "montaria"
+    ],
     "porte": "grande",
     "pagina_criatura": 268,
     "patamares": {
       "iniciante": {
         "movement": [
-          { "type": "caminhada", "value": 12, "unit": "m" }
+          {
+            "type": "caminhada",
+            "value": 12,
+            "unit": "m"
+          }
         ],
         "extra_actions": [
-          { "type": "acao_movimento_extra", "frequency": "por_turno", "condition": "apenas_deslocar" }
+          {
+            "type": "acao_movimento_extra",
+            "frequency": "por_turno",
+            "condition": "apenas_deslocar"
+          }
         ]
       },
       "veterano": {
         "movement": [
-          { "type": "caminhada", "value": 15, "unit": "m" }
+          {
+            "type": "caminhada",
+            "value": 15,
+            "unit": "m"
+          }
         ],
         "extra_actions": [
-          { "type": "acao_movimento_extra", "frequency": "por_turno", "condition": "apenas_deslocar" }
+          {
+            "type": "acao_movimento_extra",
+            "frequency": "por_turno",
+            "condition": "apenas_deslocar"
+          }
         ],
         "attack": [
-          { "type": "bonus_ataque_corporal", "value": 2, "target": "cavaleiro" }
+          {
+            "type": "bonus_ataque_corporal",
+            "value": 2,
+            "target": "cavaleiro"
+          }
         ]
       },
       "mestre": {
         "movement": [
-          { "type": "caminhada", "value": 15, "unit": "m" }
+          {
+            "type": "caminhada",
+            "value": 15,
+            "unit": "m"
+          }
         ],
         "extra_actions": [
-          { "type": "acao_movimento_extra", "frequency": "por_turno", "condition": "apenas_deslocar", "count": 2 }
+          {
+            "type": "acao_movimento_extra",
+            "frequency": "por_turno",
+            "condition": "apenas_deslocar",
+            "count": 2
+          }
         ],
         "attack": [
-          { "type": "bonus_ataque_corporal", "value": 2, "target": "cavaleiro" }
+          {
+            "type": "bonus_ataque_corporal",
+            "value": 2,
+            "target": "cavaleiro"
+          }
         ]
       }
     }
@@ -52,5 +87,12 @@
       "frequencia": "por_rodada",
       "motivo": "Cavalos sem treinamento se assustam facilmente"
     }
-  ]
+  ],
+  "combate": {
+    "teste_cavalgar": {
+      "cd": 20,
+      "frequencia": "por rodada"
+    },
+    "motivo": "Cavalos sem treinamento se assustam facilmente"
+  }
 }

@@ -21,5 +21,18 @@
   "aviso": "Pode atrair a cobiça de ladrões.",
   "prerequisitos": null,
   "description": "Uma melhoria favorita de nobres pomposos ou de aventureiros que acabaram de enriquecer. Fornece +2 em Diplomacia. O mestre pode mudar o bônus para uma penalidade de –2 contra pessoas que desprezam ostentação. Além disso, pode atrair a cobiça de ladrões.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "Diplomacia",
+      "value": 2
+    },
+    {
+      "type": "penalidade_pericia",
+      "pericia": "Diplomacia",
+      "value": -2,
+      "condicao": "a critério do mestre, contra pessoas que desprezam ostentação (substitui o bônus)"
+    }
+  ]
 }

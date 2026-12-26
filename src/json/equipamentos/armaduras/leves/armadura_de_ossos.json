@@ -8,10 +8,12 @@
   "penalidade_armadura": -2,
   "espacos": 2,
   "especial": {
-    "intimidacao_bonus": 1,
-    "cd_medo_bonus": 1
+    "bonus_intimidacao": 1,
+    "bonus_cd_efeitos_de_medo": 1,
+    "cumulativo_com_melhoria_macabra": true
   },
-  "description": "Produzida por nezumi e xamãs tribais com ossadas trabalhadas. Fornece +1 em Intimidação e na CD de seus efeitos de medo.",
+  "description": "Os nezumi e outros povos são conhecidos por produzir estas armaduras sinistras. Combinando um aspecto assustador e energias negativas de ossadas, esta armadura fornece +1 em Intimidação e na CD de seus efeitos de medo (cumulativo com a melhoria macabra).",
   "page": 395,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "vestir_remover": "acao_completa"
 }

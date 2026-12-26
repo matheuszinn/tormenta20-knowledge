@@ -9,29 +9,49 @@
   "area": "linha de 9m",
   "duration": "instantânea",
   "resistance": {
-    "effect": "Reflexos reduz à metade",
+    "effect": "reduz_à_metade",
     "skill": "reflexos"
   },
-  "description": "Dispara jato que causa 2d6 pontos de dano de ácido a criaturas na área (+1 por dado contra construtos e objetos soltos).",
+  "description": "Você dispara um jato, que causa 2d6 pontos de dano de ácido às criaturas na área. Contra construtos e objetos soltos, a magia causa +1 ponto de dano por dado.",
   "enhancements": [
     {
       "cost": 1,
       "type": "aumenta",
-      "description": "aumenta o dano em +1d6."
+      "description": "aumenta o dano em +1d6.",
+      "extra_details": null
     },
     {
       "cost": 1,
       "type": "muda",
-      "description": "muda resistência para Reflexos parcial (se falhar, fica vulnerável)."
+      "description": "muda a resistência para Reflexos parcial. Se passar, a criatura reduz o dano à metade; se falhar, fica vulnerável.",
+      "extra_details": null
     }
   ],
   "effects": [
     {
       "type": "dano",
+      "attribute": "pv",
       "amount": "2d6",
-      "damage_type": "acido"
+      "resistance_requirement": "reflexos",
+      "extra_requirements": "+1 ponto de dano por dado contra construtos e objetos soltos"
     }
   ],
   "page": 406,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "execution_details": null,
+  "target": {
+    "amount": null,
+    "up_to": null,
+    "type": "area"
+  },
+  "effect": "area",
+  "effect_details": {
+    "shape": "linha",
+    "dimension": "comprimento",
+    "size": "9m",
+    "other_details": null
+  },
+  "counterspell": null,
+  "duration_details": null,
+  "extra_costs": null
 }

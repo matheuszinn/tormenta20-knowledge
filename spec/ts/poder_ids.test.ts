@@ -17,8 +17,8 @@ import { Poder } from "../../src/ts/models/poder.js"
  *
  * Este teste falha se:
  *  - dois arquivos em `src/json/poderes/**` voltarem a usar o mesmo `id`;
- *  - a contagem de poderes divergir do que o diretório tem (753 arquivos, 752
- *    com id — `habilidades_de_classe/base.json` é um arquivo sem `id`);
+ *  - algum arquivo além do modelo `habilidades_de_classe/base.json` ficar sem
+ *    `id`;
  *  - alguma entrada de `indice_remissivo` com `tabela: "poderes"` apontar para
  *    um id inexistente fora da lista de órfãs conhecidas (abaixo).
  */
@@ -91,9 +91,10 @@ const INDEX_ENTRIES: IndexEntry[] = readdirSync(INDICE_DIR)
 const POWER_INDEX_ENTRIES = INDEX_ENTRIES.filter((e) => e.tabela === "poderes")
 
 describe("poder ids", () => {
-  it("has one id per power file (753 files, 752 with an id)", () => {
-    expect(POWER_FILES).toHaveLength(753)
-    expect(IDS).toHaveLength(752)
+  it("has one id per power file (only the template base.json has none)", () => {
+    const withoutId = POWER_FILES.filter((p) => !p.data.id).map((p) => p.file)
+    expect(withoutId).toEqual(["src/json/poderes/habilidades_de_classe/base.json"])
+    expect(IDS).toHaveLength(POWER_FILES.length - 1)
   })
 
   it("uses ids that are unique across src/json/poderes/**", () => {
@@ -139,10 +140,10 @@ describe("poder ids", () => {
     expect(trog!.effects).toMatchObject({
       natural_weapon: expect.objectContaining({ damage: "1d6" }),
     })
-    // The gnoll's variant is the one with empty effects (p. 115, Ameaças).
+    // The gnoll's variant (p. 115, Ameaças) is its own power, with its own effects.
     const gnoll = Poder.find("mordida_gnoll")
     expect(gnoll).not.toBeNull()
-    expect(gnoll!.effects).toEqual({})
+    expect(gnoll!.effects).toMatchObject({ extra_attack_cost: { pm: 1 } })
   })
 
   it("resolves every poder index entry to an existing power or a known orphan", () => {
@@ -192,30 +193,6 @@ describe("poder ids", () => {
 const CLASSES_DIR = join(REPO_ROOT, "src/json/classes")
 const RACAS_DIR = join(REPO_ROOT, "src/json/racas")
 
-/**
- * O que continua pendurado e NÃO será consertado aqui: são nomes cujo arquivo
- * de poder não existe com o id esperado (`<id>_<classe|raca>`) — ou porque o
- * poder nunca foi escrito, ou porque o id do próprio arquivo tem outro typo
- * (`insolencia` vs `insolenica`). Anteriores à renomeação; fora do escopo dela.
- * Lista fechada: qualquer novo pendurado quebra o teste.
- */
-const PRE_EXISTING_DANGLING = {
-  /** `classes/*.json` → `powers[]`: o poder não existe em nenhum diretório. */
-  powers: [
-    "bardo/ispiracao_marcial",
-    "bucaneiro/amigos_do_porto",
-    "lutador/sequencia_desrtuidora",
-    "paladino/aura_atimagia",
-  ],
-  /** `classes/*.json` → `abilities[]`: arquivo existe, mas com id typo'd. */
-  abilities: [
-    "bucaneiro/insolencia",
-    "bucaneiro/esquiva_sagaz",
-    "inventor/propotipo",
-    "ladino/a_pessoa_ceerta_para_o_trabalho",
-  ],
-} as const
-
 const POWER_ID_SET = new Set(IDS)
 
 function danglingRefs(dir: string, pick: (data: Record<string, unknown>) => unknown): string[] {
@@ -238,16 +215,16 @@ describe("power references outside src/json/poderes/**", () => {
     ...((d.available_chosen_abilities as unknown[]) ?? []),
   ])
 
-  it("resolves every classes/*.json powers[] entry except the pre-existing dangling names", () => {
-    expect(powers).toEqual([...PRE_EXISTING_DANGLING.powers].sort())
+  it("resolves every classes/*.json powers[] entry", () => {
+    expect(powers).toEqual([])
   })
 
   it("resolves every racas/*.json racial_abilities[] entry", () => {
     expect(racialAbilities).toEqual([])
   })
 
-  it("documents the class abilities[] that stay dangling (pre-existing id typos)", () => {
-    expect(abilities).toEqual([...PRE_EXISTING_DANGLING.abilities].sort())
+  it("resolves every classes/*.json abilities[] entry", () => {
+    expect(abilities).toEqual([])
   })
 
   it("points the renamed references at the class/race variant, not at the bare name", () => {
@@ -419,14 +396,43 @@ const PRE_EXISTING_DANGLING_POWER_REFS = [
   "poderes_gerais/poderes_de_combate/estilo_de_arma_e_escudo.json requirements[1].id = proeficiencia_com_escudos",
   // Placeholder "a arma que você escolher".
   "poderes_gerais/poderes_de_combate/foco_em_arma.json requirements[1].id = proficiencia_com_arma_escolhida",
-  // Perícia (`guerra`, `balistica`) marcada como `type: "feature"`.
-  "habilidades_de_classe/guerreiro/planejamento_marcial.json requirements[1].id = guerra",
+  // Perícia (`balistica`) marcada como `type: "feature"`.
   "habilidades_de_classe/inventor/ajuste_de_mira.json requirements[1].id = balistica",
   "habilidades_de_classe/inventor/cano_raiado.json requirements[2].id = balistica",
   // O id do poder é `estilo_de_arremeso` (typo no id); a referência usa a grafia correta.
   "poderes_gerais/poderes_de_combate/arremesso_potente.json requirements[2].id = estilo_de_arremesso",
   // `receive_feature` com placeholder, não um poder.
   "poderes_gerais/poderes_de_combate/proficiencia.json effects[0].feature = a_sua_scolha",
+  // Vieram do upstream: magia (e não poder) exigida com `type: "power"`/"feature".
+  "habilidades_de_classe/arcanista/contingencia_arcana.json requirements[0].id = runa_de_protecao",
+  "habilidades_de_classe/clerigo/bencao_de_batalha.json requirements[0].id = bencao",
+  "habilidades_de_classe/clerigo/egide_da_fe.json requirements[0].id = escudo_da_fe",
+  "habilidades_de_classe/frade/bencao_fortalecedora.json requirements[0].id = bencao",
+  // Vieram do upstream: descrição livre, ou poder sem arquivo próprio.
+  "habilidades_de_classe/cacador/armadilha_alquimica.json requirements[0].id = armadilheiro",
+  "habilidades_de_classe/cavaleiro/guarda_do_castelo.json effects[1].feature = poder_de_cavaleiro_a_escolha",
+  "habilidades_de_classe/cavaleiro/valete.json effects[1].feature = poder_de_cavaleiro_a_escolha",
+  "habilidades_de_classe/cavaleiro/vigilante_das_estradas.json effects[0].feature = montaria",
+  "habilidades_de_classe/druida/forca_da_natureza_herois.json requirements[0].id = forma_selvagem_superior",
+  "habilidades_de_classe/lutador/combinacao_chute_circular.json requirements[0].id = outro_poder_de_combinacao",
+  "habilidades_de_classe/lutador/combinacao_esquiva_tecnica.json requirements[0].id = um_poder_de_combinacao",
+  "habilidades_de_classe/lutador/mestre_das_combinacoes.json requirements[0].id = dois_poderes_de_combinacao",
+  "habilidades_de_classe/nobre/insuflar_investida.json requirements[0].id = estrategista",
+  "habilidades_de_classe/paladino/escudo_fraterno.json requirements[0].id = egide_sagrada",
+  "habilidades_de_classe/paladino/investida_sagrada.json requirements[0].id = montaria_sagrada",
+  "habilidades_de_classe/paladino/sentenca_dobrada.json requirements[0].feature = julgamento_divino",
+  "poderes_gerais/poderes_de_destino/impostor.json requirements[1].skill = enganacao",
+  "poderes_gerais/poderes_de_raca/arma_natural_aprimorada.json requirements[0].id = arma_natural_de_habilidade_racial",
+  "poderes_gerais/poderes_de_raca/arma_natural_habil.json requirements[0].id = arma_natural_de_habilidade_racial",
+  "poderes_gerais/poderes_de_raca/arsenal_de_lisandra.json effects[0].feature = aprende_magia_armamento_da_natureza",
+  "poderes_gerais/poderes_de_raca/asas_de_aco.json requirements[1].id = possuir_asas",
+  "poderes_gerais/poderes_de_raca/devocao_iluminada.json requirements[1].id = devoto_de_divindade_de_energia_positiva",
+  "poderes_gerais/poderes_de_raca/entre_as_pernas.json effects[0].feature = ocupar_espaco_de_criatura_maior",
+  "poderes_gerais/poderes_de_raca/furia_natural.json requirements[1].id = arma_natural_de_habilidade_racial",
+  "poderes_gerais/poderes_de_raca/glamour.json effects[0].feature = escolhe_3_magias_de_1_circulo_arcanas_ou_divinas_lancaveis_com_carisma",
+  "poderes_gerais/poderes_de_raca/glamour_maior.json effects[0].feature = escolhe_mais_3_magias_de_1_ou_2_circulo_lancaveis_como_glamour",
+  "poderes_gerais/poderes_de_raca/grande_marca_de_wynna.json effects[0].feature = magia_adicional_de_1_circulo_via_carisma_alem_da_tatuagem_mistica",
+  "poderes_gerais/poderes_de_raca/quatro_bracos.json effects[0].feature = par_de_bracos_extras",
 ].sort()
 
 describe("power references inside src/json/poderes/**", () => {

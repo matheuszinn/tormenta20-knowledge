@@ -15,7 +15,9 @@
   "devotees": {
     "races": [
       "dahllan",
+      "elfos-do-mar",
       "hynne",
+      "kappa",
       "minotauros",
       "sereias",
       "tritões"
@@ -24,7 +26,8 @@
       "bárbaros",
       "bucaneiros",
       "caçadores",
-      "druidas"
+      "druidas",
+      "treinadores"
     ]
   },
   "granted_powers": [

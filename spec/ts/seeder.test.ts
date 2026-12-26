@@ -71,32 +71,35 @@ describe("seeder mappers", () => {
   })
 
   describe("mapMelhoria", () => {
-    it("falls back to efeito when effects is missing", () => {
+    it("keeps our efeito in its own column", () => {
       const row = mapMelhoria({
         id: "reforcada",
         name: "Reforçada",
         efeito: { bonus_defesa: 1 },
       })
-      expect(row.effects).toEqual({ bonus_defesa: 1 })
+      expect(row.efeito).toEqual({ bonus_defesa: 1 })
+      expect(row.effects).toEqual([])
     })
 
-    it("uses effects when efeito is missing", () => {
+    it("keeps the upstream typed effects when efeito is missing", () => {
       const row = mapMelhoria({
         id: "melhoria",
         name: "Melhoria",
-        effects: { only_effects: true },
+        effects: [{ type: "bonus_defesa", value: 1 }],
       })
-      expect(row.effects).toEqual({ only_effects: true })
+      expect(row.efeito).toEqual({})
+      expect(row.effects).toEqual([{ type: "bonus_defesa", value: 1 }])
     })
 
-    it("prefers efeito over effects when both are present", () => {
+    it("never merges the two when both are present", () => {
       const row = mapMelhoria({
         id: "melhoria",
         name: "Melhoria",
         efeito: { from_efeito: true },
-        effects: { from_effects: true },
+        effects: [{ type: "from_effects" }],
       })
-      expect(row.effects).toEqual({ from_efeito: true })
+      expect(row.efeito).toEqual({ from_efeito: true })
+      expect(row.effects).toEqual([{ type: "from_effects" }])
     })
   })
 })

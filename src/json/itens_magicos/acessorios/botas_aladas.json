@@ -16,5 +16,14 @@
       }
     ]
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Voo",
+      "acao": "livre",
+      "efeito": "Gaste 2 PM para ganhar deslocamento de voo 12m por uma rodada. Gaste 1 PM no início de cada turno para manter.",
+      "custo_pm": 2
+    }
+  ]
 }

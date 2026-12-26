@@ -15,16 +15,29 @@
   "devotees": {
     "races": [
       "anões",
+      "bugbears",
+      "finntrolls",
+      "gnolls",
+      "harpias",
+      "hobgoblins",
+      "kobolds",
       "medusas",
+      "nagah",
+      "nezumi",
       "qareen",
+      "ogros",
+      "orcs",
       "osteon",
       "sulfure",
+      "tabrachi",
       "trogs"
     ],
     "classes": [
       "arcanistas",
       "bardos",
-      "ladinos"
+      "druidas",
+      "ladinos",
+      "treinadores"
     ]
   },
   "granted_powers": [

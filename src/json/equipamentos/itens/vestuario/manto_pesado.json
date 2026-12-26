@@ -5,7 +5,12 @@
   "categoria": "vestuario",
   "preco": 10,
   "espacos": 1,
-  "description": "Veste pesada com capuz que protege contra sol e claridade em excesso. Concede imunidade à condição ofuscado e desconsidera luz solar.",
+  "description": "Estas vestes pesadas com um grande capuz oferecem proteção contra o sol e contra claridade em excesso. Você recebe imunidade à condição ofuscado e, mesmo durante o dia, não é considerado sob luz solar ou semelhante.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "vestido",
+  "efeito": {
+    "imunidade": "ofuscado",
+    "beneficio_adicional": "mesmo durante o dia, não é considerado sob luz solar ou semelhante"
+  }
 }

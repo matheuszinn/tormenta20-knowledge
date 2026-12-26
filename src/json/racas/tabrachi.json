@@ -1,7 +1,7 @@
 {
   "id": "tabrachi",
   "name": "Tabrachi",
-  "description": "Guerreiros anfibios robustos semelhantes a sapos antropomórficos, mestres da luta com salto e camuflagem pantaneira.",
+  "description": "Humanoide com aspecto de um grande sapo, mais conhecido como 'homem-sapo'. Encontrados em pequenos bandos, sempre à procura de vítimas para roubar seus pertences e oferecê-las como sacrifício a Inghlblhphollstgt, o Grande Deus Sapo. Mais numerosos no infame Pântano dos Juncos, entre Deheon e Wynlla, mas encontrados por todo o Reinado. Sua tática favorita é manter-se à espreita sob as águas do pântano ou nas copas das árvores, usando furtividade para atacar transeuntes de surpresa.",
   "size": "médio",
   "movement": 9,
   "vision": "baixa_luminosidade",
@@ -15,8 +15,7 @@
   "racial_abilities": [
     "batraquio",
     "linguarudo",
-    "saltador",
-    "atletismo_para_saltar"
+    "saltador"
   ],
   "chosen_abilities_amount": 0,
   "available_chosen_abilities": [],

@@ -1,7 +1,7 @@
 {
   "id": "bugbear",
   "name": "Bugbear",
-  "description": "Grandes goblinoides brutais e peludos, com sentidos predatórios aguçados e apetite pelo terror de suas presas.",
+  "description": "Goblins gigantes, de corpos imensos e pernas desproporcionalmente curtas que fazem parecer desajeitados e lentos — uma imagem enganosa, pois são mais rápidos e ágeis do que um humano médio, e sua expressão bestial esconde uma argúcia superior à humana. Entre as forças duyshidakk, são carrascos e guarda-costas eficazes; quando amedrontam suas vítimas, sorvem esse medo, deleitando-se e nutrindo-se com ele, o que leva muitos a serem deliberadamente cruéis.",
   "size": "médio",
   "movement": 9,
   "vision": "visao_no_escuro",

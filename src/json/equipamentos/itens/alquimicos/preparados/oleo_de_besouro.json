@@ -6,7 +6,28 @@
   "subcategoria": "preparado",
   "preco": 50,
   "espacos": 0.5,
-  "description": "Substância luminescente que reage ao calor, iluminando áreas escuras sem gerar fumaça por 4 horas.",
+  "description": "O líquido do terrível besouro-do-óleo pode ser usado em lampiões (dobro da duração e área de iluminação) e explosivos. Para usar um frasco, você precisa empunhá-lo, gastar uma ação de movimento para acender seu pavio e uma ação padrão para arremessá-lo em alcance curto. Criaturas a até 3m do ponto atingido sofrem 4d6 pontos de dano de fogo e ficam em chamas (Reflexos CD Destreza reduz o dano à metade e evita a condição).",
   "page": 398,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "empunhado",
+  "acoes": {
+    "usar_em_lampiao": "passivo",
+    "acender": "movimento",
+    "arremessar": "padrao"
+  },
+  "alcance": "curto",
+  "efeito": {
+    "uso_em_lampiao": "dobro da duração e área de iluminação",
+    "explosivo": {
+      "area": "3m do ponto atingido",
+      "dano": "4d6",
+      "tipo_dano": "fogo",
+      "condicao": "em chamas",
+      "resistencia": {
+        "tipo": "Reflexos",
+        "cd": "Destreza",
+        "efeito": "reduz o dano à metade e evita a condição"
+      }
+    }
+  }
 }

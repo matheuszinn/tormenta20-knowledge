@@ -24,6 +24,7 @@ import { Classe } from 'tormenta20'
 | `abilities` | `unknown[]` | Habilidades de classe por nível |
 | `powers` | `unknown[]` | Poderes desbloqueáveis |
 | `progression` | `unknown[]` | Tabela de progressão |
+| `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries
 
@@ -34,7 +35,7 @@ Classe.find("guerreiro")
 Classe.count()
 ```
 
-> **Lacuna de dado:** `classes.spellcasting` é `NULL` nas 14 classes, porque
+> **Lacuna de dado:** `classes.spellcasting` é `NULL` nas 16 classes, porque
 > os JSONs em `src/json/classes/` não têm essa chave. Por isso
 > `Classe.conjuradores()` **não devolve nenhuma linha** — é falta de dado na
 > fonte, não bug de código. `mana_points` não serve de substituto, porque toda
@@ -49,7 +50,7 @@ guerreiro.hpPerLevel         // 5
 guerreiro.isConjurador       // false
 
 // Classes conjuradoras com PM/nível
-// (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
+// (hoje vazio — `spellcasting` é NULL nas 16 classes; ver a nota de lacuna)
 Classe.conjuradores().all().forEach(c => {
   console.log(`${c.name}: ${c.mpPerLevel} PM/nível`)
 })

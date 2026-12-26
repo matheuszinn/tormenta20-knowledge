@@ -241,6 +241,22 @@ const TYPE_WORDS: Readonly<Record<string, EntityType>> = Object.freeze({
   pericias: "pericia",
   tabela: "tabela",
   tabelas: "tabela",
+  criatura: "criatura",
+  criaturas: "criatura",
+  ameaca: "criatura",
+  ameacas: "criatura",
+  monstro: "criatura",
+  monstros: "criatura",
+  distincao: "distincao",
+  distincoes: "distincao",
+  complicacao: "complicacao",
+  complicacoes: "complicacao",
+  artefato: "artefato",
+  artefatos: "artefato",
+  comodo: "comodo",
+  comodos: "comodo",
+  mobilia: "mobilia",
+  mobilias: "mobilia",
 })
 
 /** Tipos que uma pergunta de magia/poção restringe (R4). */

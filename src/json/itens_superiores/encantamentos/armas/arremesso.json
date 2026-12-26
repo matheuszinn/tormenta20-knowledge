@@ -7,5 +7,16 @@
     "descricao_curta": "Pode ser arremessada em alcance curto; retorna após o ataque"
   },
   "description": "A arma pode ser arremessada em alcance curto. Caso já pudesse ser arremessada, seu alcance aumenta em uma categoria. Após o ataque, se estiver livre, a arma volta voando para você. Pegá-la é uma reação.",
-  "page": 341
+  "page": 341,
+  "effects": [
+    {
+      "type": "concede_arremesso",
+      "alcance": "curto",
+      "aumenta_alcance_existente": "uma_categoria"
+    },
+    {
+      "type": "retorno_automatico",
+      "condicao": "após o ataque, se estiver livre; pegá-la é uma reação"
+    }
+  ]
 }

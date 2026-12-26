@@ -4,7 +4,10 @@
   "type": "habilidade_de_raca",
   "race": "bugbear",
   "description": "Você recebe faro e visão no escuro.",
-  "effects": {},
+  "effects": {
+    "faro": true,
+    "vision": "visao_no_escuro"
+  },
   "page": 79,
   "livro_id": "ameacas_de_arton"
 }

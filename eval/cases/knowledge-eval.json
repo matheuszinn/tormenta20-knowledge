@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "updatedAt": "2026-10-29",
+  "version": 5,
+  "updatedAt": "2026-12-26",
   "dataVersion": {
     "package": "0.0.0",
     "dbFile": "db/tormenta20.sqlite3"
@@ -24,14 +24,17 @@
       },
       "expect": {
         "mustInclude": [
-          "item:bandana"
+          "item:bandana",
+          "item:anel_eclesiastico",
+          "item:caparazao",
+          "item:tonsura"
         ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 1,
-          "returned": 1,
+          "total": 5,
+          "returned": 5,
           "item:bandana": {
             "name": "Bandana",
             "matchedBy": [
@@ -54,7 +57,7 @@
           }
         }
       },
-      "notes": "Único item com bônus comprovado em Intimidação: o canal estruturado (`itens.effects.bonus_intimidacao`) prova +1; a frase da descrição é só `text_match`. Menção incidental em descrição de outro item não entra porque não há alvo resolvido."
+      "notes": "Itens com número comprovado em Intimidação: `bandana`, `anel_eclesiastico` e `caparazao` (+1) e `tonsura` (–5). A `mascara_completa` só menciona a perícia na descrição (`text_match`). Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-1-search-knowledge-itens-intimidacao",
@@ -79,12 +82,20 @@
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 1,
-          "returned": 1,
+          "total": 5,
+          "returned": 5,
           "results[*].id": [
-            "bandana"
+            "anel_eclesiastico",
+            "bandana",
+            "caparazao",
+            "mascara_completa",
+            "tonsura"
           ],
           "results[*].type": [
+            "item",
+            "item",
+            "item",
+            "item",
             "item"
           ],
           "item:bandana": {
@@ -96,7 +107,7 @@
           }
         }
       },
-      "notes": "Mesmo item da fixture #1 pelo canal de busca geral. `matchedBy` não inclui `name` nem `index`: a bandana não tem Intimidação no nome e o índice remissivo dela não cita o termo."
+      "notes": "Mesmo item da fixture #1 pelo canal de busca geral. `matchedBy` não inclui `name` nem `index`: a bandana não tem Intimidação no nome e o índice remissivo dela não cita o termo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-2-search-effects-poderes-intimidacao",
@@ -127,8 +138,8 @@
         "exhaustive": false,
         "minCount": 10,
         "fields": {
-          "total": 16,
-          "returned": 16,
+          "total": 41,
+          "returned": 41,
           "poder:olhos_vermelhos": {
             "matchedBy": [
               "description",
@@ -146,12 +157,12 @@
           },
           "poder:adaptavel": {
             "sources[0].bookId": "ameacas_de_arton",
-            "effectEvidence[0].classification": "text_match",
-            "effectEvidence[0].value": null
+            "effectEvidence[0].classification": "structured",
+            "effectEvidence[0].value": 2
           }
         }
       },
-      "notes": "16 poderes citam Intimidação em `poderes.effects` (prosa ou estrutura). Só `olhos_vermelhos` tem valor numérico comprovado; os demais são `text_match`. Poderes cuja única ligação é um pré-requisito (ex.: `brado_assustador`) aparecem em `search_knowledge`, mas NÃO aqui: `poderes.prerequisites` está fora do escopo de efeitos (Etapa 4). Eram 15 antes da renomeação de ids: `empunhadura_poderosa_nezumi` (variante do rato) citava Intimidação, mas era engolido pela colisão de id — só o poder geral `empunhadura_poderosa` sobrevivia no banco."
+      "notes": "41 poderes citam Intimidação em `poderes.effects` ou na descrição; 11 têm valor numérico comprovado (ex.: `adaptavel`, +2, agora com `skill_bonus` estruturado). Os demais são `text_match`/`unclassified`. Poderes cuja única ligação é um pré-requisito aparecem em `search_knowledge`, mas NÃO aqui. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-2-search-knowledge-poderes-intimidacao",
@@ -180,8 +191,8 @@
         "exhaustive": false,
         "minCount": 10,
         "fields": {
-          "total": 19,
-          "returned": 19,
+          "total": 45,
+          "returned": 45,
           "poder:olhos_vermelhos": {
             "matchedBy": [
               "description",
@@ -197,10 +208,10 @@
           }
         }
       },
-      "notes": "Busca lexical: 19 poderes citam o termo em nome/descrição/efeitos/pré-requisitos. Inclui `brado_assustador`, cujo casamento vem de `prerequisites` — é menção, não melhoria de Intimidação. Por isso a lista não é exaustiva e a precisão não é calculada. Eram 18 antes da renomeação de ids (o mesmo poder de rato, `empunhadura_poderosa_nezumi`, só passou a existir como registro próprio)."
+      "notes": "Busca lexical: 45 poderes citam o termo em nome/descrição/efeitos/pré-requisitos. Inclui `brado_assustador`, cujo casamento vem de `prerequisites` — é menção, não melhoria de Intimidação. Por isso a lista não é exaustiva e a precisão não é calculada. Eram 18 antes da renomeação de ids (o mesmo poder de rato, `empunhadura_poderosa_nezumi`, só passou a existir como registro próprio). Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
-      "id": "s9-3-magias-intimidacao-vazio",
+      "id": "s9-3-magias-intimidacao",
       "source": "SPEC §9 #3",
       "question": "Quais magias mencionam a perícia Intimidação?",
       "reviewed": false,
@@ -215,18 +226,23 @@
         }
       },
       "expect": {
-        "mustInclude": [],
+        "mustInclude": [
+          "magia:paixao_de_marah",
+          "magia:distracao_fugaz"
+        ],
         "mustExclude": [],
-        "exhaustive": false,
-        "minCount": 0,
+        "exhaustive": true,
+        "minCount": 2,
         "fields": {
-          "total": 0,
-          "returned": 0,
-          "results": [],
-          "note": "Nenhum resultado na base para esta consulta."
+          "total": 2,
+          "returned": 2,
+          "results[*].id": [
+            "paixao_de_marah",
+            "distracao_fugaz"
+          ]
         }
       },
-      "notes": "A base atual tem ZERO magias citando Intimidação. O caso afirma o vazio honesto: qualquer magia inventada aqui falha a lista `results`. Vazio é dado, não erro (`isError` ausente)."
+      "notes": "Só duas magias citam a perícia, e nenhuma a melhora: `paixao_de_marah` a exclui do bônus e `distracao_fugaz` impõe –5 em Intimidação num aprimoramento. Era um caso de vazio honesto (zero magias) antes da mescla com o upstream; o vazio continua coberto por `s9-10-termo-inexistente`."
     },
     {
       "id": "s9-4-regra-intimidacao-pericia",
@@ -302,14 +318,13 @@
         "mustInclude": [
           "magia:invisibilidade",
           "item:luneta",
-          "melhoria:macabra",
           "poder:curandeira_perfeita"
         ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 50,
         "fields": {
-          "total": 320,
+          "total": 756,
           "returned": 50,
           "magia:invisibilidade": {
             "effectEvidence[0].classification": "structured",
@@ -321,14 +336,10 @@
           "item:luneta": {
             "effectEvidence[0].value": 5,
             "effectEvidence[0].target": "percepcao"
-          },
-          "melhoria:macabra": {
-            "effectEvidence[0].value": 2,
-            "effectEvidence[0].target": "intimidacao"
           }
         }
       },
-      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 320 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2)."
+      "notes": "Varredura sem alvo: `minValue: 2` só deixa passar evidência com número provado (item sem `value` sai). 756 entidades casam; 50 são devolvidas por `limit`. Não é conjunto enumerável, então a precisão fica nula e os extras vão para revisão humana. A trajetória: 309 → 307 (preço/custo barrados) → 302 (duração barrada) → 320 (os 51 poderes que a colisão de id engolia voltaram a existir, 18 deles com modificador numérico ≥ 2) → 756 (registros novos do upstream; `macabra`, +2, saiu dos 50 primeiros)."
     },
     {
       "id": "s9-6-nome-exato-adaga",
@@ -353,11 +364,13 @@
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 2,
-          "returned": 2,
+          "total": 4,
+          "returned": 4,
           "results[*].id": [
             "adaga",
-            "mordida_do_diabo"
+            "adaga_oposta",
+            "agulha_de_ahlen",
+            "cinquedea"
           ],
           "arma:adaga": {
             "name": "Adaga",
@@ -373,7 +386,7 @@
           }
         }
       },
-      "notes": "Casamento exato de nome vem primeiro (tier 1). `mordida_do_diabo` (Ameaças, p. 394) é um EXTRA legítimo: a descrição cita uma adaga. Por isso o caso não é exaustivo e a lista de extras serve à revisão."
+      "notes": "Casamento exato de nome vem primeiro (tier 1). Os outros três são EXTRAS legítimos: `adaga_oposta` tem a palavra no nome, `agulha_de_ahlen` e `cinquedea` citam uma adaga na descrição. Por isso o caso não é exaustivo. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-6-get-entity-adaga",
@@ -507,10 +520,14 @@
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 1,
-          "returned": 1,
+          "total": 5,
+          "returned": 5,
           "results[*].id": [
-            "bandana"
+            "anel_eclesiastico",
+            "bandana",
+            "caparazao",
+            "mascara_completa",
+            "tonsura"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -521,7 +538,7 @@
           }
         }
       },
-      "notes": "Equivalência de acento: os mesmos ids, na mesma ordem do caso `s9-1-search-knowledge-itens-intimidacao` (acentuado). Os dois casos compartilham a expectativa `results[*].id` para provar a equivalência."
+      "notes": "Equivalência de acento: os mesmos ids, na mesma ordem do caso `s9-1-search-knowledge-itens-intimidacao` (acentuado). Os dois casos compartilham a expectativa `results[*].id` para provar a equivalência. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-9-caixa-intimidacao",
@@ -546,10 +563,14 @@
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 1,
-          "returned": 1,
+          "total": 5,
+          "returned": 5,
           "results[*].id": [
-            "bandana"
+            "anel_eclesiastico",
+            "bandana",
+            "caparazao",
+            "mascara_completa",
+            "tonsura"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -560,7 +581,7 @@
           }
         }
       },
-      "notes": "Equivalência de caixa: mesmos ids e mesma ordem do caso acentuado. A normalização é a mesma para consulta e para o dado."
+      "notes": "Equivalência de caixa: mesmos ids e mesma ordem do caso acentuado. A normalização é a mesma para consulta e para o dado. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     },
     {
       "id": "s9-10-termo-inexistente",
@@ -606,13 +627,13 @@
       },
       "expect": {
         "mustInclude": [
-          "poder:adaptavel"
+          "poder:nome_na_arena"
         ],
         "mustExclude": [],
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "poder:adaptavel": {
+          "poder:nome_na_arena": {
             "effectEvidence[0].classification": "text_match",
             "effectEvidence[0].source": "poderes.description",
             "effectEvidence[0].value": null,
@@ -623,7 +644,7 @@
           }
         }
       },
-      "notes": "A descrição diz literalmente \"+2 em Intimidação\", mas o número só existe na frase: a evidência é `text_match`, sem `value` e sem `target`. Promover isso a `structured` seria fabricar prova. (O mesmo poder aparece em `s9-2` como melhoria textual, não comprovada.)"
+      "notes": "A ligação com Intimidação só existe na frase da descrição: a evidência é `text_match`, sem `value` e sem `target`. Promover isso a `structured` seria fabricar prova. (O caso usava `adaptavel`, que ganhou bônus estruturado na mescla com o upstream.)"
     },
     {
       "id": "surface-search-rules-index-only",
@@ -788,8 +809,8 @@
         "exhaustive": false,
         "minCount": 5,
         "fields": {
-          "total": 5,
-          "returned": 5,
+          "total": 6,
+          "returned": 6,
           "magia:aparencia_perfeita": {
             "effectEvidence[*].value": [
               4,
@@ -895,9 +916,13 @@
         "exhaustive": false,
         "minCount": 1,
         "fields": {
-          "total": 1,
+          "total": 5,
           "results[*].id": [
-            "bandana"
+            "anel_eclesiastico",
+            "bandana",
+            "caparazao",
+            "mascara_completa",
+            "tonsura"
           ],
           "item:bandana": {
             "matchedBy": [
@@ -908,7 +933,7 @@
           }
         }
       },
-      "notes": "Paridade: o runner repete a mesma consulta em `Knowledge.searchKnowledge` e compara ids, `matchedBy` e fontes (livro+página) na mesma ordem. Os dois caminhos usam o mesmo núcleo; o teste falha se divergirem."
+      "notes": "Paridade: o runner repete a mesma consulta em `Knowledge.searchKnowledge` e compara ids, `matchedBy` e fontes (livro+página) na mesma ordem. Os dois caminhos usam o mesmo núcleo; o teste falha se divergirem. Atualizado na mescla com o upstream (2026-12): a contagem cresceu com os registros novos dos quatro suplementos."
     }
   ]
 }

@@ -63,6 +63,15 @@ describe("sync-upstream", () => {
       expect(final).toEqual({ id: "m", page: 10, effects: [1], alcance: "curto" })
     })
 
+    it("aceita o campo que o upstream esvaziou, se não mexemos nele", () => {
+      const { final } = sincronizarUm(
+        { id: "m", requirements: [1], alcance: "curto", preco: 1 },
+        { id: "m", requirements: [1], alcance: "curto", preco: 2 },
+        { id: "m", requirements: null, preco: null },
+      )
+      expect(final).toEqual({ id: "m", requirements: null, alcance: "curto", preco: 2 })
+    })
+
     it("mantém o nosso e registra a divergência quando os dois mudaram", () => {
       const { r } = sincronizarUm({ id: "m", preco: 1 }, { id: "m", preco: 2 }, { id: "m", preco: 3 })
       expect(r.escrever.size).toBe(0)

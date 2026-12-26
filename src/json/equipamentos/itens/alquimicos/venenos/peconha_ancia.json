@@ -6,7 +6,14 @@
   "subcategoria": "veneno",
   "preco": 1800,
   "espacos": 0.5,
-  "description": "Extraída de vermes e monstros milenares (Fortitude CD 25). Causa 4d12 pontos de dano de veneno e a condição paralisado por 1 rodada.",
+  "description": "Veneno poderoso, extraído de serpes anciãs, capaz de afetar até criaturas imunes. Contato, perde 3d12 PV por rodada durante 3 rodadas e ignora imunidade a venenos.",
   "page": 398,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "inoculacao": "contato",
+  "efeito": {
+    "dano": "3d12",
+    "por_rodada": true,
+    "duracao_rodadas": 3,
+    "ignora_imunidade_a_venenos": true
+  }
 }

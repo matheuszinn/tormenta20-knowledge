@@ -10,5 +10,11 @@
     "certeira"
   ],
   "description": "Temperada diversas vezes para adquirir o fio ou o equilíbrio perfeito, a arma fornece +2 nos testes de ataque.",
-  "page": 172
+  "page": 172,
+  "effects": [
+    {
+      "type": "bonus_ataque",
+      "value": 2
+    }
+  ]
 }

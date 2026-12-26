@@ -1,67 +1,86 @@
 {
   "id": "tamanhos",
-  "name": "Tamanho de Criaturas",
-  "description": "Toda criatura possui uma categoria de tamanho que define seu espaço ocupado, alcance natural e modificadores de furtividade e manobras. Esses valores são apresentados em ordem, do menor para o maior.",
+  "name": "Categorias de Tamanho",
+  "description": "Tabela 1-21: Tamanho de Criaturas. Criaturas têm categorias de tamanho que afetam Furtividade e testes de manobra, além do espaço que ocupam.",
   "page": 13,
   "livro_id": "ameacas_de_arton",
   "categorias": [
     {
       "id": "minusculo",
       "name": "Minúsculo",
-      "exemplos": ["Falcão", "rato", "sílfide"],
-      "espaco_ocupado": 1.5,
+      "exemplos": [
+        "Falcão",
+        "rato",
+        "sílfide"
+      ],
+      "espaco_ocupado_metros": 1.5,
       "modificador_furtividade": 5,
-      "modificador_manobras": -5,
-      "ordem": 1
+      "modificador_manobras": -5
     },
     {
       "id": "pequeno",
       "name": "Pequeno",
-      "exemplos": ["Cão", "goblin", "hynne"],
-      "espaco_ocupado": 1.5,
+      "exemplos": [
+        "Cão",
+        "goblin",
+        "hynne"
+      ],
+      "espaco_ocupado_metros": 1.5,
       "modificador_furtividade": 2,
-      "modificador_manobras": -2,
-      "ordem": 2
+      "modificador_manobras": -2
     },
     {
       "id": "medio",
       "name": "Médio",
-      "exemplos": ["Humano", "anão", "elfo"],
-      "espaco_ocupado": 1.5,
+      "exemplos": [
+        "Humano",
+        "anão",
+        "elfo"
+      ],
+      "espaco_ocupado_metros": 1.5,
       "modificador_furtividade": 0,
-      "modificador_manobras": 0,
-      "ordem": 3
+      "modificador_manobras": 0
     },
     {
       "id": "grande",
       "name": "Grande",
-      "exemplos": ["Cavalo", "ogro", "serpe"],
-      "espaco_ocupado": 3.0,
+      "exemplos": [
+        "Cavalo",
+        "ogro",
+        "serpe"
+      ],
+      "espaco_ocupado_metros": 3,
       "modificador_furtividade": -2,
-      "modificador_manobras": 2,
-      "ordem": 4
+      "modificador_manobras": 2
     },
     {
       "id": "enorme",
       "name": "Enorme",
-      "exemplos": ["Ente", "gigante", "hidra"],
-      "espaco_ocupado": 4.5,
+      "exemplos": [
+        "Ente",
+        "gigante",
+        "hidra"
+      ],
+      "espaco_ocupado_metros": 4.5,
       "modificador_furtividade": -5,
-      "modificador_manobras": 5,
-      "ordem": 5
+      "modificador_manobras": 5
     },
     {
       "id": "colossal",
       "name": "Colossal",
-      "exemplos": ["Colosso", "dragão", "kraken"],
-      "espaco_ocupado": 9.0,
+      "exemplos": [
+        "Colosso",
+        "dragão",
+        "kraken"
+      ],
+      "espaco_ocupado_metros": 9,
       "modificador_furtividade": -10,
-      "modificador_manobras": 10,
-      "ordem": 6
+      "modificador_manobras": 10
     }
   ],
   "notas": {
     "espaco_ocupado_e_alcance": "O valor de espaço ocupado também representa o alcance natural da criatura em metros para ataques corpo a corpo.",
     "modificadores_compostos": "A tabela original apresenta os modificadores de furtividade e manobras como valor composto (+X/−Y); aqui eles estão separados em dois campos numéricos (modificador_furtividade, modificador_manobras) para facilitar consultas."
-  }
+  },
+  "nota_espaco": "O espaço ocupado indica o lado do quadrado que a criatura ocupa. '3m' significa que a criatura ocupa um espaço de 3m x 3m (2x2 quadrados num mapa)."
 }

@@ -16,12 +16,13 @@ Acesso: `Tormenta20.classes`
 | `powers` | Array | Poderes disponiveis |
 | `progression` | Hash | Progressao por nivel |
 | `spellcasting` | Hash | Informacoes de conjuracao (se aplicavel) |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Scopes (Filtros)
 
 ```ruby
 # Classes que podem conjurar magias
-# (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
+# (hoje vazio — `spellcasting` é NULL nas 16 classes; ver a nota de lacuna)
 Tormenta20.classes.conjuradores
 ```
 
@@ -89,7 +90,7 @@ Tormenta20.classes.all.each do |c|
 end
 
 # Classes conjuradoras
-# (hoje vazio — `spellcasting` é NULL nas 14 classes; ver a nota de lacuna)
+# (hoje vazio — `spellcasting` é NULL nas 16 classes; ver a nota de lacuna)
 Tormenta20.classes.conjuradores.each do |c|
   puts "#{c.name} - PM/nivel: #{c.mp_per_level}"
 end

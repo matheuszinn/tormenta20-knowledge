@@ -18,7 +18,15 @@ RSpec.describe Tormenta20::Models::Encantamento do
       described_class.find_each do |e|
         expect(e.id).to be_present
         expect(e.name).to be_present
-        expect(%w[arma armadura]).to include(e.categoria)
+        expect(%w[arma armadura esoterico acessorio]).to include(e.categoria)
+      end
+    end
+
+    it "each encantamento has a non-empty effects array of typed objects" do
+      described_class.find_each do |e|
+        expect(e.effects).to be_an(Array)
+        expect(e.effects).not_to be_empty
+        e.effects.each { |effect| expect(effect["type"]).to be_a(String) }
       end
     end
   end
@@ -37,20 +45,33 @@ RSpec.describe Tormenta20::Models::Encantamento do
         result.each { |e| expect(e.categoria).to eq("armadura") }
       end
 
-      it "together with .armas covers every encantamento" do
-        expect(described_class.armas.count + described_class.armaduras_escudos.count).to eq(described_class.count)
+      it "together with .armas covers every encantamento de arma e armadura" do
+        outros = described_class.where(categoria: %w[esoterico acessorio]).count
+        expect(described_class.armas.count + described_class.armaduras_escudos.count + outros).to eq(described_class.count)
       end
     end
 
     describe "categoria values" do
-      it "only uses the canonical values 'arma' and 'armadura'" do
-        expect(described_class.distinct.pluck(:categoria)).to contain_exactly("arma", "armadura")
+      it "only uses the canonical values" do
+        expect(described_class.distinct.pluck(:categoria)).to contain_exactly("arma", "armadura", "esoterico", "acessorio")
       end
     end
 
     describe ".escudo_only" do
       it "returns only shield-exclusive enchantments" do
         described_class.escudo_only.each { |e| expect(e.escudo_only).to be_in([true, 1]) }
+      end
+    end
+
+    describe ".maldicoes" do
+      it "returns only cursed enchantments" do
+        described_class.maldicoes.each { |e| expect(e.maldicao).to be_in([true, 1]) }
+      end
+    end
+
+    describe ".nao_maldicoes" do
+      it "excludes cursed enchantments" do
+        described_class.nao_maldicoes.each { |e| expect(e.maldicao).to be_in([false, nil, 0]) }
       end
     end
   end
@@ -63,6 +84,7 @@ RSpec.describe Tormenta20::Models::Encantamento do
         hash = enc.to_h
         expect([true, false]).to include(hash[:escudo_only])
         expect([true, false]).to include(hash[:conta_como_dois])
+        expect([true, false]).to include(hash[:maldicao])
       end
     end
   end

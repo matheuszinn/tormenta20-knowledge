@@ -12,8 +12,10 @@
   "tipo_dano": "impacto",
   "espacos": 1,
   "habilidades": [],
-  "especial": {},
-  "description": "Um pedaço de madeira pesado e tosco, comum entre bandidos, capangas e povos rústicos.",
+  "especial": {
+    "dano_nao_letal": true
+  },
+  "description": "Um pedaço sólido de madeira, coberto por uma camada grossa de lã. Um porrete causa dano não letal.",
   "page": 394,
   "livro_id": "ameacas_de_arton"
 }

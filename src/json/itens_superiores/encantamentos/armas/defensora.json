@@ -8,5 +8,11 @@
     "descricao_curta": "+2 na Defesa"
   },
   "description": "A arma se movimenta para aparar ataques contra você. Você recebe +2 na Defesa.",
-  "page": 341
+  "page": 341,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 2
+    }
+  ]
 }

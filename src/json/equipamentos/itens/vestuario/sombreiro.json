@@ -5,7 +5,11 @@
   "categoria": "vestuario",
   "preco": 10,
   "espacos": 1,
-  "description": "Chapéu com abas muito largas comum perto de Smokestone. Fornece resistência a efeitos de sentidos +2.",
+  "description": "Tipo de chapéu com abas muito largas, comum nas proximidades de Smokestone. Fornece resistência a efeitos de sentidos +2.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "vestido",
+  "efeito": {
+    "resistencia_a_efeitos_de_sentidos": 2
+  }
 }

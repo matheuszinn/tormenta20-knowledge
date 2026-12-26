@@ -12,5 +12,11 @@
     "descricao_curta": "+4 na Defesa; pré-req: defensor. Conta como dois encantos"
   },
   "description": "O item emite um campo de força que desvia ataques. O bônus na Defesa do item aumenta em +4. Pré-requisito: defensor. Conta como dois encantos.",
-  "page": 345
+  "page": 345,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 4
+    }
+  ]
 }

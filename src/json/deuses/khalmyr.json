@@ -16,7 +16,9 @@
   "devotees": {
     "races": [
       "aggelus",
-      "anões"
+      "anões",
+      "kobolds",
+      "tengu"
     ],
     "classes": [
       "cavaleiros",

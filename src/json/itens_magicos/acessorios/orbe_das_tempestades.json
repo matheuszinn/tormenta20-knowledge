@@ -22,5 +22,26 @@
       }
     ]
   },
-  "page": 351
+  "page": 351,
+  "effects": [
+    {
+      "type": "ativado",
+      "nome": "Controlar o Clima (sem PM)",
+      "acao": "padrão",
+      "efeito": "Lança Controlar o Clima (CD Sab) sem pagar PM. Se já conhecer, custo reduzido em –1 PM.",
+      "custo_pm": 0
+    },
+    {
+      "type": "ativado",
+      "nome": "Fúria do Panteão (sem PM)",
+      "acao": "padrão",
+      "efeito": "Lança Fúria do Panteão (CD Sab) sem pagar PM. Se já conhecer, custo reduzido em –1 PM.",
+      "custo_pm": 0
+    },
+    {
+      "type": "concede_magia",
+      "magia": "Suporte Ambiental",
+      "alvo": "você e aliados adjacentes"
+    }
+  ]
 }

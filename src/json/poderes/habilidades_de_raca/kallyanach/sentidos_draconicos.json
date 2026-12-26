@@ -4,7 +4,12 @@
   "type": "habilidade_de_raca",
   "race": "kallyanach",
   "description": "Seus sentidos são impregnados com poder dracônico. Você recebe faro e visão no escuro.",
-  "effects": {},
+  "effects": {
+    "senses": [
+      "faro_minotauro",
+      "visao_no_escuro"
+    ]
+  },
   "page": 151,
   "livro_id": "ameacas_de_arton"
 }

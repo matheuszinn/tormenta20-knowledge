@@ -293,7 +293,7 @@ provam que nenhum número foi promovido.
 |---|---|---|
 | #1 itens com bônus em Intimidação | `s9-1-search-effects-itens-intimidacao`, `s9-1-search-knowledge-itens-intimidacao` | `bandana` é o único item com bônus comprovado |
 | #2 poderes que melhoram Intimidação | `s9-2-search-effects-poderes-intimidacao`, `s9-2-search-knowledge-poderes-intimidacao` | 15 por efeito, 18 por menção; a diferença é pré-requisito |
-| #3 magias que mencionam Intimidação | `s9-3-magias-intimidacao-vazio` | base tem ZERO; o caso afirma o vazio, não inventa |
+| #3 magias que mencionam Intimidação | `s9-3-magias-intimidacao` | duas magias citam a perícia; o caso lista exatamente essas duas |
 | #4 onde a regra de Intimidação é explicada | `s9-4-regra-intimidacao-pericia` | `matchKind: "content"` + ocorrência de índice órfã |
 | #5 efeitos com bônus de +2 ou mais | `s9-5-efeitos-minvalue-2` | varredura aberta: 302 entidades, 50 devolvidas |
 | #6 nome exato "Adaga" | `s9-6-nome-exato-adaga`, `s9-6-get-entity-adaga` | busca e lookup determinístico |

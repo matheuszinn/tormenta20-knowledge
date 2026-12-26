@@ -17,5 +17,19 @@
       }
     ]
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "deslocamento",
+      "modo": "terrestre",
+      "value": "+3m"
+    },
+    {
+      "type": "ativado",
+      "nome": "Velocidade",
+      "acao": "padrão",
+      "efeito": "Lança Velocidade apenas em você mesmo.",
+      "custo_pm": 0
+    }
+  ]
 }

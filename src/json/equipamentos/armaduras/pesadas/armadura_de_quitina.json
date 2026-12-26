@@ -10,7 +10,8 @@
   "especial": {
     "nao_reduz_deslocamento": true
   },
-  "description": "Feita com carapaças de insetos gigantes dos povos-trovão. Mais leve que contrapartes metálicas, não reduz o deslocamento do usuário.",
+  "description": "Feita com carapaças selecionadas de grandes insetos, esta armadura dos povos-trovão é mais leve que suas contrapartes metálicas. Embora seja uma armadura pesada, não reduz o deslocamento do usuário.",
   "page": 395,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "vestir_remover": "acao_completa"
 }

@@ -9,5 +9,17 @@
   "prerequisitos": null,
   "description": "Cravejada com espinhos de metal ou ossos afiados. Causa 1d6 pontos de dano de perfuração ao usar a manobra agarrar ou a quem agarrar você.",
   "page": 401,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "effects": [
+    {
+      "type": "dano_ao_agarrar",
+      "valor": "Força",
+      "tipo_dano": "perfuração",
+      "quando": [
+        "ao fazer manobra agarrar",
+        "ao ser agarrado",
+        "início de cada turno enquanto mantida"
+      ]
+    }
+  ]
 }

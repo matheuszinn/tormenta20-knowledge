@@ -1,7 +1,7 @@
 {
   "id": "kobolds",
-  "name": "Kobolds",
-  "description": "Um personagem kobolds é um ajuntamento de pequenos répteis que agem e lutam em conjunto como uma única entidade engenhosa.",
+  "name": "Kobold",
+  "description": "Um personagem kobold é, na verdade, um pequeno grupo dessas criaturinhas tratado como um único indivíduo em termos de regras — um amontoado de kobolds que encontra nos números e no trabalho coletivo a força para enfrentar grandes perigos. Pequenas pestes acostumadas a saquear e pilhar, raramente possuem a inclinação necessária para se tornarem aventureiros, mas inspirados pelas lendas de algum herói, um pequeno grupo pode reunir coragem para explorar o mundo.",
   "size": "médio",
   "movement": 9,
   "vision": "visao_no_escuro",
@@ -14,8 +14,10 @@
   "racial_abilities": [
     "ajuntamento_escamoso",
     "praga_monstruosa",
-    "sobrevivencia_kobolds",
-    "talentos_do_bando",
+    "sensibilidade_a_luz"
+  ],
+  "chosen_abilities_amount": 2,
+  "available_chosen_abilities": [
     "amontoados",
     "armadilha_terrivel",
     "diferentao",
@@ -24,10 +26,9 @@
     "os_do_fundo",
     "organizadinhos",
     "pestes_oportunistas",
-    "somos_explosivos"
+    "somos_explosivos",
+    "tatica_de_enxame"
   ],
-  "chosen_abilities_amount": 0,
-  "available_chosen_abilities": [],
   "longevidade": "Normal",
   "devotos": [
     "kallyadranoch",

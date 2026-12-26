@@ -4,7 +4,7 @@
 import { Encantamento, type EncantamentoCategoria } from 'tormenta20'
 ```
 
-Encantamentos mágicos aplicáveis a armas ou a armaduras e escudos. Diferente de `Melhoria`, que é para itens superiores. **53 registros** na base (`encantamentos`): 28 de arma e 25 de armadura/escudo.
+Encantamentos mágicos aplicáveis a armas, armaduras e escudos, esotéricos e acessórios. Diferente de `Melhoria`, que é para itens superiores. **161 registros** na base (`encantamentos`): 65 de arma, 62 de armadura/escudo, 26 de esotérico e 8 de acessório; 32 são maldições.
 
 ## Atributos
 
@@ -13,11 +13,13 @@ Encantamentos mágicos aplicáveis a armas ou a armaduras e escudos. Diferente d
 | `id` | `string` | Identificador único |
 | `name` | `string` | Nome do encantamento |
 | `description` | `string \| null` | Descrição completa |
-| `categoria` | `EncantamentoCategoria` | `"arma"` \| `"armadura"` |
+| `categoria` | `EncantamentoCategoria` | `"arma"` \| `"armadura"` \| `"esoterico"` \| `"acessorio"` |
 | `escudoOnly` | `boolean` | `true` se só se aplica a escudos |
 | `contaComoDois` | `boolean` | `true` se ocupa dois slots de encantamento |
 | `prerequisitos` | `unknown[]` | IDs de encantamentos exigidos |
 | `efeito` | `Record<string, unknown>` | Efeitos mecânicos estruturados |
+| `maldicao` | `boolean` | É maldição |
+| `livroId` | `string` | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Queries
 
@@ -68,3 +70,12 @@ Encantamento.escudoOnly().all().forEach(e => console.log(e.name))
 - `categoria` é `"armadura"` tanto para armaduras quanto para escudos; `escudoOnly` separa os exclusivos de escudo (2 registros).
 - `prerequisitos` é uma lista de `id`s de outros encantamentos (ex.: `guardiao` exige `defensor`), não de objetos.
 - `efeito` é JSON livre — as chaves variam por encantamento (`dano_extra`, `descricao_curta`, …).
+
+## `efeito` e `effects`
+
+São duas colunas, e uma nunca é copiada para a outra:
+
+- `efeito`: objeto com chaves em português, a forma deste projeto.
+- `effects`: lista tipada (`[{ "type": "bonus_defesa", "value": 2 }]`), a forma do upstream.
+
+Um registro pode trazer só uma delas. A busca usa `efeito` e recorre a `effects` quando ele está vazio.

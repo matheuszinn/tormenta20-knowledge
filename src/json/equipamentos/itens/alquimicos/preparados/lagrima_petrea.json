@@ -6,7 +6,20 @@
   "subcategoria": "preparado",
   "preco": 30,
   "espacos": 0.5,
-  "description": "Substância mineral que ao ser ingerida endurece a pele, fornecendo +2 na Defesa por 1 hora.",
+  "description": "Este líquido cristalino tem o poder de devolver criaturas à sua forma original. Você pode gastar uma ação padrão para aplicá-lo em uma criatura adjacente ou arremessá-lo em uma criatura em alcance curto; uma dose remove todos os efeitos de metamorfose (Reflexos CD Destreza evita).",
   "page": 398,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "aplicado ou arremessado",
+  "acoes": {
+    "usar": "padrao"
+  },
+  "alcance": "curto (se arremessado) ou adjacente (se aplicado)",
+  "efeito": {
+    "remove": "todos os efeitos de metamorfose",
+    "resistencia": {
+      "tipo": "Reflexos",
+      "cd": "Destreza",
+      "efeito": "evita"
+    }
+  }
 }

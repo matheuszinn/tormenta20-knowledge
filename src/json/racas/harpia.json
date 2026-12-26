@@ -1,7 +1,7 @@
 {
   "id": "harpia",
   "name": "Harpia",
-  "description": "Criaturas aladas predadoras com asas emplumadas e garras rapinantes nos pés, capazes de voar e aterrorizar com seus gritos estridentes.",
+  "description": "Monstro que lembra uma mulher humana, velha e sinistra como uma bruxa, com cabelo emaranhado e sujo de sangue, mas com a parte inferior do corpo, pernas e asas de um pássaro enorme. Harpias são criaturas sádicas e malignas, que caçam não apenas para se alimentar, mas pelo regozijo de causar sofrimento e morte — mas harpias heroicas, raríssimas, acabam se reunindo a grupos de aventureiros.",
   "size": "médio",
   "movement": 9,
   "vision": "visao_no_escuro",

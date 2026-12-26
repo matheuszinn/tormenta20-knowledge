@@ -25,6 +25,8 @@ export class Item extends BaseModel {
   get description(): string | null { return (this._row.description as string) ?? null }
   /** JSON object with mechanical effects (varies by item). */
   get effects(): Record<string, unknown> { return BaseModel.json(this._row.effects, {}) }
+  /** Remaining JSON fields without a column of their own (`uso`, `acoes`, `ingredientes`…). */
+  get data(): Record<string, unknown> { return BaseModel.json(this._row.data, {}) }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */
   bookReference(): BookReference | null { return getBookReferenceFor(this.id, TABLE) }
@@ -36,6 +38,7 @@ export class Item extends BaseModel {
     return {
       id: this.id, name: this.name, category: this.category, price: this.price,
       weight: this.weight, description: this.description, effects: this.effects,
+      data: this.data,
     }
   }
 

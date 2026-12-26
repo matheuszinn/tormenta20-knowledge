@@ -58,7 +58,7 @@ export interface ToolDefinition {
   inputSchema: JsonSchemaObject
 }
 
-/** The 19 usable `EntityType` values, comma separated, for the descriptions. */
+/** The 32 usable `EntityType` values, comma separated, for the descriptions. */
 const TYPE_LIST = USABLE_ENTITY_TYPES.join(", ")
 
 const ENTITY_TYPE_ENUM: JsonSchemaObject = {
@@ -83,7 +83,7 @@ const BOOK_IDS_SCHEMA: JsonSchemaObject = {
   minItems: 1,
   uniqueItems: true,
   items: { type: "string", minLength: 1 },
-  description: 'Filtra por livro: "t20_eja" (Edição Jogo do Ano) ou "ameacas_de_arton".',
+  description: 'Filtra por livro: "t20_eja" (Edição Jogo do Ano), "ameacas_de_arton", "atlas_de_arton", "deuses_de_arton" ou "herois_de_arton".',
 }
 
 const VERBOSE_SCHEMA: JsonSchemaObject = {
@@ -107,8 +107,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
     title: "Buscar entidades na base de Tormenta20",
     description: [
       "Busca entidades por nome, descrição, efeitos estruturados e índice remissivo (busca lexical, sem acentos e sem caixa).",
-      `Tipos aceitos em \`types\` (19): ${TYPE_LIST}.`,
-      "`criatura` e `npc` não existem nesta base e são recusados.",
+      `Tipos aceitos em \`types\` (32): ${TYPE_LIST}.`,
+      "`criatura` cobre todas as fichas de ameaças, inclusive NPCs; `npc` não existe como tipo e é recusado.",
       "`verbose: false` (padrão) devolve o envelope compacto com a descrição cortada em 200 caracteres e no máximo 3 fontes por resultado — `sourcesTruncated: true` aparece quando o corte acontece; `verbose: true` devolve a descrição inteira e todas as fontes.",
       "`matchedBy` diz por quais canais o resultado casou: `name`, `description`, `effect`, `structured`, `index` (índice remissivo = pista de localização, não confirmação).",
       ...COMMON_NOTES,
@@ -147,7 +147,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
     title: "Obter uma entidade pelo identificador",
     description: [
       "Busca determinística por `id` estável (não passa por ranking): devolve a entidade completa, sem truncar descrição nem fontes.",
-      `Tipos aceitos em \`type\` (19): ${TYPE_LIST}.`,
+      `Tipos aceitos em \`type\` (32): ${TYPE_LIST}.`,
       "Use depois de uma busca compacta, para pagar o detalhe só na entidade que importa.",
       "`found: true` traz `entity` com `id`, `type`, `name`, `description` inteira, `sources` completas (livro, abreviação, página e rótulo formatado) e `matchedBy` (vazio: uma consulta por id não é um casamento de busca).",
       "`found: false` significa que a base não contém a entidade — é dado, não erro. Nesse caso a resposta traz uma `note` em PT-BR.",
@@ -176,7 +176,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       'Responde "quais entidades concedem ou modificam X?" distinguindo o que está provado no dado do que é só menção textual.',
       `Cada item de \`effectEvidence\` traz \`classification\`: "structured" = alvo e valor demonstráveis pelos campos de dados; "text_match" = o alvo é mencionado (prosa ou chave qualificada), sem vínculo estrutural; "unclassified" = relação possível, não classificável (inclui dados negados por \`não\`/\`sem\`/\`exceto\`).`,
       "`value` só existe quando o número é extraível de um campo de dado; nunca infira `+N` de um resultado sem `value`. `operation` é a polaridade para o personagem: `bonus`, `penalty` ou `neutral`. `target` é o slug do alvo resolvido (ex.: `intimidacao`).",
-      `Tipos com payload de efeito (12) em \`entityTypes\`: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
+      `Tipos com payload de efeito (22) em \`entityTypes\`: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao, complicacao, arma_magica_especifica, armadura_magica_especifica, esoterico_magico, item_liturgico, artefato, base_tipo, comodo, mobilia, construcao_dominio. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
       "`operation: \"bonus\"|\"penalty\"` descarta itens sem polaridade resolvida. `minValue`/`maxValue` descartam itens sem número comprovado.",
       "`classId` restringe aos poderes daquela classe (`poderes.class_id`), o filtro que separa homônimos como Valentão (guerreiro) e Valentão (lutador). `originId` é o irmão dele (`poderes.origin_id`): restringe aos poderes concedidos por aquela origem. Sem eles o resultado é o de sempre.",
       "`verbose: false` (padrão) corta a descrição em 200 caracteres e mostra até 5 evidências — `effectEvidenceTruncated: true` quando houver mais; `verbose: true` mostra a descrição inteira e até 10 evidências.",
@@ -203,7 +203,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           uniqueItems: true,
           items: ENTITY_TYPE_ENUM,
           description:
-            "Restringe a estes tipos. Com payload de efeito: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao.",
+            "Restringe a estes tipos. Com payload de efeito: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao, complicacao, arma_magica_especifica, armadura_magica_especifica, esoterico_magico, item_liturgico, artefato, base_tipo, comodo, mobilia, construcao_dominio.",
         },
         classId: {
           type: "string",

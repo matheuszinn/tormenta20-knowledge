@@ -49,7 +49,7 @@ describe("knowledge/entity", () => {
   describe("entityTypeFor", () => {
     it("maps every entity table in TABLE_TO_ENTITY_TYPE", () => {
       const entries = Object.entries(TABLE_TO_ENTITY_TYPE)
-      expect(entries).toHaveLength(19)
+      expect(entries).toHaveLength(32)
       for (const [table, type] of entries) {
         expect(entityTypeFor(table)).toBe(type)
       }
@@ -253,7 +253,7 @@ describe("knowledge/entity", () => {
     pocao: ["pm_cost", "categoria", "preco", "roll_min", "roll_max", "aprimoramento"],
     acessorio_magico: ["categoria", "preco", "roll_min", "roll_max", "efeito"],
     encantamento: ["categoria", "escudo_only", "conta_como_dois", "prerequisitos", "efeito"],
-    melhoria: ["applicable_to", "price", "effects"],
+    melhoria: ["applicable_to", "price", "efeito"],
     material_especial: ["applicable_to", "price_modifier"],
     pericia: ["atributo", "trained_only", "armor_penalty", "resistance_skill", "uses"],
     condicao: ["condition_type", "effects", "escalates_to"],
@@ -270,7 +270,7 @@ describe("knowledge/entity", () => {
     origem: ["benefits", "items", "unique_power"],
     classe: ["hit_points", "mana_points", "skills", "progression"],
     raca: ["size", "movement", "vision", "vision_range", "attribute_bonuses", "skill_bonuses"],
-    poder: ["class_id", "origin_id", "effects", "prerequisites", "costs"],
+    poder: ["class_id", "origin_id", "distincao_id", "effects", "prerequisites", "costs"],
     regra: ["data"],
   }
 
@@ -399,15 +399,19 @@ describe("knowledge/entity", () => {
     })
 
     it("regra: `data` sai íntegro quando cabe nos caps", () => {
-      const critico = Regra.find("critico")!
-      const fields = toSearchResult(critico, "regras").fields!
+      const alcances = Regra.find("alcances")!
+      const fields = toSearchResult(alcances, "regras").fields!
 
       // Nothing dropped for this rule — the block is the stored data verbatim.
-      expect(fields.data).toEqual(critico.data)
-      expect((fields.data as any).valores_padrao).toEqual({ margem_ameaca: 20, multiplicador: 2 })
-      expect((fields.data as any).margens).toHaveLength(3)
-      expect((fields.data as any).page).toBe(148)
+      expect(fields.data).toEqual(alcances.data)
       expect(fields.truncated).toBeUndefined()
+
+      // `critico` carries the optional rules from Heróis de Arton: cut, and flagged.
+      const critico = toSearchResult(Regra.find("critico")!, "regras").fields!
+      expect((critico.data as any).valores_padrao).toEqual({ margem_ameaca: 20, multiplicador: 2 })
+      expect((critico.data as any).margens).toHaveLength(3)
+      expect((critico.data as any).page).toBe(148)
+      expect(critico.truncated).toContain("data")
     })
 
     it("arma: dano, tipo, crítico, alcance, peso e preço da Adaga", () => {
@@ -446,7 +450,7 @@ describe("knowledge/entity", () => {
       expect(fields.truncated).toBeUndefined()
     })
 
-    it("escudo: bônus, penalidade e propriedades vazias omitidas", () => {
+    it("escudo: bônus, penalidade e as propriedades do escudo", () => {
       const escudo = Escudo.find("escudo_de_couro")!
       const fields = toSearchResult(escudo, "escudos").fields!
 
@@ -456,8 +460,8 @@ describe("knowledge/entity", () => {
         weight: 1,
         price: 3,
       })
-      // `properties` is `[]` for this shield: absent, not `[]`.
-      expect("properties" in fields).toBe(false)
+      expect(fields.properties).toEqual(escudo.properties)
+      expect(fields.properties).toMatchObject([{ bonus_defesa_contra_distancia: 2 }])
       expect("category" in fields).toBe(false) // shields have no category column
     })
 
@@ -518,7 +522,7 @@ describe("knowledge/entity", () => {
       const fields = toSearchResult(macabra, "melhorias").fields!
 
       expect(fields.applicable_to).toEqual(["armaduras_escudos"])
-      expect(fields.effects).toEqual({ intimidacao_bonus: 2 })
+      expect(fields.efeito).toEqual({ intimidacao_bonus: 2 })
       // A coluna `price` é NULL em todas as melhorias. O getter preserva o
       // NULL (antes coercionava para 0), então o bloco OMITE o campo: publicar
       // 0 seria declarar um valor ausente como se fosse um preço real.

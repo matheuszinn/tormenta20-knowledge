@@ -8,10 +8,11 @@
   "penalidade_armadura": -1,
   "espacos": 1,
   "especial": {
-    "bonus_defesa_ataques_distancia": 2,
-    "nao_pode_atacar": true
+    "bonus_defesa_contra_distancia": 2,
+    "nao_pode_ser_usado_como_arma": true
   },
-  "description": "Armação de madeira esticando couro flexível amarrado ao braço. Contra ataques à distância seu bônus na Defesa aumenta em +2.",
+  "description": "Por sua leveza, este escudo é popular entre velocis e ubaneri. É feito com uma armação de madeira esticando uma membrana de couro (ou outro material flexível) e amarrado ao braço, impedindo o uso dessa mão. Contra ataques à distância, o bônus na Defesa do escudo aumenta em +2. Entretanto, ele é muito leve para ser usado como arma.",
   "page": 395,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "vestir_remover": "acao_movimento"
 }

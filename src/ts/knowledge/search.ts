@@ -2,7 +2,7 @@
  * Programmatic search API for the Knowledge Engine (SPEC §5.2 / §5.3).
  *
  * Etapa 2 scope:
- * - accent/case-insensitive lexical search over the 19 entity tables;
+ * - accent/case-insensitive lexical search over the 32 entity tables;
  * - deterministic `getEntity` lookup by ID (no ranking);
  * - `matchedBy` populated with the channels that hit;
  * - no `score`, no `evidence`, no LLM/embeddings (Etapas 3+/4+).
@@ -33,6 +33,19 @@ import { Condicao } from "../models/condicao.js"
 import { Regra } from "../models/regra.js"
 import { Pericia } from "../models/pericia.js"
 import { Tabela } from "../models/tabela.js"
+import { Ameaca } from "../models/ameaca.js"
+import { Distincao } from "../models/distincao.js"
+import { ClasseVariante } from "../models/classe_variante.js"
+import { Complicacao } from "../models/complicacao.js"
+import { ArmaMagicaEspecifica } from "../models/arma_magica_especifica.js"
+import { ArmaduraMagicaEspecifica } from "../models/armadura_magica_especifica.js"
+import { EsotericoMagico } from "../models/esoterico_magico.js"
+import { ItemLiturgico } from "../models/item_liturgico.js"
+import { Artefato } from "../models/artefato.js"
+import { BaseTipo } from "../models/base_tipo.js"
+import { Comodo } from "../models/comodo.js"
+import { Mobilia } from "../models/mobilia.js"
+import { ConstrucaoDominio } from "../models/construcao_dominio.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
 import { normalize, toIdCandidate } from "./normalize.js"
 import {
@@ -43,6 +56,7 @@ import {
   tokenSetForText,
   tokenSetOf,
 } from "./query.js"
+import { sourcesOf } from "./sources.js"
 import { CHANNEL_ORDER, collectKeys, textsFor } from "./text.js"
 import { DEFAULT_LIMIT, MAX_LIMIT, resolveLimit, validateQuery } from "./validation.js"
 import type {
@@ -98,6 +112,19 @@ const TABLE_TO_MODEL: Readonly<Record<string, SearchableModelCtor>> = Object.fre
   regras: Regra as unknown as SearchableModelCtor,
   pericias: Pericia as unknown as SearchableModelCtor,
   tabelas: Tabela as unknown as SearchableModelCtor,
+  ameacas: Ameaca as unknown as SearchableModelCtor,
+  distincoes: Distincao as unknown as SearchableModelCtor,
+  classes_variantes: ClasseVariante as unknown as SearchableModelCtor,
+  complicacoes: Complicacao as unknown as SearchableModelCtor,
+  armas_magicas_especificas: ArmaMagicaEspecifica as unknown as SearchableModelCtor,
+  armaduras_magicas_especificas: ArmaduraMagicaEspecifica as unknown as SearchableModelCtor,
+  esotericos_magicos: EsotericoMagico as unknown as SearchableModelCtor,
+  itens_liturgicos: ItemLiturgico as unknown as SearchableModelCtor,
+  artefatos: Artefato as unknown as SearchableModelCtor,
+  bases_tipos: BaseTipo as unknown as SearchableModelCtor,
+  comodos: Comodo as unknown as SearchableModelCtor,
+  mobilias: Mobilia as unknown as SearchableModelCtor,
+  construcoes_dominio: ConstrucaoDominio as unknown as SearchableModelCtor,
 })
 
 const ENTITY_TYPE_TO_TABLES: ReadonlyMap<EntityType, readonly string[]> = (() => {
@@ -168,7 +195,7 @@ function upsertCandidate(
 function matchesBookFilter(model: SearchableModel, bookIds?: string[]): boolean {
   if (!bookIds || bookIds.length === 0) return true
   const wanted = new Set(bookIds)
-  return model.bookReferences().some((ref) => wanted.has(ref.bookId))
+  return sourcesOf(model).some((source) => source.bookId !== undefined && wanted.has(source.bookId))
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────

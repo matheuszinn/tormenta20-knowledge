@@ -9,5 +9,12 @@
   "efeito": {
     "bonus_pm": 5
   },
-  "page": 349
+  "page": 349,
+  "effects": [
+    {
+      "type": "bonus_pm",
+      "value": 5,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

@@ -300,8 +300,8 @@ describe("GET /v1/entities/:type/:id", () => {
     expect(typeof body.note).toBe("string")
   })
 
-  it("tipo reservado (`criatura`) vira o erro INVALID_INPUT da ferramenta (400)", async () => {
-    const { status, body } = await request("/v1/entities/criatura/x")
+  it("tipo reservado (`npc`) vira o erro INVALID_INPUT da ferramenta (400)", async () => {
+    const { status, body } = await request("/v1/entities/npc/x")
     expect(status).toBe(400)
     expect(body.error).toBe("INVALID_INPUT")
     expect(typeof body.message).toBe("string")

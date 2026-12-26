@@ -7,5 +7,12 @@
   "roll_max": 77,
   "description": "Forjado em ouro, este anel é uma relíquia da Igreja de Valkaria. Você fica permanentemente sob efeito de Libertação.",
   "efeito": {},
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "concede_magia",
+      "magia": "Libertação",
+      "duracao": "permanente"
+    }
+  ]
 }

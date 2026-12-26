@@ -5,7 +5,12 @@
   "categoria": "vestuario",
   "preco": 60,
   "espacos": 1,
-  "description": "Pinças de insetos gigantes presas com tiras de couro. Funciona como manopla e seus benefícios se aplicam a armas naturais ou garras de Forma Selvagem.",
+  "description": "Estas pinças de insetos gigantes, presas com tiras de couro, funcionam como uma manopla, mas seus benefícios também se aplicam a uma garra ou a uma arma natural de um personagem sob efeito de habilidades como Forma Selvagem.",
   "page": 396,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "uso": "vestido",
+  "efeito": {
+    "funciona_como": "manopla",
+    "aplica_a": "garra ou arma natural sob efeito de habilidades como Forma Selvagem"
+  }
 }

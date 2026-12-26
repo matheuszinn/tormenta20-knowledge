@@ -10,5 +10,17 @@
     "bonus_ataque_desarmado": 2,
     "bonus_dano_desarmado": 2
   },
-  "page": 350
+  "page": 350,
+  "effects": [
+    {
+      "type": "bonus_ataque",
+      "value": 2,
+      "condicao": "ataques desarmados"
+    },
+    {
+      "type": "bonus_dano",
+      "value": 2,
+      "condicao": "ataques desarmados"
+    }
+  ]
 }

@@ -238,7 +238,11 @@ export function mesclar(
   campo: string,
   ctx: Contexto,
 ): Json | undefined {
-  if (isVazio(deles)) return nosso === undefined ? deles : nosso
+  if (isVazio(deles)) {
+    // Campo ausente lá não diz nada; campo esvaziado de propósito é uma mudança.
+    const esvaziou = deles !== undefined && !isVazio(base) && iguais(base, nosso)
+    return nosso === undefined || (esvaziou && !ctx.regras.sempreNosso.includes(campo)) ? deles : nosso
+  }
   if (iguais(nosso, deles)) return nosso
   if (isVazio(nosso)) return deles
   if (ctx.regras.sempreNosso.includes(campo)) return nosso

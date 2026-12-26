@@ -49,6 +49,7 @@ def main
   seed_poderes_gerais(db)
   seed_classes(db)
   seed_habilidades_de_classe(db)
+  seed_poderes_distincao(db)
   flush_poderes(db)
   seed_magias(db)
   seed_armaduras(db)
@@ -60,6 +61,8 @@ def main
   seed_encantamentos(db)
   seed_pocoes(db)
   seed_acessorios(db)
+  seed_simple_tables(db)
+  seed_ameacas(db)
   seed_regras(db)
   seed_condicoes(db)
   seed_pericias(db)
@@ -72,12 +75,22 @@ def main
   print_summary
 end
 
+# Source book of a record. The JSON omits `livro_id` for the basic book.
+def livro_id_of(data)
+  data["livro_id"] || "t20_eja"
+end
+
+# Every key of `data` that no column holds, so nothing in the JSON is lost.
+def leftovers(data, known)
+  data.except(*known)
+end
+
 def seed_racas(db)
   import_json_files(db, "racas", "racas",
                     %w[id name description size movement vision vision_range
-                       attribute_bonuses skill_bonuses racial_abilities
+                       attribute_bonuses chosen_attribute_bonus skill_bonuses racial_abilities
                        chosen_abilities_amount available_chosen_abilities
-                       page livro_id longevidade devotos])
+                       page longevidade devotos ability_swap])
 end
 
 # Poder rows are queued and inserted afterwards in `id` order (see
@@ -90,71 +103,70 @@ def poder_buffer
   @poder_buffer ||= []
 end
 
-def queue_poder(data, &insert)
-  poder_buffer << { id: data["id"], data: data, insert: insert }
+# JSON keys stored in their own `poderes` column; the rest goes to `data`.
+PODER_COLUMN_KEYS = %w[
+  id name type sub_type description effects costs
+  requirements prerequisites origin deities page livro_id
+].freeze
+
+PODER_SQL = <<~SQL
+  INSERT OR REPLACE INTO poderes (
+    id, name, type, description, effects, costs, prerequisites,
+    origin_id, class_id, distincao_id, deities, data, livro_id
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+SQL
+
+# Same row as `mapPoder` in src/ts/seeder.ts. JSON columns are encoded as a
+# whole, so a bare string such as "ver_texto" is stored as a JSON string.
+def poder_values(data, type, origin_id: nil, class_id: nil, distincao_id: nil)
+  effects_default = %w[poder_classe habilidade_de_raca].include?(type) ? {} : []
+  [
+    data["id"], data["name"] || data["id"], type, data["description"],
+    (data["effects"] || effects_default).to_json,
+    (data["costs"] || []).to_json,
+    (data["requirements"] || data["prerequisites"] || []).to_json,
+    origin_id, class_id, distincao_id,
+    (data["deities"] || []).to_json,
+    leftovers(data, PODER_COLUMN_KEYS).to_json,
+    livro_id_of(data)
+  ]
 end
 
 def flush_poderes(db)
-  poder_buffer.sort_by { |entry| entry[:id] }.each do |entry|
-    entry[:insert].call
+  poder_buffer.sort_by { |entry| entry[:data]["id"] }.each do |entry|
+    db.execute(PODER_SQL, entry[:values])
     register_indice_remissivo(db, entry[:data], "poderes")
   end
   poder_buffer.clear
 end
 
-# Same column-by-column import as `import_json_files`, but the row is queued
-# (see queue_poder) instead of written immediately. Used by the three poder
-# groups that only differ from each other in the column list and the `type`
-# transform.
-def seed_poder_group(db, subdir, columns, transform: nil)
-  json_dir = File.join(JSON_BASE_PATH, subdir)
-  return unless Dir.exist?(json_dir)
-
+# Queues every power under `poderes/<group>`. The block returns the row's type
+# and, when the power belongs to one, its origin.
+def seed_poder_group(group, **owner)
   count = 0
-  Dir.glob(File.join(json_dir, "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
-    data = transform.call(data) if transform
-
-    values = columns.map do |col|
-      val = data[col]
-      val.is_a?(Hash) || val.is_a?(Array) ? val.to_json : val
-    end
-
-    placeholders = columns.map { "?" }.join(", ")
-    sql = "INSERT OR REPLACE INTO poderes (#{columns.join(", ")}) VALUES (#{placeholders})"
-    queue_poder(data) { db.execute(sql, values) }
-    count += 1
-  rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
-  end
-
-  puts "  Imported #{count} #{subdir.split("/").last}"
-end
-
-def seed_habilidades_de_raca(db)
-  base_dir = File.join(JSON_BASE_PATH, "poderes", "habilidades_de_raca")
-  return unless Dir.exist?(base_dir)
-
-  count = 0
-  Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
+  Dir.glob(File.join(JSON_BASE_PATH, "poderes", group, "**", "*.json")).each do |file|
     data = JSON.parse(File.read(file))
     next if data["id"].nil?
 
-    sql = "INSERT OR REPLACE INTO poderes (id, name, type, description, effects, prerequisites) VALUES (?, ?, ?, ?, ?, ?)"
-    values = [
-      data["id"],
-      data["name"] || data["id"],
-      "habilidade_de_raca",
-      data["description"],
-      (data["effects"] || {}).to_json,
-      (data["prerequisites"] || []).to_json
-    ]
-    queue_poder(data) { db.execute(sql, values) }
+    type, origin_id = yield data
+    poder_buffer << { data: data, values: poder_values(data, type, origin_id: origin_id, **owner) }
     count += 1
   rescue StandardError => e
     puts "  Error importing #{File.basename(file)}: #{e.message}"
   end
+  count
+end
 
+# Sub-directories of `poderes/<group>`: one per class or distinction.
+def poder_owners(group)
+  base_dir = File.join(JSON_BASE_PATH, "poderes", group)
+  return [] unless Dir.exist?(base_dir)
+
+  Dir.children(base_dir).select { |dir| File.directory?(File.join(base_dir, dir)) }.sort
+end
+
+def seed_habilidades_de_raca(_db)
+  count = seed_poder_group("habilidades_de_raca") { "habilidade_de_raca" }
   puts "  Imported #{count} habilidades_de_raca"
 end
 
@@ -163,38 +175,30 @@ def seed_origens(db)
                     %w[id name description items benefits unique_power])
 end
 
-def seed_poderes_habilidades_unicas(db)
-  seed_poder_group(db, "poderes/habilidades_unicas_de_origem",
-                   %w[id name type description effects prerequisites origin_id],
-                   transform: lambda { |data|
-                     data["origin_id"] = data.delete("origin") if data["origin"]
-                     data["type"] = "habilidade_unica_origem"
-                     data
-                   })
+def seed_poderes_habilidades_unicas(_db)
+  count = seed_poder_group("habilidades_unicas_de_origem") { |data| ["habilidade_unica_origem", data["origin"]] }
+  puts "  Imported #{count} habilidades_unicas_de_origem"
 end
 
 def seed_divindades(db)
   import_json_files(db, "deuses", "divindades",
                     %w[id name title description beliefs_objectives holy_symbol energy
-                       preferred_weapon devotees granted_powers obligations_restrictions])
+                       preferred_weapon devotees granted_powers obligations_restrictions
+                       rank natureza status_divino],
+                    transform: lambda { |data|
+                      data["rank"] ||= "maior"
+                      data
+                    })
 end
 
-def seed_poderes_concedidos(db)
-  seed_poder_group(db, "poderes/poderes_concedidos",
-                   %w[id name type description effects prerequisites deities],
-                   transform: lambda { |data|
-                     data["type"] = "poder_concedido"
-                     data
-                   })
+def seed_poderes_concedidos(_db)
+  count = seed_poder_group("poderes_concedidos") { "poder_concedido" }
+  puts "  Imported #{count} poderes_concedidos"
 end
 
-def seed_poderes_tormenta(db)
-  seed_poder_group(db, "poderes/poderes_da_tormenta",
-                   %w[id name type description effects prerequisites],
-                   transform: lambda { |data|
-                     data["type"] = "poder_tormenta"
-                     data
-                   })
+def seed_poderes_tormenta(_db)
+  count = seed_poder_group("poderes_da_tormenta") { "poder_tormenta" }
+  puts "  Imported #{count} poderes_da_tormenta"
 end
 
 PODER_GERAL_TYPE_MAP = {
@@ -203,33 +207,11 @@ PODER_GERAL_TYPE_MAP = {
   "poder_de_magia" => "poder_magia"
 }.freeze
 
-def seed_poderes_gerais(db)
-  base_dir = File.join(JSON_BASE_PATH, "poderes", "poderes_gerais")
-  return unless Dir.exist?(base_dir)
-
-  count = 0
-  Dir.glob(File.join(base_dir, "**", "*.json")).each do |file|
-    data = JSON.parse(File.read(file))
-    next if data["id"].nil?
-
+def seed_poderes_gerais(_db)
+  count = seed_poder_group("poderes_gerais") do |data|
     raw_type = data["sub_type"] || data["type"] || "poder_geral"
-    type = PODER_GERAL_TYPE_MAP.fetch(raw_type, raw_type)
-
-    sql = "INSERT OR REPLACE INTO poderes (id, name, type, description, effects, prerequisites) VALUES (?, ?, ?, ?, ?, ?)"
-    values = [
-      data["id"],
-      data["name"] || data["id"],
-      type,
-      data["description"],
-      (data["effects"] || []).to_json,
-      (data["requirements"] || data["prerequisites"] || []).to_json
-    ]
-    queue_poder(data) { db.execute(sql, values) }
-    count += 1
-  rescue StandardError => e
-    puts "  Error importing #{File.basename(file)}: #{e.message}"
+    PODER_GERAL_TYPE_MAP.fetch(raw_type, raw_type)
   end
-
   puts "  Imported #{count} poderes_gerais"
 end
 
@@ -238,39 +220,18 @@ def seed_classes(db)
                     %w[id name hit_points mana_points skills proficiencies abilities powers progression spellcasting])
 end
 
-def seed_habilidades_de_classe(db)
-  base_dir = File.join(JSON_BASE_PATH, "poderes", "habilidades_de_classe")
-  return unless Dir.exist?(base_dir)
-
-  count = 0
-  Dir.children(base_dir).sort.each do |class_dir|
-    class_path = File.join(base_dir, class_dir)
-    next unless File.directory?(class_path)
-
-    class_id = class_dir
-
-    Dir.glob(File.join(class_path, "*.json")).each do |file|
-      data = JSON.parse(File.read(file))
-      next if data["id"].nil?
-
-      sql = "INSERT OR REPLACE INTO poderes (id, name, type, class_id, description, effects, prerequisites) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      values = [
-        data["id"],
-        data["name"] || data["id"],
-        "poder_classe",
-        class_id,
-        data["description"],
-        (data["effects"] || {}).to_json,
-        (data["requirements"] || data["prerequisites"] || []).to_json
-      ]
-      queue_poder(data) { db.execute(sql, values) }
-      count += 1
-    rescue StandardError => e
-      puts "  Error importing #{File.basename(file)}: #{e.message}"
-    end
+def seed_habilidades_de_classe(_db)
+  count = poder_owners("habilidades_de_classe").sum do |class_id|
+    seed_poder_group("habilidades_de_classe/#{class_id}", class_id: class_id) { "poder_classe" }
   end
-
   puts "  Imported #{count} habilidades_de_classe"
+end
+
+def seed_poderes_distincao(_db)
+  count = poder_owners("poderes_distincao").sum do |distincao_id|
+    seed_poder_group("poderes_distincao/#{distincao_id}", distincao_id: distincao_id) { "poder_distincao" }
+  end
+  puts "  Imported #{count} poderes_distincao"
 end
 
 def seed_magias(db)
@@ -310,8 +271,8 @@ def insert_magia(db, data)
       resistance_effect, resistance_skill,
       extra_costs_material_component, extra_costs_material_cost,
       extra_costs_pm_debuff, extra_costs_pm_sacrifice,
-      enhancements, effects
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      enhancements, effects, livro_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   SQL
 
   values = [
@@ -330,7 +291,8 @@ def insert_magia(db, data)
     resistance["effect"], resistance["skill"],
     extra_costs["material_component"], extra_costs["material_component_cost"],
     extra_costs["pm_debuff"], extra_costs["pm_sacrifice"],
-    (data["enhancements"] || []).to_json, (data["effects"] || []).to_json
+    (data["enhancements"] || []).to_json, (data["effects"] || []).to_json,
+    livro_id_of(data)
   ]
 
   db.execute(sql, values)
@@ -356,7 +318,7 @@ def seed_armaduras(db)
     properties = data["especial"].then { |s| s.nil? ? [] : [s] }
 
     db.execute(
-      "INSERT OR REPLACE INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO armaduras (id, name, category, price, defense_bonus, armor_penalty, weight, properties, description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -366,7 +328,8 @@ def seed_armaduras(db)
         data["penalidade_armadura"] || 0,
         data["espacos"],
         properties.to_json,
-        data["description"]
+        data["description"],
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "armaduras")
@@ -392,7 +355,8 @@ def seed_armas(db)
     properties = [data["habilidades"], data["especial"]].flatten.compact
 
     db.execute(
-      "INSERT OR REPLACE INTO armas (id, name, category, price, damage, damage_type, critical, range, weight, properties, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO armas (id, name, category, price, damage, damage_type, critical, range, purpose, grip, weight, properties, " \
+      "description, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -402,9 +366,12 @@ def seed_armas(db)
         data["tipo_dano"].is_a?(Array) ? data["tipo_dano"].to_json : data["tipo_dano"],
         data["critico"],
         data["alcance"],
+        data["proposito"],
+        data["empunhadura"],
         data["espacos"],
         properties.to_json,
-        data["description"]
+        data["description"],
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "armas")
@@ -415,6 +382,13 @@ def seed_armas(db)
 
   puts "  Imported #{count} armas"
 end
+
+# Item JSON keys stored in their own column or folded into `effects`; the rest goes to `data`.
+ITEM_COLUMN_KEYS = %w[
+  id name type categoria category preco espacos description
+  effects efeito parceiro besta_de_carga alternativo restricoes
+  isento_restricao_cavalgar_combate page livro_id
+].freeze
 
 def seed_itens(db)
   base_dir = File.join(JSON_BASE_PATH, "equipamentos", "itens")
@@ -431,7 +405,7 @@ def seed_itens(db)
     effects = Tormenta20::Seeds.build_item_effects(data)
 
     db.execute(
-      "INSERT OR REPLACE INTO itens (id, name, category, price, weight, description, effects) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO itens (id, name, category, price, weight, description, effects, data, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -439,7 +413,9 @@ def seed_itens(db)
         data["preco"],
         data["espacos"],
         data["description"],
-        effects.to_json
+        effects.to_json,
+        leftovers(data, ITEM_COLUMN_KEYS).to_json,
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "itens")
@@ -456,21 +432,23 @@ def seed_escudos(db)
                     %w[id name price defense_bonus armor_penalty weight properties description],
                     transform: lambda { |data|
                       data["price"] ||= data.delete("preco")
-                      data["defense_bonus"] ||= data.delete("bonus_defesa")
-                      data["armor_penalty"] ||= data.delete("penalidade_armadura")
+                      data["defense_bonus"] ||= data.delete("bonus_defesa") || 0
+                      data["armor_penalty"] ||= data.delete("penalidade_armadura") || 0
                       data["weight"] ||= data.delete("espacos")
+                      data["properties"] ||= [data["especial"]].compact
                       data
                     })
 end
 
 def seed_materiais_especiais(db)
   import_json_files(db, "itens_superiores/materiais_especiais", "materiais_especiais",
-                    %w[id name description applicable_to price_modifier effects],
+                    %w[id name description applicable_to price_modifier effects typed_effects],
                     transform: lambda { |data|
                       # Mirror src/ts/seeder.ts key mapping.
                       data["applicable_to"] ||= []
-                      data["price_modifier"] ||= data.delete("precos_adicionais")
-                      data["effects"] ||= data.delete("efeitos")
+                      data["price_modifier"] = data["precos_adicionais"] || data["price_modifier"] || {}
+                      data["typed_effects"] = data["effects"] || {}
+                      data["effects"] = data["efeitos"] || {}
                       data
                     })
 end
@@ -485,14 +463,16 @@ def seed_melhorias(db)
     next if data["id"].nil?
 
     db.execute(
-      "INSERT OR REPLACE INTO melhorias (id, name, description, applicable_to, price, effects) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO melhorias (id, name, description, applicable_to, price, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
         data["description"],
-        (data["applicable_to"] || [data["categoria"]].compact).to_json,
+        (data["applicable_to"] || [data["categoria"]].flatten.compact).to_json,
         data["price"],
-        (data["efeito"] || data["effects"] || {}).to_json
+        (data["efeito"] || {}).to_json,
+        (data["effects"] || []).to_json,
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "melhorias")
@@ -514,7 +494,8 @@ def seed_encantamentos(db)
     next if data["id"].nil?
 
     db.execute(
-      "INSERT OR REPLACE INTO encantamentos (id, name, description, categoria, escudo_only, conta_como_dois, prerequisitos, efeito) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO encantamentos (id, name, description, categoria, escudo_only, conta_como_dois, maldicao, " \
+      "prerequisitos, efeito, effects, livro_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         data["id"],
         data["name"],
@@ -522,8 +503,11 @@ def seed_encantamentos(db)
         data["categoria"],
         data["escudo_only"] ? 1 : 0,
         data["conta_como_dois"] ? 1 : 0,
+        data["maldicao"] ? 1 : 0,
         (data["prerequisitos"] || []).to_json,
-        (data["efeito"] || {}).to_json
+        (data["efeito"] || {}).to_json,
+        (data["effects"] || []).to_json,
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "encantamentos")
@@ -543,11 +527,12 @@ def seed_pocoes(db)
   Dir.glob("#{dir}/*.json").sort.each do |file|
     data = JSON.parse(File.read(file))
     db.execute(
-      "INSERT OR REPLACE INTO pocoes (id, name, subtipo, spell_id, pm_cost, categoria, preco, roll_min, roll_max, aprimoramento, description) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT OR REPLACE INTO pocoes (id, name, subtipo, spell_id, pm_cost, categoria, preco, roll_min, roll_max, aprimoramento, description, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
       [
         data["id"], data["name"], data["subtipo"], data["spell_id"],
         data["pm_cost"], data["categoria"], data["preco"],
-        data["roll_min"], data["roll_max"], data["aprimoramento"], data["description"]
+        data["roll_min"], data["roll_max"], data["aprimoramento"], data["description"],
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "pocoes")
@@ -566,11 +551,13 @@ def seed_acessorios(db)
   Dir.glob("#{dir}/*.json").sort.each do |file|
     data = JSON.parse(File.read(file))
     db.execute(
-      "INSERT OR REPLACE INTO acessorios_magicos (id, name, categoria, preco, roll_min, roll_max, description, efeito) VALUES (?,?,?,?,?,?,?,?)",
+      "INSERT OR REPLACE INTO acessorios_magicos (id, name, categoria, preco, roll_min, roll_max, description, efeito, effects, livro_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
       [
         data["id"], data["name"], data["categoria"],
         data["preco"], data["roll_min"], data["roll_max"], data["description"],
-        (data["efeito"] || {}).to_json
+        (data["efeito"] || {}).to_json,
+        (data["effects"] || []).to_json,
+        livro_id_of(data)
       ]
     )
     register_indice_remissivo(db, data, "acessorios_magicos")
@@ -581,13 +568,94 @@ def seed_acessorios(db)
   puts "  Seeded #{count} acessorios_magicos"
 end
 
+# Tables whose JSON keys are the column names. Each column maps to the value
+# stored when the JSON omits it. `SIMPLE_TABLES` in src/ts/seeder.ts is the same
+# list — keep both in sync.
+SIMPLE_TABLES = [
+  ["classes_variantes", "classes_variantes",
+   { "id" => nil, "name" => nil, "base_class_id" => nil, "description" => nil, "diffs" => [] }],
+  ["distincoes", "distincoes",
+   { "id" => nil, "name" => nil, "description" => nil, "admissao" => nil,
+     "marca_nome" => nil, "marca_descricao" => nil, "nivel_minimo" => nil }],
+  ["complicacoes", "complicacoes",
+   { "id" => nil, "name" => nil, "description" => nil, "categoria" => "geral", "effects" => [] }],
+  ["bases_tipos", "bases_tipos",
+   { "id" => nil, "name" => nil, "description" => nil, "effects" => [] }],
+  ["comodos", "comodos",
+   { "id" => nil, "name" => nil, "description" => nil, "effects" => [], "prerequisito" => nil }],
+  ["mobilias", "mobilias",
+   { "id" => nil, "name" => nil, "description" => nil, "effects" => [], "preco" => nil, "comodo_alvo" => nil }],
+  ["construcoes_dominio", "construcoes_dominio",
+   { "id" => nil, "name" => nil, "description" => nil, "categoria" => nil, "custo" => nil,
+     "effects" => [], "prerequisito" => nil }],
+  ["itens_magicos/esotericos", "esotericos_magicos",
+   { "id" => nil, "name" => nil, "categoria" => nil, "preco" => nil, "roll_min" => nil,
+     "roll_max" => nil, "description" => nil, "effects" => [] }],
+  ["itens_magicos/armas_especificas", "armas_magicas_especificas",
+   { "id" => nil, "name" => nil, "base_weapon" => nil, "preco" => nil, "description" => nil, "effects" => [] }],
+  ["itens_magicos/armaduras_especificas", "armaduras_magicas_especificas",
+   { "id" => nil, "name" => nil, "subtipo" => "armadura", "base_item" => nil, "preco" => nil,
+     "description" => nil, "effects" => [] }],
+  ["itens_magicos/itens_liturgicos", "itens_liturgicos",
+   { "id" => nil, "name" => nil, "deities" => [], "subtipo" => nil, "base_item" => nil,
+     "classificacao" => nil, "preco" => nil, "description" => nil, "effects" => [] }],
+  ["itens_magicos/artefatos", "artefatos",
+   { "id" => nil, "name" => nil, "description" => nil, "effects" => [] }]
+].freeze
+
+def seed_simple_tables(db)
+  SIMPLE_TABLES.each do |dir, table, defaults|
+    import_json_files(db, dir, table, defaults.keys, transform: lambda { |data|
+      defaults.each { |column, missing| data[column] = missing if data[column].nil? }
+      data
+    })
+  end
+end
+
+AMEACA_JSON_DEFAULTS = {
+  "deslocamento" => {}, "visao" => [], "salvaguardas" => {}, "ataques" => [], "poderes_especiais" => [],
+  "imunidades" => [], "resistencias" => {}, "vulnerabilidades" => [], "pericias" => {}, "equipamento" => []
+}.freeze
+# These may be a number or a bare string ("10/luz"), so they are always encoded.
+AMEACA_NULLABLE_JSON = %w[reducao_de_dano cura_acelerada familiar parceiro].freeze
+AMEACA_SCALARS = %w[id name nd tipo subtipo grupo pv pm defesa iniciativa percepcao
+                    resistencia_a_magia tesouro description].freeze
+ATRIBUTOS = %w[for des con int sab car].freeze
+
+def ameaca_row(data)
+  row = data.slice(*AMEACA_SCALARS)
+  row["tamanho"] = data["tamanho"] || "médio"
+  row.merge!((data["atributos"] || {}).slice(*ATRIBUTOS))
+  AMEACA_JSON_DEFAULTS.each { |key, missing| row[key] = (data[key] || missing).to_json }
+  AMEACA_NULLABLE_JSON.each { |key| row[key] = data[key]&.to_json }
+  row["livro_id"] = livro_id_of(data)
+  row
+end
+
+def seed_ameacas(db)
+  count = 0
+  Dir.glob(File.join(JSON_BASE_PATH, "ameacas", "**", "*.json")).each do |file|
+    data = JSON.parse(File.read(file))
+    next if data["id"].nil?
+
+    row = ameaca_row(data)
+    db.execute("INSERT OR REPLACE INTO ameacas (#{row.keys.join(", ")}) VALUES (#{row.map { "?" }.join(", ")})",
+               row.values)
+    register_indice_remissivo(db, data, "ameacas")
+    count += 1
+  rescue StandardError => e
+    puts "  Error importing #{File.basename(file)}: #{e.message}"
+  end
+
+  puts "  Imported #{count} ameacas"
+end
+
 def seed_regras(db)
   import_json_files(db, "regras", "regras",
                     %w[id name description data],
                     transform: lambda { |raw|
-                      base_keys = %w[id name description]
-                      data_content = raw.reject { |k, _| base_keys.include?(k) }
-                      { "id" => raw["id"], "name" => raw["name"], "description" => raw["description"], "data" => data_content }
+                      { "id" => raw["id"], "name" => raw["name"], "description" => raw["description"],
+                        "data" => leftovers(raw, %w[id name description livro_id]), "livro_id" => raw["livro_id"] }
                     })
 end
 
@@ -609,7 +677,7 @@ end
 
 def seed_tabelas(db)
   import_json_files(db, "tabelas", "tabelas",
-                    %w[id name description headers rows])
+                    %w[id name description headers rows dice])
 end
 
 def seed_livros(db)
@@ -702,11 +770,14 @@ def import_json_files(db, subdir, table, columns, extra: {}, transform: nil)
   json_dir = File.join(JSON_BASE_PATH, subdir)
   return unless Dir.exist?(json_dir)
 
+  columns += ["livro_id"] unless table == "livros"
   count = 0
   Dir.glob(File.join(json_dir, "*.json")).each do |file|
     data = JSON.parse(File.read(file))
     data = transform.call(data) if transform
     data.merge!(extra)
+    register_indice_remissivo(db, data, table)
+    data["livro_id"] = livro_id_of(data)
 
     values = columns.map do |col|
       val = data[col]
@@ -715,7 +786,6 @@ def import_json_files(db, subdir, table, columns, extra: {}, transform: nil)
 
     placeholders = columns.map { "?" }.join(", ")
     db.execute("INSERT OR REPLACE INTO #{table} (#{columns.join(", ")}) VALUES (#{placeholders})", values)
-    register_indice_remissivo(db, data, table)
     count += 1
   rescue StandardError => e
     puts "  Error importing #{File.basename(file)}: #{e.message}"
@@ -731,6 +801,9 @@ def print_summary
   puts "-" * 40
   %w[racas origens poderes divindades classes magias armaduras armas itens escudos
      materiais_especiais melhorias encantamentos pocoes acessorios_magicos
+     esotericos_magicos armas_magicas_especificas armaduras_magicas_especificas
+     itens_liturgicos artefatos ameacas distincoes complicacoes classes_variantes
+     bases_tipos comodos mobilias construcoes_dominio
      regras condicoes pericias tabelas livros indice_remissivo].each do |table|
     count = db.get_first_value("SELECT COUNT(*) FROM #{table}")
     puts "  #{table}: #{count}"

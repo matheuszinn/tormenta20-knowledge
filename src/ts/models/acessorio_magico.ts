@@ -34,8 +34,10 @@ export class AcessorioMagico extends BaseModel {
   /** Maximum roll on the random loot table, or `null`. */
   get rollMax(): number | null { return (this._row.roll_max as number) ?? null }
   get description(): string | null { return (this._row.description as string) ?? null }
-  /** JSON object with mechanical effects. */
+  /** Free-form effect object from our own data; keys vary by record. `{}` when only {@link effects} exists. */
   get efeito(): Record<string, unknown> { return BaseModel.json(this._row.efeito, {}) }
+  /** JSON array of typed mechanical effect objects. */
+  get effects(): unknown[] { return BaseModel.json(this._row.effects, []) }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */
   bookReference(): BookReference | null { return getBookReferenceFor(this.id, TABLE) }
@@ -47,7 +49,7 @@ export class AcessorioMagico extends BaseModel {
     return {
       id: this.id, name: this.name, categoria: this.categoria, preco: this.preco,
       roll_min: this.rollMin, roll_max: this.rollMax,
-      description: this.description, efeito: this.efeito,
+      description: this.description, efeito: this.efeito, effects: this.effects,
     }
   }
 

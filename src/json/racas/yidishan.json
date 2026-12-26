@@ -1,14 +1,13 @@
 {
   "id": "yidishan",
   "name": "Yidishan",
-  "description": "Híbridos mecânico-orgânicos que combinam carne e componentes metálicos ou mecânicos em simbiose.",
+  "description": "Meio-golem criado pelos darash para sobreviver à própria pestilência e prolongar sua longevidade, substituindo órgãos naturais por partes mecânicas. O resultado foi um sucesso parcial: imunes a doenças, envelhecimento, fome ou sede, mas insanos e malignos, enlouquecidos pela dor constante da transformação. Peças de metal presas à carne com grampos, cravos e arames de forma dolorosa oferecem grande força e resistência. A maior parte vaga pelo Reino das Torres em bandos, muitos a serviço do vilão Bunkman Berenwocket, criador de boa parte destes monstros.",
   "size": "médio",
   "movement": 9,
   "vision": "normal",
   "vision_range": null,
   "attribute_bonuses": {
-    "carisma": -2,
-    "outros_tres": 1
+    "carisma": -2
   },
   "skill_bonuses": [],
   "racial_abilities": [
@@ -25,5 +24,12 @@
     "nimb"
   ],
   "page": 300,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "chosen_attribute_bonus": {
+    "count": 3,
+    "value": 1,
+    "exclude": [
+      "carisma"
+    ]
+  }
 }

@@ -138,8 +138,8 @@ curl 'http://127.0.0.1:3000/v1/search?q=Intimida%C3%A7%C3%A3o&type=item&limit=2'
 ### `GET /v1/entities/:type/:id` — `get_entity`
 
 Consulta determinística por `id` estável, sem ranking. **Sempre completa** — não há
-`verbose`. O `:type` precisa ser um dos 19 tipos aceitos; `criatura` e `npc` são
-recusados com `400` (a ferramenta valida e devolve o erro canônico).
+`verbose`. O `:type` precisa ser um dos 32 tipos aceitos (a lista está em
+`docs/mcp.md`); `npc` é recusado com `400` (a ferramenta valida e devolve o erro canônico).
 
 ```bash
 curl http://127.0.0.1:3000/v1/entities/arma/adaga
@@ -392,8 +392,8 @@ fecha e a conexão com o banco é encerrada.
 - **Páginas do livro básico são páginas de PDF, não do fólio impresso.** Em `t20_eja` o
   número em `sources[].page` é a página do PDF, **6 acima** da impressa — a mesma ressalva
   de `docs/mcp.md`.
-- **`criatura`/`npc` não existem** (extração de Ameaças de Arton cancelada): perguntas
-  sobre stat blocks ficam fora de escopo e esses tipos retornam `400`.
+- **`npc` não existe como tipo**: fichas de NPC são `criatura`. O tipo `npc` retorna `400`.
+- **Fonte sem página**: registros sem índice remissivo trazem o livro e omitem `page`.
 - **O servidor não chama LLM.** Ele entrega dados; quem consome escolhe o modelo.
 - **O `--host` não valida DNS.** O valor é passado ao `node:http` como está; endereços
   inválidos falham na inicialização com mensagem em stderr.

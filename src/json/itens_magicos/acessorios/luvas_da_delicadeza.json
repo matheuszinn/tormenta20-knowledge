@@ -11,5 +11,13 @@
       "destreza": 1
     }
   },
-  "page": 350
+  "page": 350,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "destreza",
+      "value": 1,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

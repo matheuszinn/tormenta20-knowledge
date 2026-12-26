@@ -107,7 +107,7 @@
     "esquiva_sobrenatural_ladino",
     "olho_nas_costas",
     "evasao_aprimorada_ladino",
-    "a_pessoa_ceerta_para_o_trabalho"
+    "a_pessoa_certa_para_o_trabalho"
   ],
   "powers": [
     "assassinar",
@@ -116,7 +116,6 @@
     "escapista",
     "fuga_formidavel",
     "gatuno",
-    "integrante_de_guilda",
     "ladrao_arcano",
     "mao_na_boca",
     "maos_rapidas",
@@ -129,7 +128,28 @@
     "truque_magico",
     "velocidade_ladina",
     "veneno_persistente",
-    "veneno_potente"
+    "veneno_potente",
+    "ameaca_brutal",
+    "assassino_em_serie",
+    "ataque_furtivo_letal",
+    "bombardeiro_furtivo",
+    "chefe_de_gangue",
+    "conhecimento_anatomico",
+    "contatos_no_submundo",
+    "enganar_os_olhos",
+    "finta_acrobatica",
+    "improvisacao_arcana",
+    "investida_rasteira",
+    "mestre_assassino",
+    "mestre_envenenador",
+    "papo_furado",
+    "precisao_furtiva",
+    "rei_do_crime",
+    "sabotagem_corrosiva",
+    "senhor_do_submundo",
+    "truque_de_palco",
+    "truque_do_chapeu",
+    "vestido_para_a_ocasiao"
   ],
   "progression": [
     {
@@ -254,7 +274,7 @@
     {
       "level": 20,
       "abilities": [
-        "a_pessoa_ceerta_para_o_trabalho",
+        "a_pessoa_certa_para_o_trabalho",
         "poder_de_ladino"
       ]
     }

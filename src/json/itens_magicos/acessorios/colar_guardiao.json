@@ -9,5 +9,11 @@
   "efeito": {
     "bonus_defesa": 5
   },
-  "page": 349
+  "page": 349,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 5
+    }
+  ]
 }

@@ -16,17 +16,36 @@
   "preferred_weapon": "Maça",
   "devotees": {
     "races": [
+      "bugbears",
+      "centauros",
+      "ceratops",
+      "elfos-do-mar",
+      "finntrolls",
+      "galokk",
+      "gnolls",
       "goblins",
+      "harpias",
+      "hobgoblins",
+      "kallyanach",
+      "kobolds",
       "medusas",
       "minotauros",
+      "nagah",
+      "nezumi",
+      "ogros",
+      "orcs",
       "sulfure",
-      "trogs"
+      "tabrachi",
+      "trogs",
+      "voracis",
+      "yidishan"
     ],
     "classes": [
       "bárbaros",
       "caçadores",
       "druidas",
-      "lutadores"
+      "lutadores",
+      "treinadores"
     ]
   },
   "granted_powers": [

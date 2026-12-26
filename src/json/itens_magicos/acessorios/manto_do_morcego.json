@@ -19,5 +19,19 @@
       }
     ]
   },
-  "page": 350
+  "page": 350,
+  "effects": [
+    {
+      "type": "bonus_pericia",
+      "pericia": "Furtividade",
+      "value": 5
+    },
+    {
+      "type": "ativado",
+      "nome": "Forma de Morcego",
+      "acao": "padrão",
+      "efeito": "Gaste uma ação padrão para se transformar em morcego (tamanho Minúsculo, voo 12m, mordida 1d4). Apenas à noite ou em ambientes escuros.",
+      "custo_pm": 0
+    }
+  ]
 }

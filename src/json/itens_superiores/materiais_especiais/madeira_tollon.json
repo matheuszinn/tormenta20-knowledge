@@ -43,5 +43,29 @@
     "esoterico"
   ],
   "description": "A Floresta de Tollon produz um tipo de madeira negra, dura como aço e dotada de propriedades mágicas. Apenas armas de madeira — arcos, bordões, clavas, lanças, piques e tacapes —, escudos leves e esotéricos podem ser feitos com madeira Tollon.",
-  "page": 173
+  "page": 173,
+  "effects": {
+    "arma": [
+      {
+        "type": "conta_como_magica"
+      },
+      {
+        "type": "reducao_custo_pm_habilidade",
+        "value": 1,
+        "condicao": "habilidades de ataque"
+      }
+    ],
+    "escudo": [
+      {
+        "type": "resistencia_magia",
+        "value": 2
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "resistencia_magia",
+        "value": 2
+      }
+    ]
+  }
 }

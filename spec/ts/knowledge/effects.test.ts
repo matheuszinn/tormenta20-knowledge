@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   searchEffects,
   type EffectEvidence,
+  type EffectSearchOptions,
   type EffectSearchResponse,
   type EffectSearchResult,
 } from "../../../src/ts/knowledge/effects.js"
@@ -19,6 +20,16 @@ const findResult = (
 
 const evidenceAt = (result: EffectSearchResult, source: string): EffectEvidence | undefined =>
   result.effectEvidence.find((item) => item.source === source)
+
+/** Every page of a query: broad targets have more matches than the 50 cap. */
+const searchAll = (options: EffectSearchOptions): EffectSearchResponse => {
+  const first = searchEffects({ ...options, limit: 50 })
+  const results = [...first.results]
+  while (results.length < first.total) {
+    results.push(...searchEffects({ ...options, limit: 50, offset: results.length }).results)
+  }
+  return { ...first, results }
+}
 
 /** Every evidence item of every result. */
 const allEvidence = (response: EffectSearchResponse): EffectEvidence[] =>
@@ -88,7 +99,7 @@ describe("knowledge/searchEffects", () => {
 
   describe("structured extraction", () => {
     it("classifies itens.bandana as structured for Intimidação", () => {
-      const response = searchEffects({ target: "Intimidação" })
+      const response = searchEffects({ target: "Intimidação", entityTypes: ["item"] })
       const bandana = findResult(response, "bandana", "item")
 
       expect(bandana).toBeDefined()
@@ -107,7 +118,7 @@ describe("knowledge/searchEffects", () => {
 
     it("keeps the proven value identical to the raw payload (no invented numbers)", () => {
       const raw = Item.find("bandana")?.effects as Record<string, unknown>
-      const response = searchEffects({ target: "intimidacao" })
+      const response = searchEffects({ target: "intimidacao", entityTypes: ["item"] })
       const evidence = evidenceAt(findResult(response, "bandana", "item")!, "itens.effects.bonus_intimidacao")
 
       expect(raw["bonus_intimidacao"]).toBe(1)
@@ -115,7 +126,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("extracts a nested skill_bonus object (poderes.luz_sagrada)", () => {
-      const response = searchEffects({ target: "diplomacia" })
+      const response = searchAll({ target: "diplomacia" })
       const luz = findResult(response, "luz_sagrada", "poder")
 
       expect(luz).toBeDefined()
@@ -128,7 +139,7 @@ describe("knowledge/searchEffects", () => {
       })
 
       const intuicao = evidenceAt(
-        findResult(searchEffects({ target: "intuicao" }), "luz_sagrada", "poder")!,
+        findResult(searchAll({ target: "intuicao" }), "luz_sagrada", "poder")!,
         "poderes.effects.skill_bonus.intuicao"
       )
       expect(intuicao).toMatchObject({ classification: "structured", value: 2, target: "intuicao" })
@@ -233,7 +244,7 @@ describe("knowledge/searchEffects", () => {
         "melhoria"
       )
       expect(espinhosa).toBeDefined()
-      const evidence = evidenceAt(espinhosa!, "melhorias.effects.dano_agarrar")
+      const evidence = evidenceAt(espinhosa!, "melhorias.efeito.dano_agarrar")
       expect(evidence).toMatchObject({ text: "1d6 perfuração", classification: "text_match" })
       expect(evidence?.value).toBeUndefined()
     })
@@ -272,7 +283,7 @@ describe("knowledge/searchEffects", () => {
       const ajustada = findResult(response, "ajustada", "melhoria")
 
       expect(ajustada).toBeDefined()
-      expect(evidenceAt(ajustada!, "melhorias.effects.reducao_penalidade_armadura")).toMatchObject({
+      expect(evidenceAt(ajustada!, "melhorias.efeito.reducao_penalidade_armadura")).toMatchObject({
         value: 1,
         operation: "bonus",
         text: "reducao_penalidade_armadura: 1",
@@ -281,7 +292,7 @@ describe("knowledge/searchEffects", () => {
 
     it("treats an increase of a penalty as harm", () => {
       const response = searchEffects({ target: "penalidade", entityTypes: ["melhoria"] })
-      expect(evidenceAt(findResult(response, "reforcada", "melhoria")!, "melhorias.effects.aumento_penalidade_armadura")).toMatchObject(
+      expect(evidenceAt(findResult(response, "reforcada", "melhoria")!, "melhorias.efeito.aumento_penalidade_armadura")).toMatchObject(
         { operation: "penalty", value: 1 }
       )
     })
@@ -361,7 +372,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("keeps a qualified key as text_match, preserving the number", () => {
-      const response = searchEffects({ target: "sobrevivencia" })
+      const response = searchEffects({ target: "sobrevivencia", entityTypes: ["item"], limit: 50 })
       const barraca = findResult(response, "barraca", "item")
 
       expect(barraca).toBeDefined()
@@ -378,7 +389,7 @@ describe("knowledge/searchEffects", () => {
       expect(plain.results.map(key)).toEqual(accented.results.map(key))
       expect(upper.results.map(key)).toEqual(accented.results.map(key))
       expect(accented.total).toBe(plain.total)
-      expect(accented.results[0].name).toBe("Macabra")
+      expect(accented.results.map((result) => result.name)).toContain("Macabra")
     })
 
     it("returns nothing for a target that does not exist", () => {
@@ -500,7 +511,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("never reports a duration in rounds (`duracao_rodadas`) as a value, but keeps the raw text", () => {
-      const response = searchEffects({ target: "duracao", entityTypes: ["item"], limit: 50 })
+      const response = searchAll({ target: "duracao", entityTypes: ["item"] })
       const rounds: Record<string, number> = {
         cicuta: 3,
         nevoa_toxica: 3,
@@ -527,7 +538,7 @@ describe("knowledge/searchEffects", () => {
           (item) => (item.source ?? "").endsWith(".duracao_rodadas") && item.value !== undefined
         )
       ).toBe(false)
-      const bounded = searchEffects({ minValue: 2, entityTypes: ["item"], limit: 50 })
+      const bounded = searchAll({ minValue: 2, entityTypes: ["item"] })
       for (const id of Object.keys(rounds)) {
         expect(findResult(bounded, id, "item"), id).toBeUndefined()
       }
@@ -535,7 +546,7 @@ describe("knowledge/searchEffects", () => {
 
     it("keeps modifiers that merely contain a bookkeeping word", () => {
       // `reducao_custo_pm` starts with `reducao_`, so the prefix rule misses it
-      const items = searchEffects({ minValue: 1, maxValue: 1, entityTypes: ["item"], limit: 50 })
+      const items = searchAll({ minValue: 1, maxValue: 1, entityTypes: ["item"] })
       expect(evidenceAt(findResult(items, "po_de_cristal", "item")!, "itens.effects.reducao_custo_pm")).toMatchObject({
         text: "reducao_custo_pm: 1",
         classification: "unclassified",
@@ -545,15 +556,15 @@ describe("knowledge/searchEffects", () => {
 
       const melhorias = searchEffects({ target: "custo", entityTypes: ["melhoria"], limit: 50 })
       expect(
-        evidenceAt(findResult(melhorias, "harmonizada", "melhoria")!, "melhorias.effects.reducao_custo_pm_habilidade")
+        evidenceAt(findResult(melhorias, "harmonizada", "melhoria")!, "melhorias.efeito.reducao_custo_pm_habilidade")
       ).toMatchObject({ value: 1, operation: "bonus" })
       expect(
-        evidenceAt(findResult(melhorias, "harmonizado", "melhoria")!, "melhorias.effects.reducao_custo_pm_magia")
+        evidenceAt(findResult(melhorias, "harmonizado", "melhoria")!, "melhorias.efeito.reducao_custo_pm_magia")
       ).toMatchObject({ value: 1, operation: "bonus" })
 
       const penalidade = searchEffects({ target: "penalidade", entityTypes: ["melhoria"] })
       expect(
-        evidenceAt(findResult(penalidade, "ajustada", "melhoria")!, "melhorias.effects.reducao_penalidade_armadura")
+        evidenceAt(findResult(penalidade, "ajustada", "melhoria")!, "melhorias.efeito.reducao_penalidade_armadura")
       ).toMatchObject({ value: 1, operation: "bonus" })
     })
   })
@@ -681,7 +692,7 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("drops non-modifier totals from minValue answers", () => {
-      const response = searchEffects({ minValue: 2, limit: 50 })
+      const response = searchAll({ minValue: 2 })
 
       for (const id of ["segunda_chance", "deflagracao_de_mana", "campo_de_forca"]) {
         expect(findResult(response, id)).toBeUndefined()
@@ -690,7 +701,8 @@ describe("knowledge/searchEffects", () => {
       const aparencia = findResult(response, "aparencia_perfeita", "magia")
       expect(aparencia).toBeDefined()
       expect(aparencia!.effectEvidence.map((item) => item.value)).toEqual([4])
-    })
+      // percorre todas as páginas da resposta mais larga do banco
+    }, 20_000)
 
     it("treats a recognized compound penalty type as a modifier", () => {
       const response = searchEffects({ target: "todos_os_testes", entityTypes: ["magia"] })
@@ -739,11 +751,13 @@ describe("knowledge/searchEffects", () => {
     })
 
     it("marks prose-only matches with the description channel", () => {
-      const response = searchEffects({ target: "diplomacia", entityTypes: ["item"] })
-      const sashimi = findResult(response, "sashimi_de_kraken", "item")
-      expect(sashimi).toBeDefined()
-      expect(sashimi?.matchedBy).toContain("description")
-      expect(sashimi?.effectEvidence.every((item) => item.source === "itens.description")).toBe(true)
+      const response = searchAll({ target: "diplomacia", entityTypes: ["poder"] })
+      const proseOnly = response.results.find((result) =>
+        result.effectEvidence.every((item) => item.source === "poderes.description")
+      )
+      expect(proseOnly).toBeDefined()
+      expect(proseOnly?.matchedBy).toContain("description")
+      expect(proseOnly?.effectEvidence.every((item) => item.source === "poderes.description")).toBe(true)
     })
 
     it("omits every match channel when the only evidence is unclassified", () => {

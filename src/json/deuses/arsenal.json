@@ -17,7 +17,20 @@
   "devotees": {
     "races": [
       "anões",
-      "minotauros"
+      "bugbears",
+      "ceratops",
+      "elfos-do-mar",
+      "galokk",
+      "hobgoblins",
+      "kallyanach",
+      "kaijin",
+      "minotauros",
+      "nezumi",
+      "ogros",
+      "orcs",
+      "tengu",
+      "voracis",
+      "yidishan"
     ],
     "classes": [
       "bárbaros",

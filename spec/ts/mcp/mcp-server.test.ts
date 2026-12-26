@@ -102,12 +102,12 @@ describe("tools/list", () => {
       "verbose",
     ])
     expect(searchKnowledge.additionalProperties).toBe(false)
-    // The 19 usable types are published as an enum; the reserved ones are not.
+    // The 32 usable types are published as an enum; the reserved one is not.
     const typeEnum: string[] = searchKnowledge.properties.types.items.enum
-    expect(typeEnum).toHaveLength(19)
+    expect(typeEnum).toHaveLength(32)
     expect(typeEnum).toContain("pericia")
     expect(typeEnum).toContain("tabela")
-    expect(typeEnum).not.toContain("criatura")
+    expect(typeEnum).toContain("criatura")
     expect(typeEnum).not.toContain("npc")
 
     const getEntitySchema = byName.get("get_entity")!.inputSchema as any
@@ -210,7 +210,7 @@ describe("search_knowledge", () => {
   })
 
   it("consulta sem correspondência é resultado vazio com nota, não erro", async () => {
-    const outcome = await call(client, "search_knowledge", { query: "xyzzy-inexistente-123" })
+    const outcome = await call(client, "search_knowledge", { query: "xyzzy-bananinha-123" })
     expect(outcome.isError).toBe(false)
     const payload = outcome.json<any>()
     expect(payload).toMatchObject({ total: 0, returned: 0, results: [] })
@@ -404,7 +404,7 @@ describe("get_entity", () => {
 
 describe("search_effects", () => {
   it("devolve effectEvidence classificada para o alvo Intimidação", async () => {
-    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 5 })).json<any>()
+    const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 10 })).json<any>()
     expect(payload.total).toBeGreaterThan(0)
     const evidence = payload.results.flatMap((result: any) => result.effectEvidence)
     expect(evidence.length).toBeGreaterThan(0)
@@ -414,7 +414,7 @@ describe("search_effects", () => {
     }
     const macabra = payload.results.find((result: any) => result.id === "macabra")
     const structured = macabra.effectEvidence.find(
-      (item: any) => item.source === "melhorias.effects.intimidacao_bonus"
+      (item: any) => item.source === "melhorias.efeito.intimidacao_bonus"
     )
     expect(structured).toMatchObject({
       classification: "structured",
@@ -572,7 +572,7 @@ describe("entrada inválida", () => {
     ["search_knowledge", { query: "" }],
     ["search_knowledge", { query: "   " }],
     ["search_knowledge", { query: "x", limit: -1 }],
-    ["search_knowledge", { query: "x", types: ["criatura"] }],
+    ["search_knowledge", { query: "x", types: ["monstro"] }],
     ["search_knowledge", { query: "x", types: ["npc"] }],
     ["get_entity", { id: "" }],
     ["search_effects", { minValue: 5, maxValue: 2 }],
@@ -592,11 +592,11 @@ describe("entrada inválida", () => {
   })
 
   it("o dispatcher puro devolve mensagens PT-BR estruturadas", async () => {
-    const outcome = await callTool("search_knowledge", { query: "x", types: ["criatura"] })
+    const outcome = await callTool("search_knowledge", { query: "x", types: ["npc"] })
     expect(outcome.isError).toBe(true)
     const body = JSON.parse(outcome.content[0].text)
     expect(body.error).toBe("INVALID_INPUT")
-    expect(body.message).toContain("criatura")
+    expect(body.message).toContain("npc")
     expect(body.hint).toContain("arma")
   })
 

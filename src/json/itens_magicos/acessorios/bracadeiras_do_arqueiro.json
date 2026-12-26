@@ -9,5 +9,12 @@
   "efeito": {
     "bonus_dano_distancia": 2
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "bonus_dano",
+      "value": 2,
+      "condicao": "armas de ataque à distância"
+    }
+  ]
 }

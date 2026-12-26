@@ -16,8 +16,14 @@
   "preferred_weapon_note": "Servos desta deusa não podem lançar a magia Arma Espiritual e similares",
   "devotees": {
     "races": [
+      "ceratops",
       "dahllan",
-      "qareen"
+      "eiradaan",
+      "qareen",
+      "kappa",
+      "kobolds",
+      "pteros",
+      "velocis"
     ],
     "classes": [
       "nobres",

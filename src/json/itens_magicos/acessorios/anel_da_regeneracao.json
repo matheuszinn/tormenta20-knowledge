@@ -9,5 +9,12 @@
   "efeito": {
     "cura_acelerada": 5
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "cura_acelerada",
+      "value": 5,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

@@ -11,5 +11,13 @@
       "constituicao": 2
     }
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "constituicao",
+      "value": 2,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

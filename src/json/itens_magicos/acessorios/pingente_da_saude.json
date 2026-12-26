@@ -7,5 +7,12 @@
   "roll_max": 100,
   "description": "O usuário desta joia verde em um cordão de prata recebe imunidade a doenças e venenos. Os efeitos só se ativam após uma semana de uso.",
   "efeito": {},
-  "page": 351
+  "page": 351,
+  "effects": [
+    {
+      "type": "imunidade",
+      "efeito": "doenças e venenos",
+      "condicao": "ativa após uma semana de uso"
+    }
+  ]
 }

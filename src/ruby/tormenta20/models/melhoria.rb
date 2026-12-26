@@ -26,8 +26,10 @@ module Tormenta20
     #   @return [Array<String>, nil] Item types this enhancement can be applied to
     # @!attribute [rw] price
     #   @return [String, nil] Price or price modifier for this enhancement
+    # @!attribute [rw] efeito
+    #   @return [Hash] Free-form effect object from our own data; keys vary by record
     # @!attribute [rw] effects
-    #   @return [Array<String>, nil] Effects provided by this enhancement
+    #   @return [Array<Hash>] Typed mechanical effects
     class Melhoria < Base
       self.table_name = "melhorias"
 
@@ -44,6 +46,7 @@ module Tormenta20
           description: description,
           applicable_to: applicable_to,
           price: price,
+          efeito: efeito,
           effects: effects
         }.compact
       end

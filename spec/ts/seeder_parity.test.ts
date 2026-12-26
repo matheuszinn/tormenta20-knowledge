@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest"
 import {
-  PODER_MAPPINGS,
   mapArmadura,
   mapEscudo,
   mapItem,
@@ -59,9 +58,9 @@ describe("paridade entre seeders — mapeamentos", () => {
       expect(row.applicable_to).toEqual(["arma"])
     })
 
-    it("reproduz o aninhamento do Ruby quando `categoria` já é uma lista", () => {
+    it("não aninha `categoria` quando ela já é uma lista", () => {
       const row = mapMelhoria({ id: "ajustada", name: "Ajustada", categoria: ["armadura", "escudo"] })
-      expect(row.applicable_to).toEqual([["armadura", "escudo"]])
+      expect(row.applicable_to).toEqual(["armadura", "escudo"])
     })
 
     it("prefere applicable_to explícito", () => {
@@ -98,7 +97,7 @@ describe("paridade entre seeders — mapeamentos", () => {
   })
 
   describe("mapEscudo", () => {
-    it("lê penalidade_armadura e mantém properties NULL (o Ruby não projeta especial)", () => {
+    it("lê penalidade_armadura e projeta especial em properties", () => {
       const row = mapEscudo({
         id: "escudo_de_couro",
         name: "Escudo de Couro",
@@ -109,7 +108,7 @@ describe("paridade entre seeders — mapeamentos", () => {
         especial: { bonus_defesa_ataques_distancia: 2 },
       })
       expect(row.armor_penalty).toBe(-1)
-      expect(row.properties).toBeNull()
+      expect(row.properties).toEqual([{ bonus_defesa_ataques_distancia: 2 }])
     })
   })
 
@@ -150,64 +149,52 @@ describe("paridade entre seeders — mapeamentos", () => {
   })
 
   describe("mapPoder", () => {
-    const map = (json: Record<string, unknown>, group: keyof typeof PODER_MAPPINGS) =>
-      mapPoder(json, "poder_classe", null, "clerigo", PODER_MAPPINGS[group])
+    // `effects`/`costs`/`prerequisites` já saem codificados em JSON: uma string
+    // solta como "ver_texto" precisa virar uma string JSON válida.
+    const decode = (row: Record<string, unknown>, column: string) => JSON.parse(row[column] as string)
 
-    it("costs é sempre [] — o Ruby nunca escreve a coluna", () => {
-      const row = map({ id: "escriba", name: "Escriba", costs: [{ value: 250, type: "tibares" }] }, "habilidades_de_classe")
-      expect(row.costs).toEqual([])
+    it("costs é gravado como veio, e [] quando ausente", () => {
+      const costs = [{ value: 250, type: "tibares" }]
+      expect(decode(mapPoder({ id: "escriba", name: "Escriba", costs }, "poder_classe"), "costs")).toEqual(costs)
+      expect(decode(mapPoder({ id: "x", name: "X" }, "poder_classe"), "costs")).toEqual([])
     })
 
-    it("habilidades_de_classe: effects ausente vira {} (default do Ruby)", () => {
-      expect(map({ id: "x", name: "X", effects: null }, "habilidades_de_classe").effects).toEqual({})
+    it("effects ausente é {} em poder de classe/raça e [] nos demais", () => {
+      expect(decode(mapPoder({ id: "x", name: "X", effects: null }, "poder_classe"), "effects")).toEqual({})
+      expect(decode(mapPoder({ id: "x", name: "X" }, "habilidade_de_raca"), "effects")).toEqual({})
+      expect(decode(mapPoder({ id: "x", name: "X" }, "poder_combate"), "effects")).toEqual([])
+      expect(decode(mapPoder({ id: "x", name: "X" }, "poder_concedido"), "effects")).toEqual([])
     })
 
-    it("poderes_gerais: effects ausente vira [] (default do Ruby)", () => {
-      const row = mapPoder({ id: "x", name: "X" }, "poder_combate", null, null, PODER_MAPPINGS.poderes_gerais)
-      expect(row.effects).toEqual([])
+    it("lê requirements antes de prerequisites, e [] quando nenhum existe", () => {
+      const requirements = [{ type: "attr", attr: "forca" }]
+      const row = mapPoder({ id: "x", name: "X", requirements, prerequisites: [] }, "poder_classe")
+      expect(decode(row, "prerequisites")).toEqual(requirements)
+      expect(decode(mapPoder({ id: "x", name: "X" }, "poder_classe"), "prerequisites")).toEqual([])
     })
 
-    it("poderes_concedidos: effects ausente vira NULL (coluna explícita no INSERT)", () => {
-      const row = mapPoder({ id: "x", name: "X" }, "poder_concedido", null, null, PODER_MAPPINGS.poderes_concedidos)
-      expect(row.effects).toBeNull()
-    })
-
-    it("prerequisites ausente é [] nos grupos com .to_json e NULL nos importados por coluna", () => {
-      expect(map({ id: "x", name: "X" }, "habilidades_de_classe").prerequisites).toEqual([])
-      const unica = mapPoder({ id: "x", name: "X" }, "habilidade_unica_origem", "origem", null, PODER_MAPPINGS.habilidades_unicas_de_origem)
-      expect(unica.prerequisites).toBeNull()
-      const tormenta = mapPoder({ id: "x", name: "X" }, "poder_tormenta", null, null, PODER_MAPPINGS.poderes_da_tormenta)
-      expect(tormenta.prerequisites).toBeNull()
-    })
-
-    it("lê requirements antes de prerequisites nos grupos que fazem fallback", () => {
-      const row = map({ id: "x", name: "X", requirements: [{ type: "attr", attr: "forca" }], prerequisites: [] }, "habilidades_de_classe")
-      expect(row.prerequisites).toEqual([{ type: "attr", attr: "forca" }])
-    })
-
-    it("não lê requirements em habilidades_de_raca (só prerequisites, como o Ruby)", () => {
-      const row = map({ id: "x", name: "X", requirements: "ignorado" }, "habilidades_de_raca")
-      expect(row.prerequisites).toEqual([])
-    })
-
-    it("string em prerequisites vira string JSON (o Ruby chama .to_json)", () => {
-      const row = map({ id: "devoto", name: "Devoto", requirements: "ver_texto" }, "habilidades_de_classe")
+    it("strings soltas viram strings JSON", () => {
+      const row = mapPoder(
+        { id: "devoto", name: "Devoto", requirements: "ver_texto", effects: "ver_texto" },
+        "poder_classe"
+      )
       expect(row.prerequisites).toBe("\"ver_texto\"")
-      expect(JSON.parse(row.prerequisites as string)).toBe("ver_texto")
-    })
-
-    it("string em effects vira string JSON nos grupos com .to_json", () => {
-      const row = map({ id: "x", name: "X", effects: "ver_texto" }, "habilidades_de_classe")
       expect(row.effects).toBe("\"ver_texto\"")
     })
 
-    it("string em effects fica crua nos grupos importados por coluna", () => {
-      const row = mapPoder({ id: "x", name: "X", effects: "ver_texto" }, "poder_concedido", null, null, PODER_MAPPINGS.poderes_concedidos)
-      expect(row.effects).toBe("ver_texto")
+    it("registra o dono (classe, origem ou distinção)", () => {
+      expect(mapPoder({ id: "x" }, "poder_classe", { classId: "clerigo" }).class_id).toBe("clerigo")
+      expect(mapPoder({ id: "x" }, "habilidade_unica_origem", { originId: "acolito" }).origin_id).toBe("acolito")
+      expect(mapPoder({ id: "x" }, "poder_distincao", { distincaoId: "amazona" }).distincao_id).toBe("amazona")
+    })
+
+    it("chaves sem coluna própria vão para data", () => {
+      const row = mapPoder({ id: "x", name: "X", exclusive_with: ["y"], page: 10 }, "poder_classe")
+      expect(row.data).toEqual({ exclusive_with: ["y"] })
     })
 
     it("usa o id quando o nome está ausente", () => {
-      expect(map({ id: "x" }, "habilidades_de_classe").name).toBe("x")
+      expect(mapPoder({ id: "x" }, "poder_classe").name).toBe("x")
     })
   })
 })

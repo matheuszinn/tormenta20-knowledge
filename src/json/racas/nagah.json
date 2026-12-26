@@ -1,7 +1,7 @@
 {
   "id": "nagah",
   "name": "Nagah",
-  "description": "Povo serpentino com tronco humanoide e cauda de cobra em vez de pernas, sutis e ágeis no combate.",
+  "description": "Ser de torso humanoide e corpo de serpente, outrora considerado uma raça de devotos de Allihanna — na verdade um elaborado e duradouro disfarce mantido por Sszzaas enquanto o Deus Serpente tramava seu retorno. Hoje, quase todos os grupos sszzaazitas incluem nagahs. Em sua sociedade, os homens quase sempre são guerreiros, enquanto as mulheres são clérigas ou arcanistas, exercendo a liderança — forte dimorfismo sexual reflete esses papéis.",
   "size": "médio",
   "movement": 9,
   "vision": "baixa_luminosidade",
@@ -9,9 +9,10 @@
   "attribute_bonuses": {},
   "skill_bonuses": [],
   "racial_abilities": [
+    "ajuste_de_atributo_nagah",
     "cauda",
     "inocencia_dissimulada",
-    "carisma_por_enganacao",
+    "presentes_de_sszzaas",
     "fraquezas_ofidicas"
   ],
   "chosen_abilities_amount": 0,

@@ -15,5 +15,12 @@
     "ajustada"
   ],
   "description": "Embora muitas armaduras sejam feitas especificamente para um usuário, esta passou por um período extenso de ajustes e refinamento, adequando-se com perfeição ao seu corpo. Reduz a penalidade por armadura em 2, mas apenas para o usuário específico (para outros, comporta-se como um item ajustado).",
-  "page": 172
+  "page": 172,
+  "effects": [
+    {
+      "type": "reducao_penalidade_armadura",
+      "value": 2,
+      "condicao": "apenas para o usuário específico; para outros, comporta-se como ajustada"
+    }
+  ]
 }

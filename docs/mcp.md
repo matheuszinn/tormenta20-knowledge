@@ -150,11 +150,15 @@ conjunto de avaliação sobre eles). Todos os resultados trazem `id`, `type`, `n
 `matchedBy` e `sources` (livro + página). O campo `score` **nunca** aparece: ele é sinal
 interno de ordenação, não probabilidade de verdade.
 
-Tipos de entidade aceitos (19): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
+Tipos de entidade aceitos (32): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
 `encantamento`, `material_especial`, `pocao`, `acessorio_magico`, `magia`, `poder`,
-`classe`, `origem`, `raca`, `divindade`, `condicao`, `regra`, `pericia`, `tabela`.
-`criatura` e `npc` não existem nesta base (a extração de Ameaças de Arton foi cancelada) e
-são recusados.
+`classe`, `origem`, `raca`, `divindade`, `condicao`, `regra`, `pericia`, `tabela`,
+`criatura`, `distincao`, `classe_variante`, `complicacao`,
+`arma_magica_especifica`, `armadura_magica_especifica`, `esoterico_magico`, `item_liturgico`,
+`artefato`, `base_tipo`, `comodo`, `mobilia`,
+`construcao_dominio`.
+`criatura` cobre todas as fichas da tabela `ameacas`, inclusive NPCs; `npc` não existe como
+tipo próprio e é recusado.
 
 ### `search_knowledge`
 
@@ -261,7 +265,7 @@ Regras, tabelas de referência e perícias, com o índice remissivo como fonte d
         {
           "classification": "structured",
           "text": "intimidacao_bonus: 2",
-          "source": "melhorias.effects.intimidacao_bonus",
+          "source": "melhorias.efeito.intimidacao_bonus",
           "value": 2,
           "operation": "bonus",
           "target": "intimidacao"
@@ -361,8 +365,9 @@ o servidor — não há hot-swap.
   conversão é verificável — mas ela **não** foi aplicada: converter em massa os 1.130 JSONs
   que têm `page` exige revisar caso a caso, porque parte dos arquivos pode já estar no fólio
   impresso. É tarefa separada e revisada.
-- **`criatura`/`npc` não existem** (extração de Ameaças de Arton cancelada): perguntas sobre
-  stat blocks ficam fora de escopo.
+- **Fonte sem página.** Heróis, Deuses e Atlas de Arton ainda não têm índice remissivo, e o
+  mesmo vale para as criaturas: a fonte traz o livro (`bookId`, `bookName`) e omite `page`.
+  A página nunca é estimada.
 - **Busca é lexical, não vetorial.** Sem acentos/caixa é resolvido por normalização; não há
   embeddings nem sinônimos por dicionário.
 - **`classification` não é confiança.** `structured` significa "alvo e valor demonstráveis

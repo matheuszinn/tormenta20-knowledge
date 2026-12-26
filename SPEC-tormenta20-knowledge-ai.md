@@ -460,6 +460,11 @@ A biblioteca deve exportar funções e tipos públicos de um ponto de entrada es
 
 ### Etapa 0.5 — adição do livro Ameaças de Arton — ✗ CANCELADA
 
+> **Nota (2026-12-26):** a etapa segue cancelada como plano próprio, mas as
+> fichas chegaram pela mescla com o upstream: tabela `ameacas` (564 registros),
+> publicada na busca como `criatura`. Aguarda validação do mantenedor
+> (`docs/knowledge-query.md` §20).
+
 > **Decisão registrada**: esta etapa está fora do escopo. Não serão
 > criadas `criaturas` no JSON, no schema, nos modelos nem nos seeders.
 > A busca operará sobre a base atual (Livro Básico + Ameaças como

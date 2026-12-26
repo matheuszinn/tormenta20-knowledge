@@ -7,5 +7,11 @@
     "descricao_curta": "+2 em testes de resistência"
   },
   "description": "Você recebe +2 em testes de resistência.",
-  "page": 345
+  "page": 345,
+  "effects": [
+    {
+      "type": "bonus_teste_resistencia",
+      "value": 2
+    }
+  ]
 }

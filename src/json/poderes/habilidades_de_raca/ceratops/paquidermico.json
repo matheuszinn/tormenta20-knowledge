@@ -4,7 +4,14 @@
   "type": "habilidade_de_raca",
   "race": "ceratops",
   "description": "Seu tamanho é Grande. Você recebe +1 na Defesa e pode usar Força como atributo-chave de Intimidação (em vez de Carisma).",
-  "effects": {},
+  "effects": {
+    "size": "grande",
+    "defense_bonus": 1,
+    "skill_key_attribute_override": {
+      "skill": "intimidacao",
+      "attribute": "forca"
+    }
+  },
   "page": 265,
   "livro_id": "ameacas_de_arton"
 }

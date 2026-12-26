@@ -4,20 +4,26 @@
   "type": "arma",
   "proficiencia": "exotica",
   "proposito": "corpo_a_corpo",
-  "empunhadura": "leve",
+  "empunhadura": "uma_mao",
   "preco": 30,
   "dano": "1d4",
   "critico": "x2",
-  "alcance": null,
+  "alcance": "curto",
   "tipo_dano": "perfuracao",
   "espacos": 1,
   "habilidades": [
-    "agil"
+    "alongada",
+    "agil",
+    "versatil"
   ],
   "especial": {
-    "prender_arma": "concede bônus em testes de desarmar e quebrar armas"
+    "alcance_corrente": "3m",
+    "bonus_manobra": {
+      "agarrar": 2,
+      "desarmar": 2
+    }
   },
-  "description": "Adaga com lâminas móveis acionadas por mola que se abrem ao atingir o alvo ou para prender armas inimigas.",
+  "description": "Esta arma é formada por um aparato em forma de mandíbula preso a uma empunhadura. A mandíbula pode ser usada para agarrar e, graças a uma longa corrente, pode se destacar do cabo e alcançar alvos a até 3m. Por exigir movimentos precisos e coordenados, é uma arma exótica. A mordida pode ser feita de metal, mas ossos e dentes de feras aquáticas também são usados. É uma arma ágil e versátil, fornecendo +2 em testes para agarrar e desarmar.",
   "page": 394,
   "livro_id": "ameacas_de_arton"
 }

@@ -1,5 +1,5 @@
 import type { SearchResult, EntityType } from "./types.js";
-import { toSourceReferences } from "./sources.js";
+import { sourcesOf } from "./sources.js";
 import type { BookReference } from "../models/concerns/book_referenceable.js";
 
 /**
@@ -17,6 +17,8 @@ export interface KnowledgeModelLike {
   readonly id: string;
   readonly name: string;
   readonly description?: string | null;
+  /** `livro_id` column — the book of record when the index has no entry. */
+  readonly livroId?: string;
   bookReferences(): BookReference[];
   toH?(): Record<string, unknown>;
 }
@@ -48,6 +50,19 @@ export const TABLE_TO_ENTITY_TYPE: Readonly<Record<string, EntityType>> = Object
   regras: "regra",
   pericias: "pericia",
   tabelas: "tabela",
+  ameacas: "criatura",
+  distincoes: "distincao",
+  classes_variantes: "classe_variante",
+  complicacoes: "complicacao",
+  armas_magicas_especificas: "arma_magica_especifica",
+  armaduras_magicas_especificas: "armadura_magica_especifica",
+  esotericos_magicos: "esoterico_magico",
+  itens_liturgicos: "item_liturgico",
+  artefatos: "artefato",
+  bases_tipos: "base_tipo",
+  comodos: "comodo",
+  mobilias: "mobilia",
+  construcoes_dominio: "construcao_dominio",
 });
 
 /**
@@ -411,6 +426,10 @@ function poderFields(row: Record<string, unknown>): ExtractOutcome {
   if (typeof classId === "string" && classId.length > 0) fields["class_id"] = classId;
   const originId = row["origin_id"];
   if (typeof originId === "string" && originId.length > 0) fields["origin_id"] = originId;
+  const distincaoId = row["distincao_id"];
+  if (typeof distincaoId === "string" && distincaoId.length > 0) {
+    fields["distincao_id"] = distincaoId;
+  }
 
   const truncated: string[] = [];
   for (const [key, cap] of [
@@ -506,9 +525,21 @@ function pocaoFields(row: Record<string, unknown>): ExtractOutcome {
   return { fields, truncated: [] };
 }
 
+/**
+ * The mechanical effect of `melhorias`/`encantamentos`/`acessorios_magicos`.
+ *
+ * Those tables carry two columns: `efeito` (this project's keyed object) and
+ * `effects` (the typed list that comes from upstream). `efeito` wins when it has
+ * content; otherwise the typed list is published, always under the key `efeito`.
+ */
+function effectBlob(row: Record<string, unknown>): { value: unknown; dropped: boolean } {
+  const own = capBlob(row["efeito"], FIELDS_RULE_ITEMS_MAX);
+  return own.value !== undefined ? own : capBlob(row["effects"], FIELDS_RULE_ITEMS_MAX);
+}
+
 /** `acessorio_magico`: tier, price, loot roll and the mechanical effect. */
 function acessorioMagicoFields(row: Record<string, unknown>): ExtractOutcome {
-  const efeito = capBlob(row["efeito"], FIELDS_RULE_ITEMS_MAX);
+  const efeito = effectBlob(row);
   const fields = withData({
     categoria: row["categoria"],
     preco: row["preco"],
@@ -522,7 +553,7 @@ function acessorioMagicoFields(row: Record<string, unknown>): ExtractOutcome {
 /** `encantamento`: where it applies, slot cost, prerequisites and effect. */
 function encantamentoFields(row: Record<string, unknown>): ExtractOutcome {
   const prerequisitos = capList(row["prerequisitos"], FIELDS_POWER_LIST_MAX);
-  const efeito = capBlob(row["efeito"], FIELDS_RULE_ITEMS_MAX);
+  const efeito = effectBlob(row);
   const fields = withData({
     categoria: row["categoria"],
     escudo_only: row["escudo_only"],
@@ -539,15 +570,15 @@ function encantamentoFields(row: Record<string, unknown>): ExtractOutcome {
 /** `melhoria`: where it fits, its price and its mechanical effect. */
 function melhoriaFields(row: Record<string, unknown>): ExtractOutcome {
   const applicableTo = capList(row["applicable_to"], FIELDS_APPLICABLE_TO_MAX);
-  const effects = capBlob(row["effects"], FIELDS_RULE_ITEMS_MAX);
+  const efeito = effectBlob(row);
   const fields = withData({
     applicable_to: applicableTo.items.length > 0 ? applicableTo.items : undefined,
     price: row["price"],
-    effects: effects.value,
+    efeito: efeito.value,
   });
   const truncated: string[] = [];
   if (applicableTo.dropped) truncated.push("applicable_to");
-  if (effects.dropped) truncated.push("effects");
+  if (efeito.dropped) truncated.push("efeito");
   return { fields, truncated };
 }
 
@@ -649,6 +680,64 @@ function origemFields(row: Record<string, unknown>): ExtractOutcome {
   return { fields, truncated };
 }
 
+/**
+ * Builds an extractor that copies `scalars` and caps `blobs` (long text, lists
+ * and objects), keeping the model's key names. Enough for the tables whose
+ * columns need no reshaping.
+ */
+function plainFields(
+  scalars: readonly string[],
+  blobs: readonly string[],
+  maxItems = FIELDS_RULE_ITEMS_MAX
+): (row: Record<string, unknown>) => ExtractOutcome {
+  return (row) => {
+    const source: Record<string, unknown> = {};
+    const truncated: string[] = [];
+    for (const key of scalars) source[key] = row[key] === "" ? undefined : row[key];
+    for (const key of blobs) {
+      const blob = capBlob(row[key], maxItems);
+      source[key] = blob.value;
+      if (blob.dropped) truncated.push(key);
+    }
+    return { fields: withData(source), truncated };
+  };
+}
+
+/** `criatura`: the whole stat block (`ameacas`). */
+const criaturaFields = plainFields(
+  [
+    "nd",
+    "tipo",
+    "subtipo",
+    "tamanho",
+    "grupo",
+    "pv",
+    "pm",
+    "defesa",
+    "iniciativa",
+    "percepcao",
+    "reducao_de_dano",
+    "cura_acelerada",
+    "resistencia_a_magia",
+  ],
+  [
+    "atributos",
+    "salvaguardas",
+    "deslocamento",
+    "visao",
+    "ataques",
+    "poderes_especiais",
+    "imunidades",
+    "resistencias",
+    "vulnerabilidades",
+    "pericias",
+    "equipamento",
+    "tesouro",
+    "familiar",
+    "parceiro",
+  ]
+);
+
 /** The curated map: entity type → fields. Types absent here carry no `fields`. */
 const CURATED_FIELDS: Readonly<Partial<Record<EntityType, (row: Record<string, unknown>) => ExtractOutcome>>> =
   Object.freeze({
@@ -670,6 +759,22 @@ const CURATED_FIELDS: Readonly<Partial<Record<EntityType, (row: Record<string, u
     raca: racaFields,
     poder: poderFields,
     regra: regraFields,
+    criatura: criaturaFields,
+    distincao: plainFields(["marca_nome", "nivel_minimo"], ["admissao", "marca_descricao"]),
+    classe_variante: plainFields(["base_class_id"], ["diffs"]),
+    complicacao: plainFields(["categoria"], ["effects"]),
+    arma_magica_especifica: plainFields(["base_weapon", "preco"], ["effects"]),
+    armadura_magica_especifica: plainFields(["subtipo", "base_item", "preco"], ["effects"]),
+    esoterico_magico: plainFields(["categoria", "preco", "roll_min", "roll_max"], ["effects"]),
+    item_liturgico: plainFields(
+      ["subtipo", "base_item", "classificacao", "preco"],
+      ["deities", "effects"]
+    ),
+    artefato: plainFields([], ["effects"]),
+    base_tipo: plainFields([], ["effects"]),
+    comodo: plainFields(["prerequisito"], ["effects"]),
+    mobilia: plainFields(["preco", "comodo_alvo"], ["effects"]),
+    construcao_dominio: plainFields(["categoria", "custo", "prerequisito"], ["effects"]),
   });
 
 /**
@@ -777,8 +882,8 @@ export function compactFields(fields: Record<string, unknown>): Record<string, u
  * populates these as the query matches the entity.
  *
  * `description` is omitted when `null`/empty (never stored as an empty string).
- * `sources` is always an array — possibly empty if the entity has no index
- * entry.
+ * `sources` is always an array: the index entries, else the page-less book the
+ * record declares, else empty (see `sourcesOf`).
  *
  * `fields` (curated structured data, see {@link curatedFields}) is added for
  * every type except `tabela`; it is omitted for models that expose no `toH()`.
@@ -797,7 +902,7 @@ export function toSearchResult(model: KnowledgeModelLike, tableName: string): Se
     id: model.id,
     type,
     name: model.name,
-    sources: toSourceReferences(model.bookReferences()),
+    sources: sourcesOf(model),
     matchedBy: [],
   };
   const description = model.description;

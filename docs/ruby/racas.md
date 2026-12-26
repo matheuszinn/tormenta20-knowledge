@@ -18,6 +18,9 @@ Acesso: `Tormenta20.racas`
 | `racial_abilities` | Array | Habilidades raciais fixas |
 | `chosen_abilities_amount` | Integer | Quantidade de habilidades a escolher |
 | `available_chosen_abilities` | Array | Habilidades disponíveis para escolha |
+| `chosen_attribute_bonus` | Hash / nil | Bônus de atributo à escolha |
+| `ability_swap` | Hash / nil | Troca opcional de habilidades raciais |
+| `livro_id` | String | Livro de origem (`t20_eja`, `ameacas_de_arton`, `herois_de_arton`, `deuses_de_arton`, `atlas_de_arton`) |
 
 ## Métodos de Instância
 

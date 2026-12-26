@@ -1,7 +1,7 @@
 {
   "id": "kaijin",
   "name": "Kaijin",
-  "description": "Nascidos da contaminação da Tormenta em Tamu-ra, com couraças avermelhadas e força monstruosa, buscando honra ou redenção.",
+  "description": "Como os meios-demônios da Tormenta são chamados em Tamu-ra. Por sua terra ter sido corrompida pela tempestade por tantos anos, estes seres são ainda mais fortes e monstruosos que os lefeu do continente. Seus corpos são revestidos de verrugas, couro, pelagem ou carapaça, rostos amontoados de crostas, olhos, presas, quelíceras e antenas, mantendo apenas a estrutura humanoide básica. Quase todos são criaturas selvagens, insanas e amaldiçoadas, cheias de ódio pelo que se tornaram.",
   "size": "médio",
   "movement": 9,
   "vision": "normal",
@@ -14,7 +14,7 @@
   "skill_bonuses": [],
   "racial_abilities": [
     "couraca_rubra",
-    "cria_da_tormenta_kaijin",
+    "cria_da_tormenta_lefou",
     "disforme",
     "terror_vivo"
   ],

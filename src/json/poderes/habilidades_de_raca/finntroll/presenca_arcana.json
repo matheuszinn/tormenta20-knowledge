@@ -4,7 +4,12 @@
   "type": "habilidade_de_raca",
   "race": "finntroll",
   "description": "Você recebe +2 em Misticismo e resistência a magia +2.",
-  "effects": {},
+  "effects": {
+    "pericia_bonus": {
+      "misticismo": 2
+    },
+    "resistencia_a_magia": 2
+  },
   "page": 339,
   "livro_id": "ameacas_de_arton"
 }

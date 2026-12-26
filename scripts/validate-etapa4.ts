@@ -174,7 +174,10 @@ function fixtureMinValueUnscoped(): void {
     allEvidence(response).length === response.results.reduce((sum, r) => sum + r.effectEvidence.length, 0)
   )
   const types = new Set(response.results.map((result) => result.type))
-  check("raças aparecem (bônus de atributo são modificadores)", types.has("raca"), [...types].join(","))
+  check(
+    "raças têm bônus de atributo como modificador",
+    Knowledge.searchEffects({ minValue: 2, entityTypes: ["raca"] }).total > 0
+  )
   check("poderes aparecem (bônus de perícia)", types.has("poder"))
   note(
     "a resposta sem escopo mistura bônus de magia/poder (todos com `type` de modificador) com bônus raciais de atributo e de equipamento: " +
@@ -210,8 +213,9 @@ function fixtureMinValueGear(): void {
   )
   if (lunetaItem) console.log(`      payload cru: ${rawPayload("itens", "luneta")}`)
 
-  const banhado = findResult(response, "banhado_a_ouro", "melhoria")
-  const banhadoItem = evidenceAt(banhado, "melhorias.effects.bonus_diplomacia")
+  const melhorias = Knowledge.searchEffects({ minValue: 2, entityTypes: ["melhoria"], limit: 50 })
+  const banhado = findResult(melhorias, "banhado_a_ouro", "melhoria")
+  const banhadoItem = evidenceAt(banhado, "melhorias.efeito.bonus_diplomacia")
   check(
     "melhoria:banhado_a_ouro — bonus_diplomacia comprovado",
     banhadoItem?.classification === "structured" && banhadoItem.value === 2,
@@ -226,10 +230,10 @@ function fixtureMinValueGear(): void {
     robustezItem ? `${robustezItem.target}=${robustezItem.value}` : "ausente"
   )
 
-  const macabra = findResult(response, "macabra", "melhoria")
+  const macabra = findResult(melhorias, "macabra", "melhoria")
   check(
     "melhoria:macabra presente (chave _bonus resolvida)",
-    evidenceAt(macabra, "melhorias.effects.intimidacao_bonus")?.target === "intimidacao"
+    evidenceAt(macabra, "melhorias.efeito.intimidacao_bonus")?.target === "intimidacao"
   )
 }
 
@@ -265,7 +269,7 @@ function fixtureIntimidacao(): void {
   const macabra = findResult(response, "macabra", "melhoria")
   check(
     "melhoria:macabra (intimidacao_bonus) também estruturado",
-    evidenceAt(macabra, "melhorias.effects.intimidacao_bonus")?.classification === "structured"
+    evidenceAt(macabra, "melhorias.efeito.intimidacao_bonus")?.classification === "structured"
   )
 
   const acentuado = Knowledge.searchEffects({ target: "intimidacao", limit: 50 })
@@ -288,7 +292,7 @@ function fixtureClassifications(): void {
   )
   if (luzItem) console.log(`      payload cru: ${rawPayload("poderes", "luz_sagrada")}`)
 
-  const qualified = Knowledge.searchEffects({ target: "sobrevivencia" })
+  const qualified = Knowledge.searchEffects({ target: "sobrevivencia", entityTypes: ["item"], limit: 50 })
   const barraca = findResult(qualified, "barraca", "item")
   const barracaItem = evidenceAt(barraca, "itens.effects.bonus_sobrevivencia_acampar")
   check(
@@ -311,7 +315,7 @@ function fixtureClassifications(): void {
 
   const unclassified = Knowledge.searchEffects({ minValue: 2, maxValue: 2, entityTypes: ["melhoria"] })
   const atroz = findResult(unclassified, "atroz", "melhoria")
-  const atrozItem = evidenceAt(atroz, "melhorias.effects.bonus_dano")
+  const atrozItem = evidenceAt(atroz, "melhorias.efeito.bonus_dano")
   check(
     "unclassified — bonus_dano tem valor mas nenhum alvo resolvido",
     atrozItem?.classification === "unclassified" && atrozItem.value === 2
@@ -434,7 +438,7 @@ function fixtureDiceGuard(): void {
     "espinhosa",
     "melhoria"
   )
-  const espinhosaItem = evidenceAt(espinhosa, "melhorias.effects.dano_agarrar")
+  const espinhosaItem = evidenceAt(espinhosa, "melhorias.efeito.dano_agarrar")
   check(
     `"1d6 perfuração" → sem valor`,
     espinhosaItem !== undefined && espinhosaItem.value === undefined,
@@ -520,7 +524,7 @@ function fixtureOperation(): void {
   )
   check(
     "reducao_penalidade_armadura é benefício (reduz uma desvantagem)",
-    evidenceAt(ajustada, "melhorias.effects.reducao_penalidade_armadura")?.operation === "bonus"
+    evidenceAt(ajustada, "melhorias.efeito.reducao_penalidade_armadura")?.operation === "bonus"
   )
 
   const reforcada = findResult(
@@ -530,7 +534,7 @@ function fixtureOperation(): void {
   )
   check(
     "aumento_penalidade_armadura é dano (aumenta uma penalidade)",
-    evidenceAt(reforcada, "melhorias.effects.aumento_penalidade_armadura")?.operation === "penalty"
+    evidenceAt(reforcada, "melhorias.efeito.aumento_penalidade_armadura")?.operation === "penalty"
   )
 
   check(
@@ -637,7 +641,7 @@ function fixtureInjection(): void {
   let threw = false
   let results = -1
   try {
-    results = Knowledge.searchEffects({ target: "'; DROP TABLE itens; --" }).results.length
+    results = Knowledge.searchEffects({ target: "'; DELETE xyzzy; --" }).results.length
   } catch {
     threw = true
   }

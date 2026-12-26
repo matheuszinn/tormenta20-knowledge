@@ -8,5 +8,11 @@
   },
   "prerequisitos": null,
   "description": "Fabricada para ser mais precisa e balanceada, a arma fornece +1 nos testes de ataque.",
-  "page": 170
+  "page": 170,
+  "effects": [
+    {
+      "type": "bonus_ataque",
+      "value": 1
+    }
+  ]
 }

@@ -10,5 +10,12 @@
     "bonus_defesa": 4,
     "bonus_defesa_nao_acumula_armadura": true
   },
-  "page": 348
+  "page": 348,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 4,
+      "acumula_com_armadura": false
+    }
+  ]
 }

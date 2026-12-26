@@ -15,5 +15,15 @@
     "delicada"
   ],
   "description": "Se for uma armadura, o item possui uma camada adicional de tecido, malha mais densa ou placas mais grossas. Se for um escudo, possui uma chapa mais espessa. O bônus na Defesa e a penalidade de armadura do item aumentam em 1. Um item não pode ser reforçado e delicado.",
-  "page": 172
+  "page": 172,
+  "effects": [
+    {
+      "type": "bonus_defesa",
+      "value": 1
+    },
+    {
+      "type": "aumento_penalidade_armadura",
+      "value": 1
+    }
+  ]
 }

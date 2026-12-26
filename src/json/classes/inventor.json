@@ -78,7 +78,7 @@
   },
   "abilities": [
     "engenhosidade",
-    "propotipo",
+    "prototipo",
     "fabricar_item_superior",
     "comerciante",
     "encontrar_fraqueza",
@@ -122,7 +122,7 @@
       "level": 1,
       "abilities": [
         "engenhosidade",
-        "propotipo"
+        "prototipo"
       ]
     },
     {

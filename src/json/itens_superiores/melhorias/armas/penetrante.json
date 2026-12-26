@@ -9,10 +9,15 @@
   "prerequisites": [
     "cruel"
   ],
-  "effects": {
-    "ignora_reducao_dano": 5
-  },
-  "description": "A arma ignora 5 pontos da redução de dano. Pré-requisito: cruel.",
+  "effects": [
+    {
+      "type": "ignora_reducao_de_dano",
+      "value": 5
+    }
+  ],
+  "description": "A arma ignora 5 pontos da redução de dano.",
   "page": 399,
-  "livro_id": "ameacas_de_arton"
+  "livro_id": "ameacas_de_arton",
+  "categoria": "arma",
+  "prerequisitos": "cruel"
 }

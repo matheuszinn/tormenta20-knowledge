@@ -42,6 +42,16 @@ import { Melhoria } from "../models/melhoria.js"
 import { Pericia } from "../models/pericia.js"
 import { Poder } from "../models/poder.js"
 import { Raca } from "../models/raca.js"
+import { Complicacao } from "../models/complicacao.js"
+import { ArmaMagicaEspecifica } from "../models/arma_magica_especifica.js"
+import { ArmaduraMagicaEspecifica } from "../models/armadura_magica_especifica.js"
+import { EsotericoMagico } from "../models/esoterico_magico.js"
+import { ItemLiturgico } from "../models/item_liturgico.js"
+import { Artefato } from "../models/artefato.js"
+import { BaseTipo } from "../models/base_tipo.js"
+import { Comodo } from "../models/comodo.js"
+import { Mobilia } from "../models/mobilia.js"
+import { ConstrucaoDominio } from "../models/construcao_dominio.js"
 import { TABLE_TO_ENTITY_TYPE, toSearchResult, type KnowledgeModelLike } from "./entity.js"
 import { normalize, stripAccents } from "./normalize.js"
 import { queryTokens } from "./query.js"
@@ -179,6 +189,16 @@ const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter(
     "poderes",
     "racas",
     "condicoes",
+    "complicacoes",
+    "armas_magicas_especificas",
+    "armaduras_magicas_especificas",
+    "esotericos_magicos",
+    "itens_liturgicos",
+    "artefatos",
+    "bases_tipos",
+    "comodos",
+    "mobilias",
+    "construcoes_dominio",
   ].includes(table)
 )
 
@@ -194,21 +214,33 @@ const TABLE_ORDER: readonly string[] = Object.keys(TABLE_TO_ENTITY_TYPE).filter(
  *   without values.
  * - `pericias.uses` — describes when a skill is used, not a modifier.
  * - `poderes.prerequisites` — requirements, not modifiers.
- * - `pocoes`, `divindades`, `regras`, `tabelas` — no effect payload.
+ * - `ameacas` — stat blocks: absolute totals, not modifiers.
+ * - `classes_variantes.diffs` — what the variant swaps, not modifiers.
+ * - `pocoes`, `divindades`, `regras`, `tabelas`, `distincoes` — no effect payload.
  */
 const SOURCE_COLUMNS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   armas: ["properties"],
   armaduras: ["properties"],
   escudos: ["properties"],
   itens: ["effects"],
-  melhorias: ["effects"],
-  encantamentos: ["efeito"],
+  melhorias: ["efeito", "effects"],
+  encantamentos: ["efeito", "effects"],
   materiais_especiais: ["effects"],
-  acessorios_magicos: ["efeito"],
+  acessorios_magicos: ["efeito", "effects"],
   magias: ["effects", "enhancements"],
   poderes: ["effects"],
   racas: ["attribute_bonuses", "skill_bonuses"],
   condicoes: ["effects"],
+  complicacoes: ["effects"],
+  armas_magicas_especificas: ["effects"],
+  armaduras_magicas_especificas: ["effects"],
+  esotericos_magicos: ["effects"],
+  itens_liturgicos: ["effects"],
+  artefatos: ["effects"],
+  bases_tipos: ["effects"],
+  comodos: ["effects"],
+  mobilias: ["effects"],
+  construcoes_dominio: ["effects"],
 })
 
 const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze({
@@ -224,6 +256,16 @@ const TABLE_TO_MODEL: Readonly<Record<string, EffectModelCtor>> = Object.freeze(
   poderes: Poder as unknown as EffectModelCtor,
   racas: Raca as unknown as EffectModelCtor,
   condicoes: Condicao as unknown as EffectModelCtor,
+  complicacoes: Complicacao as unknown as EffectModelCtor,
+  armas_magicas_especificas: ArmaMagicaEspecifica as unknown as EffectModelCtor,
+  armaduras_magicas_especificas: ArmaduraMagicaEspecifica as unknown as EffectModelCtor,
+  esotericos_magicos: EsotericoMagico as unknown as EffectModelCtor,
+  itens_liturgicos: ItemLiturgico as unknown as EffectModelCtor,
+  artefatos: Artefato as unknown as EffectModelCtor,
+  bases_tipos: BaseTipo as unknown as EffectModelCtor,
+  comodos: Comodo as unknown as EffectModelCtor,
+  mobilias: Mobilia as unknown as EffectModelCtor,
+  construcoes_dominio: ConstrucaoDominio as unknown as EffectModelCtor,
 })
 
 // ── Vocabulary (built at runtime from `pericias`) ────────────────────────────
@@ -673,11 +715,25 @@ const EFFECT_TYPE_TERMS: Readonly<Record<string, readonly string[]>> = Object.fr
   move_improvement: Object.freeze(["deslocamento"]),
 })
 
+/**
+ * Typed effects that spell their modifier in PT-BR: `bonus_defesa`,
+ * `penalidade_pericia`, `reducao_custo_pm`, `aumento_cd_magia`. The prefix gives
+ * the polarity and the rest names what is modified.
+ *
+ * `bonus_inimigo` is excluded: it is a bonus for the *enemy*. So is anything
+ * temporary (`bonus_temporario`): 30 temporary PV is a total, not "+30 PV".
+ */
+const PREFIXED_MODIFIER_TYPE = /^(bonus|penalidade|reducao|aumento)_(?!inimigo$|temporari)(.+)$/
+
 /** PT-BR terms of an array element's `type`, or `undefined` when unknown. */
 function typeTermsFor(type: string): readonly string[] | undefined {
   const key = normalizeKey(type)
   if (key.length === 0) return undefined
-  return EFFECT_TYPE_TERMS[key]
+  const known = EFFECT_TYPE_TERMS[key]
+  if (known) return known
+  // `bonus_defesa` / `penalidade_pericia`: the type already names its target in PT-BR.
+  const match = PREFIXED_MODIFIER_TYPE.exec(key)
+  return match ? match[2]!.split("_") : undefined
 }
 
 /**
@@ -774,7 +830,7 @@ function isModifierType(raw: string): boolean {
   if (type.startsWith("acc_")) return true
   if (type.startsWith("set_")) return false
   if (NON_MODIFIER_TYPES.has(type)) return false
-  return MODIFIER_TYPES.has(type)
+  return MODIFIER_TYPES.has(type) || PREFIXED_MODIFIER_TYPE.test(type)
 }
 
 /** Operation implied by an array element's `type` field (rule 5). */
@@ -784,6 +840,8 @@ function operationForType(type: string): EffectOperation | undefined {
   const value = normalizeKey(type)
   if (value === "penalidade" || value === "penalty" || value === "attack_penalty") return "penalty"
   if (value === "bonus" || value === "aumenta") return "bonus"
+  const prefix = PREFIXED_MODIFIER_TYPE.exec(value)?.[1]
+  if (prefix) return prefix === "penalidade" || value.includes("_penalidade") && prefix === "aumento" ? "penalty" : "bonus"
   if (
     value === "dano" ||
     value === "outro" ||
@@ -828,14 +886,14 @@ function elementContext(
     }
   }
 
-  const skill = element["skill"]
+  const skill = element["skill"] ?? element["pericia"]
   if (typeof skill === "string") {
     const resolved = resolveTargetValue(skill, vocabulary)
     if (resolved) context.target = resolved
   }
 
   if (context.target === undefined) {
-    const attribute = element["attribute"]
+    const attribute = element["attribute"] ?? element["atributo"]
     if (typeof attribute === "string") {
       for (const token of attribute.split(/[,\s]+/)) {
         if (token.length === 0) continue
@@ -980,7 +1038,10 @@ function classifyItem(
   table: string,
   column: string
 ): EffectEvidence {
-  const gatedOut = item.valueGate === "non_modifier" || isBookkeepingLeaf(item.path)
+  const gatedOut =
+    item.valueGate === "non_modifier" ||
+    isBookkeepingLeaf(item.path) ||
+    (column === "properties" && OBJECT_STAT_KEY.test(item.ownKey))
   const hedged = isHedged(item.rawText)
   const target = resolveTarget(item, vocabulary, isModifierLeaf(item.path, item.value))
   const operation = gatedOut ? "neutral" : detectOperation(item)
@@ -1008,6 +1069,12 @@ function classifyItem(
   return evidence
 }
 
+/**
+ * The object's own numbers inside `properties`: a shield's hit points and damage
+ * reduction, the CD to escape a net. They describe the object, not a bonus.
+ */
+const OBJECT_STAT_KEY = /^(pv|rd|cd)$/
+
 function sourcePath(table: string, column: string, path: string): string {
   const base = `${table}.${column}`
   if (path.length === 0) return base
@@ -1031,7 +1098,7 @@ const MODIFIER_SEGMENT =
  * `movement[0].value` is rejected too).
  */
 const NON_MODIFIER_SEGMENT =
-  /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|target|id|created_at|updated_at)$/
+  /^(pagina|pagina_criatura|page|preco|price|custo|cost|espacos|weight|roll_min|roll_max|circle|nivel|level|movement|duracao|duration|target|id|created_at|updated_at)$/
 
 /**
  * Bookkeeping **prefixes**: the same fields when they carry a qualifier
@@ -1043,10 +1110,9 @@ const NON_MODIFIER_SEGMENT =
  *
  * `duracao_`/`duration_` are here because a duration in rounds is a length of
  * time, not a magnitude (`duracao_rodadas: 3` on the poison items). Bare
- * `duracao`/`duration` are NOT listed: they only ever hold prose in this data,
- * so they never produce a value in the first place. No `duracao_*`/`duration_*`
- * key in the data is a genuine modifier (checked: only `duracao_rodadas` and
- * `duration_details` exist).
+ * `duracao`/`duration` are in {@link NON_MODIFIER_SEGMENT} ("1 rodada"). No
+ * `duracao_*`/`duration_*` key in the data is a genuine modifier (checked: only
+ * `duracao_rodadas` and `duration_details` exist).
  */
 const NON_MODIFIER_PREFIX =
   /^(custo_|preco_|price_|peso_|weight_|espaco_|pagina_|roll_min_|roll_max_|duracao_|duration_)/
@@ -1524,6 +1590,9 @@ function scanEntities(
       for (const column of columns) {
         const payload = plain[column]
         if (payload === undefined || payload === null) continue
+        // `efeito` and `effects` describe the SAME effect in two shapes: the
+        // second is only read when the first is empty, never added to it.
+        if (column === "effects" && columns.includes("efeito") && items.length > 0) continue
         for (const item of collectItems(payload, vocabulary)) items.push({ item, column })
       }
 

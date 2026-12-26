@@ -39,5 +39,39 @@
     "esoterico"
   ],
   "description": "Encontrado apenas em meteoritos (e por isso também chamado de 'ferro-meteórico'), o adamante é um metal escuro, fosco e mais denso que o aço.",
-  "page": 172
+  "page": 172,
+  "effects": {
+    "arma": [
+      {
+        "type": "aumento_passo_dano",
+        "value": 1
+      }
+    ],
+    "armadura_leve": [
+      {
+        "type": "reducao_dano",
+        "value": 2
+      }
+    ],
+    "armadura_pesada": [
+      {
+        "type": "reducao_dano",
+        "value": 5
+      }
+    ],
+    "escudo": [
+      {
+        "type": "reducao_dano",
+        "value": 2
+      }
+    ],
+    "esoterico": [
+      {
+        "type": "ativado",
+        "custo_pm": 1,
+        "frequencia": "por_dano_de_magia",
+        "efeito": "rolar novamente qualquer resultado 1 na rolagem de dano de uma magia"
+      }
+    ]
+  }
 }

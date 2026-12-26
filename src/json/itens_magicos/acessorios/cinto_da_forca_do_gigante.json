@@ -11,5 +11,13 @@
       "forca": 2
     }
   },
-  "page": 349
+  "page": 349,
+  "effects": [
+    {
+      "type": "bonus_atributo",
+      "atributo": "forca",
+      "value": 2,
+      "condicao": "somente após um dia de uso"
+    }
+  ]
 }

@@ -9,13 +9,18 @@
   "dano": "2d4",
   "critico": "18",
   "alcance": null,
-  "tipo_dano": "corte ou perfuracao",
+  "tipo_dano": [
+    "corte",
+    "perfuracao"
+  ],
   "espacos": 1,
   "habilidades": [
     "agil"
   ],
-  "especial": {},
-  "description": "Lâmina sinuosa extremamente leve e rápida com dentes de serrilha invertida, criada por duelistas e assassinos.",
+  "especial": {
+    "escolha_tipo_dano_ao_equipar": "corte_ou_perfuracao"
+  },
+  "description": "Esta arma estranha é feita com três ferrões de vespas gigantes, presos a uma estrutura de ossos em forma de \"H\". Pode-se pressionar a empunhadura para unir os ferrões, como uma arma de corte; ou separá-los, para dano de perfuração.",
   "page": 394,
   "livro_id": "ameacas_de_arton"
 }

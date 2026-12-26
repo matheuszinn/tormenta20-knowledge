@@ -26,8 +26,10 @@ export class Melhoria extends BaseModel {
    * would publish an absent value as if it were a real price.
    */
   get price(): number | null { return (this._row.price as number | null) ?? null }
-  /** JSON object with mechanical effects. */
-  get effects(): Record<string, unknown> { return BaseModel.json(this._row.effects, {}) }
+  /** Free-form effect object from our own data; keys vary by record. `{}` when only {@link effects} exists. */
+  get efeito(): Record<string, unknown> { return BaseModel.json(this._row.efeito, {}) }
+  /** JSON array of typed mechanical effect objects. */
+  get effects(): unknown[] { return BaseModel.json(this._row.effects, []) }
 
   /** Returns the sourcebook page reference, or `null` if not indexed. */
   bookReference(): BookReference | null { return getBookReferenceFor(this.id, TABLE) }
@@ -38,7 +40,8 @@ export class Melhoria extends BaseModel {
   toH() {
     return {
       id: this.id, name: this.name, description: this.description,
-      applicable_to: this.applicableTo, price: this.price, effects: this.effects,
+      applicable_to: this.applicableTo, price: this.price,
+      efeito: this.efeito, effects: this.effects,
     }
   }
 

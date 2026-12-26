@@ -13,14 +13,23 @@
   "preferred_weapon": "Adaga",
   "devotees": {
     "races": [
+      "duendes",
       "elfos",
+      "eiradaan",
       "golens",
+      "kallyanach",
+      "mashin",
+      "nagah",
+      "pteros",
       "qareen",
-      "sílfides"
+      "sátiros",
+      "sílfides",
+      "tengu"
     ],
     "classes": [
       "arcanistas",
-      "bardos"
+      "bardos",
+      "treinadores"
     ]
   },
   "granted_powers": [

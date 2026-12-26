@@ -2243,3 +2243,42 @@ erro. O REST não mudou: a rota `/v1/effects/search` delega a `callTool`.
 Validação: `npx tsc --noEmit` e `tsconfig.check.json` clean;
 `npm test` **680 passed** (44 arquivos); `npx vitest run spec/ts/knowledge/effects.test.ts`
 verde; `eval-knowledge` exit 0; paridade dos seeders 0 divergentes.
+
+## 20. Mescla com o upstream (2026-12)
+
+**Aguardando validação do mantenedor.**
+
+Entraram 2.875 registros do upstream (`0123a64f`) e 13 tabelas. As seções
+anteriores descrevem a base de antes e ficam como histórico: onde elas dizem
+"19 tipos" ou "21 tabelas", hoje são 32 e 34.
+
+### 20.1 O que mudou na busca
+
+| Ponto | Antes | Agora |
+|---|---|---|
+| Tipos em `searchKnowledge`/`getEntity` | 19 | 32 |
+| Tipos em `searchEffects` | 12 | 22 |
+| `criatura` | reservado, recusado | tabela `ameacas` (criaturas e NPCs) |
+| Registro sem índice remissivo | `sources: []` | o livro de `livro_id`, sem `page` |
+| Payload de `melhorias` | `effects` | `efeito`, ou `effects` quando ele é vazio |
+
+### 20.2 Decisões
+
+1. **`livro_id = "t20_eja"` sem índice não vira fonte.** É também o valor padrão
+   da coluna, então não distingue "é do livro básico" de "ninguém informou".
+2. **`efeito` e `effects` nunca são somados.** Descrevem o mesmo efeito; ler os
+   dois duplicaria a evidência.
+3. **Tipos com prefixo são modificadores**: `bonus_*`, `penalidade_*`,
+   `reducao_*` e `aumento_*` provam o número. Ficam de fora `bonus_inimigo` (ajuda
+   o oponente) e `bonus_temporario*` (é total, não acréscimo).
+4. **PV, RD e CD do próprio objeto não são bônus.** Os 30 PV de um escudo e a CD
+   para escapar da rede descrevem o objeto.
+5. **`ameacas` fica fora de `searchEffects`.** A ficha traz totais, não
+   modificadores.
+6. **`searchRules` reserva uma evidência para o índice**, senão uma regra com
+   muito texto perderia a citação de página.
+
+### 20.3 O que fica depois
+
+- Índice remissivo de Heróis, Deuses e Atlas, e páginas das criaturas.
+- Conferir os registros listados em `upstream/README.md`.

@@ -16,8 +16,8 @@ import type { EntityType, RuleEntityType } from "../knowledge/index.js"
 
 /**
  * The `EntityType` values the base can actually return, in the documented
- * order. `criatura` and `npc` are reserved placeholders (the Ameaças creature
- * extraction was cancelled) and are rejected on purpose.
+ * order. `npc` is a reserved placeholder (NPC stat blocks are `criatura`) and is
+ * rejected on purpose.
  */
 export const USABLE_ENTITY_TYPES: readonly EntityType[] = Object.freeze([
   "arma",
@@ -39,6 +39,19 @@ export const USABLE_ENTITY_TYPES: readonly EntityType[] = Object.freeze([
   "regra",
   "pericia",
   "tabela",
+  "criatura",
+  "distincao",
+  "classe_variante",
+  "complicacao",
+  "arma_magica_especifica",
+  "armadura_magica_especifica",
+  "esoterico_magico",
+  "item_liturgico",
+  "artefato",
+  "base_tipo",
+  "comodo",
+  "mobilia",
+  "construcao_dominio",
 ])
 
 const USABLE_ENTITY_TYPE_SET: ReadonlySet<string> = new Set(USABLE_ENTITY_TYPES)
@@ -196,7 +209,7 @@ function validateTypeList<T extends EntityType>(
   return types
 }
 
-/** Validates `types` (any of the 19 usable `EntityType` values). */
+/** Validates `types` (any of the 32 usable `EntityType` values). */
 export function optionalEntityTypes(value: unknown, field = "types"): EntityType[] | undefined {
   return validateTypeList(value, field, USABLE_ENTITY_TYPE_SET)
 }
