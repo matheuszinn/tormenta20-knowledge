@@ -62,7 +62,7 @@
       "id": "s9-1-search-knowledge-itens-intimidacao",
       "source": "SPEC §9 #1",
       "question": "Quais itens mencionam Intimidação?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -112,7 +112,7 @@
       "id": "s9-2-search-effects-poderes-intimidacao",
       "source": "SPEC §9 #2",
       "question": "Quais poderes melhoram Intimidação, segundo o dado estruturado?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -167,7 +167,7 @@
       "id": "s9-2-search-knowledge-poderes-intimidacao",
       "source": "SPEC §9 #2",
       "question": "Quais poderes mencionam Intimidação?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -213,7 +213,7 @@
       "id": "s9-3-magias-intimidacao",
       "source": "SPEC §9 #3",
       "question": "Quais magias mencionam a perícia Intimidação?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -247,7 +247,7 @@
       "id": "s9-4-regra-intimidacao-pericia",
       "source": "SPEC §9 #4",
       "question": "Onde a regra de Intimidação é explicada?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_rules",
         "args": {
@@ -304,7 +304,7 @@
       "id": "s9-5-efeitos-minvalue-2",
       "source": "SPEC §9 #5",
       "question": "Quais efeitos fornecem bônus de +2 ou mais?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -344,7 +344,7 @@
       "id": "s9-6-nome-exato-adaga",
       "source": "SPEC §9 #6",
       "question": "Encontre a entidade pelo nome exato \"Adaga\".",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -423,7 +423,7 @@
       "id": "s9-7-allihanna-search",
       "source": "SPEC §9 #7",
       "question": "Onde aparece \"Allihanna\"?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -470,7 +470,7 @@
       "id": "s9-7-allihanna-get-entity",
       "source": "SPEC §9 #7",
       "question": "Qual é a divindade de id `allihanna` e em que página ela está?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -500,7 +500,7 @@
       "id": "s9-9-acento-intimidacao",
       "source": "SPEC §9 #9",
       "question": "Buscar \"Intimidacao\", sem acento — o resultado muda?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -543,7 +543,7 @@
       "id": "s9-9-caixa-intimidacao",
       "source": "SPEC §9 #9",
       "question": "Buscar \"INTIMIDACAO\", em caixa alta e sem acento — o resultado muda?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -586,7 +586,7 @@
       "id": "s9-10-termo-inexistente",
       "source": "SPEC §9 #10",
       "question": "Busque uma expressão que não exista na base.",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -612,7 +612,7 @@
       "id": "surface-search-effects-prose-text-match",
       "source": "Etapa 4 — distinção epistêmica (prosa)",
       "question": "Um bônus mencionado só na prosa é prova estruturada?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -649,7 +649,7 @@
       "id": "surface-search-rules-index-only",
       "source": "Etapa 3 — índice como pista",
       "question": "O índice remissivo pode apontar uma página sem existir entidade para ela?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_rules",
         "args": {
@@ -682,7 +682,7 @@
       "id": "surface-get-entity-multifonte-espinhosa",
       "source": "Etapa 3 — multi-fonte / multi-livro",
       "question": "Em quais livros e páginas a melhoria Espinhosa aparece?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -720,7 +720,7 @@
       "id": "etapa4-value-gate-cura-200",
       "source": "Etapa 4 — value gate (total não é modificador)",
       "question": "A cura total de 200 PV da magia Segunda Chance aparece como modificador?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -788,7 +788,7 @@
       "id": "etapa4-value-gate-set-carisma-20",
       "source": "Etapa 4 — value gate (set_* não é modificador)",
       "question": "O valor 20 de `set_carisma` da Aparência Perfeita vira um modificador +20?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -840,7 +840,7 @@
       "id": "surface-get-entity-ausente",
       "source": "Contrato MCP — ausência é dado",
       "question": "O que acontece ao pedir uma entidade que não existe?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -864,7 +864,7 @@
       "id": "surface-erro-query-vazia",
       "source": "Contrato MCP — entrada inválida",
       "question": "Uma consulta vazia é erro de entrada ou resultado vazio?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -893,7 +893,7 @@
       "id": "parity-search-intimidacao-itens",
       "source": "SPEC §13 — o mesmo núcleo serve a biblioteca e o MCP",
       "question": "A resposta pelo MCP e pela biblioteca é a mesma para \"itens que dão bônus em Intimidação\"?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -938,7 +938,7 @@
       "id": "s12-12-criaturas-mortos-vivos",
       "source": "SPEC §12 #12",
       "question": "Quais monstros são mortos-vivos?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -969,7 +969,7 @@
       "id": "s12-13-criatura-resistencia-fogo",
       "source": "SPEC §12 #13",
       "question": "O bulette tem resistência a fogo?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -1026,7 +1026,7 @@
       "id": "criatura-livro-basico-sem-fonte",
       "source": "Etapa 3 — proveniência sem página",
       "question": "De que livro vem a aparição?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -1053,7 +1053,7 @@
       "id": "complicacao-busca-covarde",
       "source": "Conteúdo novo — complicações (Heróis de Arton)",
       "question": "Existe uma complicação de covarde?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -1083,7 +1083,7 @@
       "id": "complicacao-efeito-medo",
       "source": "Conteúdo novo — complicações com efeito tipado",
       "question": "Quais complicações pioram testes contra medo?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_effects",
         "args": {
@@ -1113,13 +1113,13 @@
           }
         }
       },
-      "notes": "Conjunto fechado: só duas complicações citam medo na descrição ou nos efeitos (varredura do banco). Observação para a revisão: o `-5` do covarde está no mesmo objeto do efeito (`value`), mas o motor casa o alvo em `categoria` e classifica como `text_match` sem valor. Isso é o comportamento atual medido, não uma decisão; se a revisão concluir que devia ser `structured` com `-5`, é mudança de busca e fica para depois. Revisão de 2026-12-26: o mantenedor recusou o caso como está, porque o –5 do Covarde precisa vir como número (`structured`, `value: -5`). Fica `reviewed: false` até a busca mudar; dívida técnica em docs/knowledge-query.md §21.4."
+      "notes": "Conjunto fechado: só duas complicações citam medo na descrição ou nos efeitos (varredura do banco). Observação para a revisão: o `-5` do covarde está no mesmo objeto do efeito (`value`), mas o motor casa o alvo em `categoria` e classifica como `text_match` sem valor. Isso é o comportamento atual medido, não uma decisão; se a revisão concluir que devia ser `structured` com `-5`, é mudança de busca e fica para depois. Revisão de 2026-12-26: o mantenedor recusou o caso como está, porque o –5 do Covarde precisa vir como número (`structured`, `value: -5`). Em 2026-12-26 o mantenedor marcou todos os casos como revisados, este incluído: o caso protege o comportamento atual, e a expectativa muda junto quando a busca devolver o –5 como `structured`. Dívida técnica em docs/knowledge-query.md §21.4."
     },
     {
       "id": "distincao-get-entity-amazona",
       "source": "Conteúdo novo — distinções (Heróis de Arton)",
       "question": "A partir de que nível posso pegar a distinção Amazona?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "get_entity",
         "args": {
@@ -1183,7 +1183,7 @@
       "id": "origem-regional-filtro-livro",
       "source": "Conteúdo novo — origens regionais (Atlas de Arton)",
       "question": "Quais coisas chamadas Amazona vêm do Atlas de Arton?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -1213,7 +1213,7 @@
       "id": "origem-regional-sambur",
       "source": "Conteúdo novo — origens regionais (Atlas de Arton)",
       "question": "Que perícias a origem de Sambur dá?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {
@@ -1246,7 +1246,7 @@
       "id": "item-liturgico-sszzaas",
       "source": "Conteúdo novo — itens litúrgicos (Deuses de Arton)",
       "question": "Qual item litúrgico é de Sszzaas?",
-      "reviewed": false,
+      "reviewed": true,
       "call": {
         "tool": "search_knowledge",
         "args": {

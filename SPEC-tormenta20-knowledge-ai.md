@@ -599,7 +599,7 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 > não o `@modelcontextprotocol/sdk` v1 (legado, 17 deps) — a v1 não suporta
 > a spec MCP 2026-07-28; e o piso de Node subiu para 20+ (a 18 está EOL).
 
-### Etapa 6 — qualidade, avaliação e release
+### Etapa 6 — qualidade, avaliação e release ✓
 
 > **Implementada em 2026-10-29; aguardando validação do maintainer.** Os itens
 > abaixo estão entregues e verdes (conjunto de avaliação versionado com 22
@@ -631,6 +631,14 @@ será necessário reabrir a Etapa 0.5 como um capítulo independente.
 > foco em simplificar o uso. O release 2.0 muda de nome: `tormenta20` no npm
 > pertence ao mantenedor do upstream (que publicou a 1.0.2 em 2026-12-10), então
 > o pacote sai como `biblioteca-de-tanna-toh` no npm e no RubyGems.
+>
+> **Gate do humano fechado em 2026-12-26:** o maintainer revisou o conjunto
+> ampliado e marcou os 33 casos como `reviewed: true`. Números do fechamento
+> (`scripts/validate-etapa6-8.ts`): 33/33 casos passam, recall médio 1.000,
+> precisão 1.000 nos 12 casos exaustivos; `npm test` 998 passed e
+> `bundle exec rspec` 506 examples, 0 failures. A dívida técnica que sobrou
+> (índice de páginas das criaturas, página impressa da adaga, –5 do Covarde
+> como número) fica em `docs/knowledge-query.md` §21.4 e não bloqueia o release.
 
 ### Etapa 7 — REST, embeddings e interpretação com LLM (somente mediante necessidade)
 
@@ -787,7 +795,7 @@ publicável.
 
 1. Mescla do upstream (`0123a64f`) e registro de tabelas na `main`. ✓ (`1a4cb93`)
 2. SPEC e CHANGELOG fiéis ao código: criaturas no escopo, tabelas novas, nome novo planejado. ✓ (esta revisão)
-3. Avaliação ampliada para criaturas, complicações e distinções, origens regionais e itens litúrgicos, mais as 20 perguntas de `analise-embeddings` como baseline de linguagem natural; validação das Etapas 6 e 8. (Avaliação ampliada entregue; Etapa 8 fechada em 2026-12-26; Etapa 6 em revisão de casos.)
+3. Avaliação ampliada para criaturas, complicações e distinções, origens regionais e itens litúrgicos, mais as 20 perguntas de `analise-embeddings` como baseline de linguagem natural; validação das Etapas 6 e 8. ✓ (Etapas 6 e 8 fechadas em 2026-12-26.)
 4. Dados que não chegam ao banco (como as munições) e triagem de `upstream/DIVERGENCIAS.md` e dos registros listados em `upstream/README.md`.
 5. Índice de páginas de Heróis e Deuses de Arton, conferido nos PDFs locais.
 6. Busca mais tolerante, sem embeddings: desempate por nome que começa com o termo e nome mais curto, plural e singular, erro de digitação; filtros de criatura por ND, tipo e deslocamento. Aviso visível no sync quando uma tabela nova do upstream não tem schema, seeder, modelo ou busca.

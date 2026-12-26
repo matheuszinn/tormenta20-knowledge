@@ -1929,6 +1929,14 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
 
 ---
 
+### 17.8 Fechamento da Etapa 6 (2026-12-26)
+
+O maintainer fechou a Etapa 6 depois de revisar o conjunto ampliado (§21) e
+marcar os 33 casos como `reviewed: true`. No fechamento: 33/33 casos passam,
+recall médio 1.000, precisão 1.000 nos 12 exaustivos, `npm test` com 998
+testes e `bundle exec rspec` com 506 exemplos, todos verdes. A dívida técnica
+de §21.4 segue aberta e não bloqueia o release 2.0.0.
+
 ## 18. Estado da Etapa 7 — REST e a medição do gap semântico
 
 > **Implementada em 2026-10-29; aguardando validação do maintainer.** A Etapa 7
@@ -2351,8 +2359,8 @@ que a revisão deixou para depois:
    alvo em `effects[].categoria` e devolve `text_match` sem valor, embora o
    objeto tenha `value: -5`. O mantenedor recusou `complicacao-efeito-medo` por
    isso: a evidência precisa sair `structured`, com `value: -5` e `operation:
-   "penalty"`. O caso fica `reviewed: false` até a busca mudar, e a
-   expectativa muda junto.
+   "penalty"`. Em 2026-12-26 o mantenedor marcou todos os casos como
+   revisados, este incluído; a expectativa muda junto quando a busca mudar.
 
 Também saiu da revisão uma correção que já entrou: `s9-1` filtrava itens sem
 `operation`, e a Tonsura (–5) aparecia como resposta a "quais itens dão
