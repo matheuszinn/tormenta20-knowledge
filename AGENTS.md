@@ -12,10 +12,23 @@ Tri-language library (Ruby, TypeScript, Python) exposing Tormenta20 TTRPG data t
 - `src/ruby/tormenta20/**` — Ruby models + entrypoint (`require 'tormenta20'`)
 - `src/ts/**` — TS models + entrypoint (re-exports from `src/ts/index.ts`)
 - `src/python/**` — Python bindings (lightweight)
-- `db/seeds.rb` and `src/ts/seeder.ts` — **two parallel seeders** writing the same DB
+- `bin/build_db` (Ruby) and `src/ts/seeder.ts` (TS) — the **two active seeders** writing the same DB; `db/seeds.rb` is dead code kept in sync by policy (see gotcha 4)
+- `src/ts/knowledge/**` — Knowledge Engine: lexical, deterministic search over the same DB (`searchKnowledge`, `getEntity`, `searchRules`, `searchEffects`, `interpretQuestion`)
+- `src/ts/mcp/**` — MCP server over the knowledge tools (`bin: tormenta20-mcp`, stdio); SDK is an optional peer dep
+- `src/ts/rest/**` — REST server delegating to the same tool contract (`bin: tormenta20-rest`, `node:http`)
 - `docs/{ruby,ts}/` — referência por model, **escrita à mão** (21 models × 2 linguagens), servida por `docs/viewer.html`; `npm run docs` (typedoc) gera `docs/typedoc/`
+- `docs/{knowledge-query,mcp,rest,release}.md` — audit/state of the Knowledge Engine, MCP, REST and the release procedure; `eval/` + `scripts/` — versioned evaluation sets and verification scripts
 
 Three parallel model layers must stay aligned: a schema change in `db/schema.sql` needs matching changes in both seeders, both model sets, and `docs/*`.
+
+## Knowledge Engine, MCP, REST — the contract
+
+All three layers share one contract: results carry `sources` (book/page), `matchedBy`, and evidence, and an AI host calls the same 4 tools (`search_knowledge`, `get_entity`, `search_effects`, `search_rules`) via `callTool(name, args)` in `src/ts/mcp/tools/index.ts`. REST routes and MCP handlers both delegate to `callTool`, so their payloads are identical (tested).
+
+- **No LLM, no network, no AI credentials in this repo.** Search is lexical + deterministic; synonyms live in the versioned `src/ts/knowledge/synonyms.ts`; NL routing in `src/ts/knowledge/interpreter.ts`.
+- **Evidence classes are part of the API**: `matchKind: "content" | "index"` (rules) and `classification: "structured" | "text_match" | "unclassified"` (effects). Never promote a prose mention to proven data; never infer `+N` without a numeric field.
+- **Page convention** for extracted data is the printed folio (see below); basic-book files still carry PDF numbers (conversion pending).
+- Full state, measurements and decisions: `docs/knowledge-query.md` (§18–§19 for Etapas 7–8).
 
 ## Workflow — per-step validation (knowledge engine work)
 
@@ -44,11 +57,21 @@ step individually** discipline:
    before the human has validated it.
 
 Validation scripts live under `scripts/`. Naming: `validate-etapa<N>.ts`
-matching the Etapa being shipped.
+matching the Etapa being shipped (`validate-etapa1.ts` … `validate-etapa5.ts`
+exist; Etapas 6–8 are validated through the eval scripts and the suites).
+
+## Estado das Etapas (SPEC §11)
+
+- **0–5 ✓ concluídas.** Etapa 0 (audit/baseline), 1 (result model), 2 (search API), 3 (rules/index), 4 (effects), 5 (MCP).
+- **6 — implementada, aguardando validação do maintainer.** Gate adiado; o próximo release decidido é **2.0.0** (ids únicos por poder são breaking).
+- **7 — REST entregue; embeddings descartados** (gate do SPEC §6.5 não satisfeito pela medição); **LLM no repositório não entra** (a IA vive no cliente).
+- **8 — implementada, aguardando validação do maintainer.** Busca em linguagem natural: tokenização, sinônimos, campos curados no payload, interpretador determinístico.
+- **Backlog aberto:** `docs/knowledge-query.md` §19.6 (conversão de páginas do livro básico para folio impresso, 5 entradas de índice, ampliar golden NL). Itens 1 (embeddings) e 4 (`originId`) foram feitos — §19.7 e §19.8.
+- **Never mark an Etapa ✓ in the SPEC before the maintainer validates it.**
 
 ## JSON key convention: follow the basic book
 
-**There is no single rule — each entity has its own house style.** Look at the existing basic book entries (`livro_id: null` or `livro_id: "t20_eja"`) in the same directory and mirror the same key names. The two seeders (`db/seeds.rb`, `src/ts/seeder.ts`) handle the translation to DB columns; the JSON itself stays in the convention its directory uses.
+**There is no single rule — each entity has its own house style.** Look at the existing basic book entries (`livro_id: null` or `livro_id: "t20_eja"`) in the same directory and mirror the same key names. The two active seeders (`bin/build_db`, `src/ts/seeder.ts`) handle the translation to DB columns; the JSON itself stays in the convention its directory uses.
 
 **The pattern per directory, as it actually exists today:**
 
@@ -87,8 +110,9 @@ matching the Etapa being shipped.
 
 Legacy status, so you know what you're looking at:
 
-- Basic-book files (`livro_id` absent): values are **PDF numbers** (verified: adaga 152, hynne 33). Convert to printed on touch.
+- Basic-book files (`livro_id` absent): values are still **PDF numbers** (verified: adaga 152, hynne 33). The conversion to printed folio is still pending (≈1,130 files; `docs/knowledge-query.md` §19.6). Convert to printed on touch.
 - Ameaças files edited/created after Oct 2026: already printed. Older untouched Ameaças files are mixed — verify against the PDF before trusting.
+- The page numbering is therefore **mixed** until the conversion lands: a file extracted lately (e.g. `src/json/regras/penalidade_de_armadura.json`) already uses the printed folio.
 - Never add a `page_source`/`page_type` field. If you verified a value, it's printed, full stop.
 
 ## Free-form reference: how the DB columns relate to JSON keys
@@ -119,9 +143,11 @@ Known translation sites (TS seeder):
 
 6. ~~**Melhorias `efeito` is dropped by the TS seeder.**~~ **Resolvido (Round 1)** — TS agora lê `efeito ?? effects ?? {}` via `mapMelhoria` em `src/ts/seeder.ts`. Ruby `bin/build_db` já lia `efeito || effects`. 35 arquivos que usavam `efeito` agora populam `melhorias.effects`. `materiais_especiais.applicable_to` ainda é `[]` em alguns caminhos — verificar caso a caso.
 
+7. ~~`npm run seed` aborts on `racas` ("no column named page")~~ — fixed by adding `page`, `livro_id`, `longevidade`, `devotos` columns and making `seedRacas` map explicitly. **Round 1**: `livro_id TEXT REFERENCES livros(id)` agora tem FK. If you change `db/schema.sql`, delete the local `db/tormenta20.sqlite3` (gitignored, generated) before re-seeding — `CREATE TABLE IF NOT EXISTS` will not add columns to an existing DB file.
+
 8. **Builds refuse when any JSON has `needs_review`.** All three build paths (`npm run seed`, `bin/build_db`, `db/seeds.rb`) deep-scan `src/json/**` for a `needs_review` key (any truthy value, at any depth) and abort listing every flagged file:line before touching the DB (guard em `src/ts/seeder.ts:56` e `bin/build_db:618`). **Hoje nenhum arquivo está marcado** — as cinco entradas que apareciam aqui (`deuses/hippion.json`, `equipamentos/itens/animais/elefante.json` em `$.besta_de_carga`, `racas/mashin.json`, `racas/soterrado.json`, `racas/trog_anao.json`) tiveram o dado corrigido e a flag removida, e `grep -rn needs_review src/json` volta vazio. O guard continua valendo: marcar um arquivo **bloqueia o build inteiro** até o dado ser corrigido. Nunca contorne o guard — corrija o JSON e apague a flag.
 
-7. ~~`npm run seed` aborts on `racas` ("no column named page")~~ — fixed by adding `page`, `livro_id`, `longevidade`, `devotos` columns and making `seedRacas` map explicitly. **Round 1**: `livro_id TEXT REFERENCES livros(id)` agora tem FK. If you change `db/schema.sql`, delete the local `db/tormenta20.sqlite3` (gitignored, generated) before re-seeding — `CREATE TABLE IF NOT EXISTS` will not add columns to an existing DB file.
+9. **Seeders must agree, and parity is enforced.** `npx tsx scripts/check-seeder-parity.ts` compares the Ruby and TS seeder outputs over the whole DB (currently 0 divergences in 21 tables, 3.721 lines) and fails on any divergence. Run it after touching either seeder or `db/schema.sql`.
 
 ## Commands
 
@@ -140,6 +166,14 @@ Known translation sites (TS seeder):
 | JSON lint | `find src/json -name "*.json" \| xargs bundle exec jsonlint` (install via `gem install jsonlint`) |
 | Full local CI | `bin/ci` |
 | Override DB path (TS) | `TORMENTA20_DB_PATH=/some/path.db npm run seed` |
+| Knowledge golden (22 cases) | `npx tsx scripts/eval-knowledge.ts` (gate; exit 0) |
+| NL→tool golden (15 questions) | `npx tsx scripts/eval-nl.ts` (R1 measured, R2 gate, R3 report) |
+| Seeder parity check | `npx tsx scripts/check-seeder-parity.ts` |
+| Etapa validation scripts | `npx tsx scripts/validate-etapa<N>.ts` (1–5) |
+| MCP server | `npx tormenta20-mcp` |
+| REST server | `npx tormenta20-rest` |
+
+Subpath exports (ESM-only, `exports` map in `package.json`): `tormenta20`, `tormenta20/knowledge`, `tormenta20/mcp`, `tormenta20/mcp/tools`, `tormenta20/rest`.
 
 ## Project layout rules
 

@@ -209,6 +209,9 @@ que é só menção textual.
 
 - `target` é opcional: sem ele a consulta varre modificadores sem alvo.
 - `operation`: `bonus` (ajuda), `penalty` (prejudica), `any` (padrão).
+- `classId`/`originId` restringem aos poderes daquela classe/origem
+  (`poderes.class_id`/`poderes.origin_id`); só `poder` tem essas colunas e os
+  dois filtros combinam como AND.
 - `minValue`/`maxValue` descartam itens **sem valor comprovado**.
 - Cada item de `effectEvidence` traz `classification`:
   - `structured` — alvo e valor demonstráveis pelos campos de dados;

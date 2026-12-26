@@ -1036,6 +1036,95 @@ describe("knowledge/searchEffects", () => {
     })
   })
 
+  describe("originId — filtro pela origem que concede o poder", () => {
+    it("isola o poder da origem nomeada", () => {
+      const response = searchEffects({
+        target: "Intimidação",
+        entityTypes: ["poder"],
+        originId: "capanga",
+      })
+      const confissao = findResult(response, "confissao", "poder")
+
+      expect(confissao).toBeDefined()
+      expect(confissao?.fields?.origin_id).toBe("capanga")
+      expect(response.results.every((result) => result.fields?.origin_id === "capanga")).toBe(true)
+    })
+
+    it("sem originId o conjunto é o de sempre (o filtro é aditivo)", () => {
+      const plain = searchEffects({ target: "Intimidação", entityTypes: ["poder"], limit: 50 })
+      const filtered = searchEffects({
+        target: "Intimidação",
+        entityTypes: ["poder"],
+        originId: "capanga",
+        limit: 50,
+      })
+
+      expect(plain.total).toBeGreaterThan(filtered.total)
+      expect(filtered.total).toBeGreaterThan(0)
+      expect(searchEffects({ target: "Intimidação", entityTypes: ["poder"], limit: 50 })).toEqual(
+        plain
+      )
+    })
+
+    it("não altera nada quando é omitido (mesma saída de `undefined`)", () => {
+      const withoutKey = searchEffects({ target: "intimidacao", entityTypes: ["item"] })
+      const explicitUndefined = searchEffects({
+        target: "intimidacao",
+        entityTypes: ["item"],
+        originId: undefined,
+      })
+      expect(explicitUndefined).toEqual(withoutKey)
+    })
+
+    it("só `poderes` tem a coluna: com originId os demais tipos saem", () => {
+      const response = searchEffects({ target: "Intimidação", originId: "capanga", limit: 50 })
+      expect(response.total).toBeGreaterThan(0)
+      expect(response.results.every((result) => result.type === "poder")).toBe(true)
+      for (const result of response.results) {
+        expect(result.fields?.origin_id).toBe("capanga")
+      }
+    })
+
+    it("origem inexistente devolve envelope vazio, não erro", () => {
+      expect(
+        searchEffects({ target: "Intimidação", originId: "origem_que_nao_existe" })
+      ).toEqual({
+        query: "Intimidação",
+        results: [],
+        total: 0,
+      })
+    })
+
+    it("rejeita originId vazio, só espaços ou não-string", () => {
+      expect(() => searchEffects({ originId: "" })).toThrow(RangeError)
+      expect(() => searchEffects({ originId: "   " })).toThrow(RangeError)
+      expect(() => searchEffects({ originId: "  " })).toThrow(/originId/)
+      expect(() => searchEffects({ originId: 42 as unknown as string })).toThrow(RangeError)
+    })
+
+    it("normaliza as bordas do originId (trim) antes de comparar", () => {
+      const trimmed = searchEffects({ target: "Intimidação", originId: "  capanga  " })
+      const plain = searchEffects({ target: "Intimidação", originId: "capanga" })
+      expect(trimmed.total).toBe(plain.total)
+      expect(trimmed.total).toBeGreaterThan(0)
+    })
+
+    it("classId e originId combinam como AND", () => {
+      // `confissao` é da origem `capanga` e não tem class_id: combinar com a
+      // classe `guerreiro` precisa zerar o resultado, não reinterpretar o filtro.
+      const origin = searchEffects({ target: "Intimidação", entityTypes: ["poder"], originId: "capanga" })
+      expect(origin.total).toBeGreaterThan(0)
+      expect(
+        searchEffects({
+          target: "Intimidação",
+          entityTypes: ["poder"],
+          classId: "guerreiro",
+          originId: "capanga",
+        }).total
+      ).toBe(0)
+    })
+  })
+
   describe("safety", () => {
     it("does not interpolate the target into SQL", () => {
       const before = Item.all().length

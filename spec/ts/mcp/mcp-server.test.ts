@@ -124,12 +124,15 @@ describe("tools/list", () => {
       "maxValue",
       "minValue",
       "operation",
+      "originId",
       "target",
       "verbose",
     ])
     expect(searchEffectsSchema.properties.operation.enum).toEqual(["bonus", "penalty", "any"])
     expect(searchEffectsSchema.properties.classId.type).toBe("string")
     expect(searchEffectsSchema.properties.classId.minLength).toBe(1)
+    expect(searchEffectsSchema.properties.originId.type).toBe("string")
+    expect(searchEffectsSchema.properties.originId.minLength).toBe(1)
     expect(searchEffectsSchema.required).toEqual([])
 
     const searchRulesSchema = byName.get("search_rules")!.inputSchema as any
@@ -482,6 +485,31 @@ describe("search_effects", () => {
     const body = outcome.json<any>()
     expect(body.error).toBe("INVALID_INPUT")
     expect(body.message).toContain("classId")
+  })
+
+  it("originId restringe aos poderes da origem", async () => {
+    const payload = (
+      await call(client, "search_effects", {
+        target: "Intimidação",
+        entityTypes: ["poder"],
+        originId: "capanga",
+      })
+    ).json<any>()
+
+    const ids = payload.results.map((result: any) => result.id)
+    expect(ids).toContain("confissao")
+    for (const result of payload.results) {
+      expect(result.type).toBe("poder")
+      expect(result.fields.origin_id).toBe("capanga")
+    }
+  })
+
+  it("originId vazio é INVALID_INPUT, não filtro silencioso", async () => {
+    const outcome = await call(client, "search_effects", { originId: "  " })
+    expect(outcome.isError).toBe(true)
+    const body = outcome.json<any>()
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toContain("originId")
   })
 })
 

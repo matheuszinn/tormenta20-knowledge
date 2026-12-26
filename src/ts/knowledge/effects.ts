@@ -104,11 +104,19 @@ export interface EffectSearchOptions {
    * candidates than the 50-result cap) can be narrowed to the class the question
    * names instead of paginated through.
    *
-   * `originId` would be the natural sibling (`poderes.origin_id`, the origin
-   * that grants the power) and is deliberately **not** implemented yet: no
-   * measured question needs it.
+   * See {@link EffectSearchOptions.originId} for the sibling filter.
    */
   classId?: string
+  /**
+   * Restrict to entities whose `origin_id` column equals this id
+   * (`"batedor"`, `"capanga"`, …) — the origin that grants the power.
+   *
+   * The sibling of `classId`: only `poderes` carries `origin_id`, so every
+   * table without the column drops out and the filter is in practice
+   * `entityTypes: ["poder"]` + an origin. Match is exact on the stored id
+   * (trimmed input), and `classId` + `originId` combine as AND.
+   */
+  originId?: string
   /** Only items whose numeric value is `>= minValue` (value-less items are dropped). */
   minValue?: number
   /** Only items whose numeric value is `<= maxValue` (value-less items are dropped). */
@@ -1273,19 +1281,19 @@ function validateTarget(value: unknown): string | undefined {
 }
 
 /**
- * Validates `classId`, the owning-class filter.
+ * Validates an id filter (`classId`, `originId`) that names a real column
+ * value (`poderes.class_id`, `poderes.origin_id`).
  *
- * Omitted/`null` = no filter. Unlike `target`, `classId` names a real column
- * value (`poderes.class_id`), so the value is trimmed and compared exactly —
- * a class that does not exist simply yields an empty page, like any other
- * filter that matches nothing.
+ * Omitted/`null` = no filter. Unlike `target`, the value is trimmed and
+ * compared exactly — an id that does not exist simply yields an empty page,
+ * like any other filter that matches nothing.
  *
- * @throws {RangeError} when `classId` is not a non-empty string.
+ * @throws {RangeError} when `value` is not a non-empty string.
  */
-function validateClassId(value: unknown): string | undefined {
+function validateIdFilter(value: unknown, name: string): string | undefined {
   if (value === undefined || value === null) return undefined
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new RangeError("classId não pode ser vazio ou conter apenas espaços (searchEffects).")
+    throw new RangeError(`${name} não pode ser vazio ou conter apenas espaços (searchEffects).`)
   }
   return value.trim()
 }
@@ -1389,17 +1397,20 @@ function tablesForTypes(types?: EntityType[]): string[] {
  * `classId` filters entities by their `class_id` column (only `poderes` has
  * one), so "qual poder de guerreiro aumenta ataque e dano?" can be narrowed to
  * the owning class instead of walking every `"ataque"` candidate past the
- * 50-result cap. Without it the behaviour is exactly the one described above.
+ * 50-result cap. `originId` does the same for `poderes.origin_id`, the origin
+ * that grants the power; both may be combined (AND). Without them the behaviour
+ * is exactly the one described above.
  *
- * @throws {RangeError} when `target` is empty/whitespace, when `classId` is not
- *   a non-empty string, when `operation` is not
+ * @throws {RangeError} when `target` is empty/whitespace, when `classId` or
+ *   `originId` is not a non-empty string, when `operation` is not
  *   `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
  *   not a finite number, when `offset`/`limit` is negative or not an integer.
  */
 export function searchEffects(options?: EffectSearchOptions): EffectSearchResponse {
   const rawTarget = validateTarget(options?.target)
   const operation = validateOperation(options?.operation)
-  const classId = validateClassId(options?.classId)
+  const classId = validateIdFilter(options?.classId, "classId")
+  const originId = validateIdFilter(options?.originId, "originId")
   const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
   const limit = resolveLimit(options?.limit)
   const offset = resolveOffset(options?.offset)
@@ -1408,7 +1419,7 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   const tables = tablesForTypes(options?.entityTypes)
 
   const vocabulary = loadVocabulary()
-  const { scanned, dataTokens } = scanEntities(tables, vocabulary, classId)
+  const { scanned, dataTokens } = scanEntities(tables, vocabulary, { classId, originId })
   const effectiveRequested = filterRequestedTarget(requested, dataTokens, vocabulary)
   if (effectiveRequested === null) {
     return { query: rawTarget ?? "", results: [], total: 0 }
@@ -1480,15 +1491,15 @@ function addStreamTokens(out: Set<string>, text: string): void {
  * `searchEffects` then discards requested tokens absent from that vocabulary, so
  * an unknown word cannot drag unrelated entities in through OR matching.
  *
- * `classId` narrows the scan to the entities that carry that `class_id`
- * (`poderes` is the only table with the column). Filtering here rather than
- * after classification keeps the data vocabulary consistent with the filtered
- * scope.
+ * `classId`/`originId` narrow the scan to the entities that carry that
+ * `class_id`/`origin_id` (`poderes` is the only table with the columns).
+ * Filtering here rather than after classification keeps the data vocabulary
+ * consistent with the filtered scope.
  */
 function scanEntities(
   tables: readonly string[],
   vocabulary: Vocabulary,
-  classId: string | undefined
+  filters: { classId: string | undefined; originId: string | undefined }
 ): { scanned: ScannedEffectEntity[]; dataTokens: Set<string> } {
   const scanned: ScannedEffectEntity[] = []
   const dataTokens = new Set<string>()
@@ -1500,9 +1511,13 @@ function scanEntities(
 
     for (const model of ctor.all()) {
       const plain = model.toH()
-      if (classId !== undefined) {
+      if (filters.classId !== undefined) {
         const owner = typeof plain["class_id"] === "string" ? plain["class_id"] : null
-        if (owner !== classId) continue
+        if (owner !== filters.classId) continue
+      }
+      if (filters.originId !== undefined) {
+        const origin = typeof plain["origin_id"] === "string" ? plain["origin_id"] : null
+        if (origin !== filters.originId) continue
       }
       const items: ScannedItem[] = []
 

@@ -178,7 +178,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
       "`value` só existe quando o número é extraível de um campo de dado; nunca infira `+N` de um resultado sem `value`. `operation` é a polaridade para o personagem: `bonus`, `penalty` ou `neutral`. `target` é o slug do alvo resolvido (ex.: `intimidacao`).",
       `Tipos com payload de efeito (12) em \`entityTypes\`: arma, armadura, escudo, item, melhoria, encantamento, material_especial, acessorio_magico, magia, poder, raca, condicao. Os demais tipos de entidade são aceitos pelo schema mas não têm payload de efeito (resultado vazio).`,
       "`operation: \"bonus\"|\"penalty\"` descarta itens sem polaridade resolvida. `minValue`/`maxValue` descartam itens sem número comprovado.",
-      "`classId` restringe aos poderes daquela classe (`poderes.class_id`), o filtro que separa homônimos como Valentão (guerreiro) e Valentão (lutador). Sem ele o resultado é o de sempre.",
+      "`classId` restringe aos poderes daquela classe (`poderes.class_id`), o filtro que separa homônimos como Valentão (guerreiro) e Valentão (lutador). `originId` é o irmão dele (`poderes.origin_id`): restringe aos poderes concedidos por aquela origem. Sem eles o resultado é o de sempre.",
       "`verbose: false` (padrão) corta a descrição em 200 caracteres e mostra até 5 evidências — `effectEvidenceTruncated: true` quando houver mais; `verbose: true` mostra a descrição inteira e até 10 evidências.",
       ...COMMON_NOTES,
     ].join(" "),
@@ -210,6 +210,12 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = Object.freeze([
           minLength: 1,
           description:
             'Restringe aos poderes cuja coluna `class_id` é este id (ex.: "guerreiro", "barbaro"). Só `poder`: as demais tabelas não têm a coluna, então com `classId` elas saem do resultado. Use junto de `entityTypes: ["poder"]` para separar poderes homônimos de classes diferentes.',
+        },
+        originId: {
+          type: "string",
+          minLength: 1,
+          description:
+            'Restringe aos poderes cuja coluna `origin_id` é este id (ex.: "batedor", "capanga") — a origem que concede o poder. Só `poder`: as demais tabelas não têm a coluna, então com `originId` elas saem do resultado. Combina com `classId` (AND).',
         },
         minValue: {
           type: "number",

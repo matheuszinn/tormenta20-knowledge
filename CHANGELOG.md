@@ -34,7 +34,8 @@ versionamento é semântico.
   - `searchEffects` — busca por modificador, com classificação de evidência
     (`structured` / `text_match` / `unclassified`). Um `+N` só é reportado
     quando o número é extraível de um campo de dado; o `type` do item decide
-    se o número é modificador ou total.
+    se o número é modificador ou total. `classId` e `originId` restringem aos
+    poderes daquela classe ou origem (`poderes.class_id` / `poderes.origin_id`).
 - **Servidor MCP** (`npx tormenta20-mcp`, sobre stdio): expõe
   `search_knowledge`, `get_entity`, `search_effects` e `search_rules` para
   qualquer cliente MCP, sem API key de LLM. O SDK do MCP é **peer dependency

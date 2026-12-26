@@ -348,6 +348,28 @@ describe("POST /v1/effects/search", () => {
     expect(body.error).toBe("INVALID_INPUT")
     expect(body.message).toContain("classId")
   })
+
+  it("aceita originId no corpo com paridade HTTP↔callTool", async () => {
+    const args = {
+      target: "Intimidação",
+      entityTypes: ["poder"],
+      originId: "capanga",
+      limit: 50,
+    }
+    const http = await postJson("/v1/effects/search", args)
+    expect(http.status).toBe(200)
+    expect(http.body).toEqual(toolPayload(await callTool("search_effects", args)))
+
+    const ids = http.body.results.map((result: any) => result.id)
+    expect(ids).toContain("confissao")
+  })
+
+  it("originId vazio → 400 com o erro da ferramenta", async () => {
+    const { status, body } = await postJson("/v1/effects/search", { originId: " " })
+    expect(status).toBe(400)
+    expect(body.error).toBe("INVALID_INPUT")
+    expect(body.message).toContain("originId")
+  })
 })
 
 // ── 5. POST /v1/rules/search ──────────────────────────────────────────────────

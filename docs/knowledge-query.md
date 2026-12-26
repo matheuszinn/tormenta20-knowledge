@@ -2111,12 +2111,13 @@ dano?" (multi-hop: exige `class_id` + dois alvos + paginação).
     ao contrário, resolvem para a magia que almacenam.
 32. **`classId` entrou em `searchEffects`**, porque o caso multi-hop do
     guerreiro exige `class_id` e 153 candidatos de "ataque" escondiam o poder
-    certo atrás do cap. `originId` é o irmão natural, ainda não implementado.
+    certo atrás do cap. `originId` é o irmão natural, adicionado depois
+    (§19.8).
 33. **Embeddings continuam fora**, e agora por evidência: com tokenização,
     sinônimos, payload estruturado e interpretador, o que resta são 3
-    perguntas — 1 por dado ausente, 2 por multi-hop/ordenação. O gate do
+    perguntas — nenhuma delas é falha semântica (§19.7). O gate do
     SPEC §6.5 continua não satisfeito, e o baseline para reavaliar é o
-    conjunto NL→tool (R1 = 13/15).
+    conjunto NL→tool (R1 = 12/15 medido; ver a correção em §19.7).
 34. **A numeração de páginas ficou temporariamente mista**: a regra nova
     usa o **folio impresso** (153, conforme a convenção para arquivo novo ou
     tocado), enquanto o resto do livro básico ainda carrega número de PDF.
@@ -2142,15 +2143,23 @@ dano?" (multi-hop: exige `class_id` + dois alvos + paginação).
 
 | cenário | antes (§18.4) | agora |
 |---|---|---|
-| pergunta **crua** na `search_knowledge` | **1/15** | **13/15** |
+| pergunta **crua** na `search_knowledge` | **1/15** | **12/15** |
 | pergunta **roteada** (tool + alvo certos) | 13/15 | **15/15** |
 | resposta extraível do payload | 7/15 plenas | **15/15** (R3 27/27 campos) |
 | perguntas de regra sem entidade | 1 (penalidade de armadura) | **0** — a regra foi extraída do livro |
 
-As 2 que ainda falham na pergunta crua são as que exigem saber a tool
-certa ("destreza bonus" → é `search_effects` com alvo "Destreza"; "poder de
-guerreiro que aumenta ataque e dano" → `search_effects` com `classId`) — e é
-exatamente o que o interpretador resolve.
+> **Correção (remedido em §19.7).** O número original desta tabela era
+> **13/15** para a pergunta crua. O `eval-nl` versionado reporta **12/15**:
+> a terceira pergunta que falha é a 11 ("qual raça tem visão no escuro e mais
+> destreza?"), cujas raças certas aparecem em ranks 28, 31 e 34 — além do
+> limite de 20 do R1. Contar como hit o que só aparece fora do limite foi a
+> provável origem do 13. O número reproduzível é **12/15**.
+
+As 3 que falham na pergunta crua são: "destreza bonus" (é `search_effects`
+com alvo "Destreza"), "poder de guerreiro que aumenta ataque e dano"
+(`search_effects` com `classId`) e "raça com visão no escuro e mais destreza"
+(`search_effects` com `entityTypes: ["raca"]`) — exatamente o que o
+interpretador resolve (§19.7).
 
 ### 19.5 Coberto vs. parcial
 
@@ -2166,10 +2175,71 @@ exatamente o que o interpretador resolve.
 
 ### 19.6 O que fica depois
 
-1. **Reavaliar embeddings contra o novo baseline** (o gate do SPEC §6.5).
+1. ~~**Reavaliar embeddings contra o novo baseline** (o gate do SPEC §6.5).~~
+   **Feito — veredito em §19.7:** o gate continua não satisfeito.
 2. **Conversão da numeração de páginas** do livro básico para o folio impresso.
 3. **Resolver as 5 entradas de índice** com o PDF em mãos.
-4. **`originId`** como irmão de `classId` em `searchEffects`.
+4. ~~**`originId`** como irmão de `classId` em `searchEffects`.~~ **Feito —
+   ver §19.8.**
 5. **Ampliar o golden NL** com perguntas novas — hoje são 15, e ele é o
    instrumento que dirá se a próxima melhoria (embeddings? mais sinônimos?)
    compensa.
+
+### 19.7 Reavaliação de embeddings contra o baseline da Etapa 8
+
+Item 1 do §19.6. Comando: `npx tsx scripts/eval-nl.ts` (exit 0).
+
+| estágio | resultado |
+|---|---|
+| R1 — pergunta crua na `search_knowledge` (limite 20) | **12/15** |
+| R2 — rota esperada (gate) | **15/15** |
+| R3 — cobertura de payload (relatório) | **27/27** |
+
+As 3 perguntas que falham no R1, uma a uma:
+
+| pergunta | o que o R1 devolve | por que falha | rota do interpretador |
+|---|---|---|---|
+| `nl-9` "destreza bonus" | 395 hits, **0 raças** | `bonus` existe na base, então vira token de conteúdo; o caminho do dado da raça é `attribute_bonuses.destreza` — não tem o token `bonus` | `search_effects { target: "Destreza", entityTypes: ["raca"] }` → goblin, hynne, kobolds, sulfure, tengu |
+| `nl-10` "qual poder de guerreiro aumenta atk e dano?" | 995 hits; `valentao_guerreiro` **ausente até o rank 500** | `atk`→`ataque` já é expandido, mas os demais tokens (poder/guerreiro/aumenta) dominam o ranking por cobertura | `search_effects { target: "ataque", entityTypes: ["poder"], classId: "guerreiro" }` → `valentao_guerreiro` |
+| `nl-11` "qual raça tem visão no escuro e mais destreza?" | 296 hits; raças certas em **ranks 28, 31 e 34** | entidades encontradas, mas fora do limite de 20 do R1 (ordenação por cobertura de tokens) | `search_effects { target: "Destreza", entityTypes: ["raca"] }` → goblin, kobolds, sulfure |
+
+**Veredito — o gate do SPEC §6.5 continua NÃO satisfeito.** Os três misses
+restantes não são falta de semântica:
+
+- **nl-9 e nl-10** têm a entidade certa alcançável por busca lexical exata
+  quando o alvo é roteado para `searchEffects` (valor estruturado), como o R2
+  prova; o que faltou foi **rota**, não vocabulário.
+- **nl-11** já devolve as entidades certas — o problema é **ordenação/limite**,
+  não recuperação.
+- O interpretador determinístico já acerta a rota e o argumento decisivo nas
+  três (verificado por `interpretQuestion`: `search_effects` com `target`
+  "Destreza"/"ataque", `entityTypes` e `classId`). Embeddings não substituem
+  esse roteamento e acrescentariam uma camada opaca e não auditável para
+  resolver um problema que o interpretador resolve de forma exata.
+
+Os embeddings só voltam à mesa quando uma pergunta **roteada** falhar por
+ausência de evidência lexical — e o instrumento para isso é o item 5 do §19.6
+(ampliar o golden NL). O baseline a bater passou a ser: **R1 12/15, R2 15/15,
+R3 27/27**.
+
+### 19.8 `originId` em `searchEffects`
+
+Item 4 do §19.6. `poderes.origin_id` já existia no schema (35 linhas) e no
+`fields.origin_id` do `get_entity`; faltava o filtro.
+
+| Arquivo | Mudança |
+|---|---|
+| `src/ts/knowledge/effects.ts` | `EffectSearchOptions.originId`; `validateClassId` virou o helper compartilhado `validateIdFilter(value, name)`; `scanEntities` recebe `{ classId, originId }` e aplica os dois como AND |
+| `src/ts/mcp/tools/search-effects.ts` | `originId` parseado com `optionalText` |
+| `src/ts/mcp/tools/index.ts` | `originId` no `inputSchema` de `search_effects` e na descrição |
+| `spec/ts/knowledge/effects.test.ts` | 8 specs do filtro (match exato, trim, origem inexistente → envelope vazio, inválido → `RangeError`, AND com `classId`, demais tipos fora) |
+| `spec/ts/mcp/mcp-server.test.ts`, `spec/ts/rest/rest-server.test.ts` | schema + filtro via MCP e paridade HTTP↔`callTool` |
+
+Contrato: igual ao `classId` — match exato no id da coluna (após trim); só
+`poderes` tem a coluna, então com `originId` os demais tipos saem; `classId` e
+`originId` combinam como AND; origem inexistente devolve página vazia, não
+erro. O REST não mudou: a rota `/v1/effects/search` delega a `callTool`.
+
+Validação: `npx tsc --noEmit` e `tsconfig.check.json` clean;
+`npm test` **680 passed** (44 arquivos); `npx vitest run spec/ts/knowledge/effects.test.ts`
+verde; `eval-knowledge` exit 0; paridade dos seeders 0 divergentes.
