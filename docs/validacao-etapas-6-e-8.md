@@ -105,6 +105,10 @@ busca antes de fechar (2026-12-26). Depois da melhoria (`docs/knowledge-query.md
 §22), de ponta a ponta: 12/21 no grupo de ajuste e 4/17 no controle, que não
 guiou nenhuma regra.
 
+**Fechada em 2026-12-26.** O mantenedor decidiu fechar a Etapa 8 com esses
+números, com o controle registrado como limite da busca lexical
+(`docs/knowledge-query.md` §22.6).
+
 ## 6. Lacunas conhecidas (não bloqueiam os gates)
 
 Detalhes em `eval/README.md`, "Lacunas conhecidas".

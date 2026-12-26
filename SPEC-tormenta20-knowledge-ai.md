@@ -646,7 +646,7 @@ Implementar separadamente, com decisão de escopo baseada no uso real. Manter o 
 > gargalo errado. **LLM no repositório não entra**: a IA vive no cliente, e o
 > §7 proíbe LLM dentro do servidor.
 
-### Etapa 8 — busca em linguagem natural (definida pela medição)
+### Etapa 8 — busca em linguagem natural (definida pela medição) ✓
 
 > Etapa nova, proposta a partir da medição da Etapa 7 (não estava no plano
 > original). Registrada aqui para que o plano continue explícito.
@@ -690,6 +690,15 @@ distingue o que é prova (campo estruturado) do que é menção.
 >
 > **2026-12-26:** validação em aberto no milestone 2.0 (§16), junto com a
 > avaliação ampliada para as tabelas novas.
+>
+> **Gate do humano fechado em 2026-12-26:** o maintainer decidiu fechar a
+> Etapa com a busca como está, porque não há ganho grande à vista sem
+> embeddings. Números do fechamento (`scripts/validate-etapa6-8.ts`): golden
+> NL→tool R2 20/20 e interpretador 20/20 (gates), R1 17/20; perguntas vagas,
+> de ponta a ponta no top 10, **12/21 no grupo de ajuste** e **4/17 no
+> controle**. O controle foi escrito antes do ajuste e fica registrado como o
+> limite conhecido da busca lexical: pergunta vaga sem tipo e sem palavra do
+> dicionário ainda falha. Detalhes em `docs/knowledge-query.md` §22.6.
 
 ## 12. Conjunto de avaliação inicial
 
@@ -778,7 +787,7 @@ publicável.
 
 1. Mescla do upstream (`0123a64f`) e registro de tabelas na `main`. ✓ (`1a4cb93`)
 2. SPEC e CHANGELOG fiéis ao código: criaturas no escopo, tabelas novas, nome novo planejado. ✓ (esta revisão)
-3. Avaliação ampliada para criaturas, complicações e distinções, origens regionais e itens litúrgicos, mais as 20 perguntas de `analise-embeddings` como baseline de linguagem natural; validação das Etapas 6 e 8.
+3. Avaliação ampliada para criaturas, complicações e distinções, origens regionais e itens litúrgicos, mais as 20 perguntas de `analise-embeddings` como baseline de linguagem natural; validação das Etapas 6 e 8. (Avaliação ampliada entregue; Etapa 8 fechada em 2026-12-26; Etapa 6 em revisão de casos.)
 4. Dados que não chegam ao banco (como as munições) e triagem de `upstream/DIVERGENCIAS.md` e dos registros listados em `upstream/README.md`.
 5. Índice de páginas de Heróis e Deuses de Arton, conferido nos PDFs locais.
 6. Busca mais tolerante, sem embeddings: desempate por nome que começa com o termo e nome mais curto, plural e singular, erro de digitação; filtros de criatura por ND, tipo e deslocamento. Aviso visível no sync quando uma tabela nova do upstream não tem schema, seeder, modelo ou busca.

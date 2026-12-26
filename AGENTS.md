@@ -95,7 +95,7 @@ eval scripts and the suites).
 - **0–5 ✓ concluídas.** Etapa 0 (audit/baseline), 1 (result model), 2 (search API), 3 (rules/index), 4 (effects), 5 (MCP).
 - **6 — implementada, aguardando validação do maintainer.** Gate adiado; o próximo release decidido é **2.0.0** (ids únicos por poder são breaking).
 - **7 — REST entregue; embeddings descartados** (gate do SPEC §6.5 não satisfeito pela medição); **LLM no repositório não entra** (a IA vive no cliente).
-- **8 — implementada, aguardando validação do maintainer.** Busca em linguagem natural: tokenização, sinônimos, campos curados no payload, interpretador determinístico.
+- **8 ✓ concluída (2026-12-26).** Busca em linguagem natural: tokenização, sinônimos, campos curados no payload, interpretador determinístico, relevância, plural/digitação e filtros de criatura. Fechada com 12/21 nas perguntas vagas (ajuste) e 4/17 no controle, registrado como limite (`docs/knowledge-query.md` §22.6).
 - **Backlog aberto:** `docs/knowledge-query.md` §19.6 (conversão de páginas do livro básico para folio impresso, 5 entradas de índice, ampliar golden NL). Itens 1 (embeddings) e 4 (`originId`) foram feitos — §19.7 e §19.8.
 - **Never mark an Etapa ✓ in the SPEC before the maintainer validates it.**
 

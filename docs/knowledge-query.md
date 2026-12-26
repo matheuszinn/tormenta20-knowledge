@@ -2418,3 +2418,21 @@ Goldens: conhecimento 33/33; NL→tool R2 20/20 e R1 16/20 → 17/20; `npm test`
   demais" a "quieto". É o caso que um dicionário maior, ou embeddings, teria
   de resolver; o controle mede isso.
 - `searchRules` e `searchEffects` não mudaram de ranking.
+
+### 22.6 Fechamento da Etapa 8 (2026-12-26)
+
+O maintainer fechou a Etapa 8 com a busca como está: sem embeddings, não há
+melhora grande à vista nas perguntas vagas. Números do fechamento:
+
+| Medição | Resultado |
+|---|---|
+| NL→tool R2 (gate) | 20/20 |
+| Interpretador escolhe a rota (gate) | 20/20 |
+| NL→tool R1, pergunta crua | 17/20 |
+| Vagas, ajuste, de ponta a ponta | 12/21 |
+| Vagas, controle, de ponta a ponta | 4/17 |
+
+O controle fica como **limite registrado**, não como meta: são perguntas vagas
+escritas antes do ajuste, sem tipo nomeado e sem palavra do dicionário. Elas
+são o baseline para reabrir embeddings (SPEC §6.5) se jogadores passarem a
+buscar direto, sem uma IA reformulando a pergunta.
