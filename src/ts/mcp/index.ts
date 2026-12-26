@@ -3,19 +3,19 @@
  *
  * MCP server for the Tormenta20 knowledge base (SPEC §7).
  *
- * Entry point of the `tormenta20/mcp` subpath. It requires the **optional peer**
- * `@modelcontextprotocol/server`; the data library (`tormenta20`) does not.
+ * Entry point of the `biblioteca-de-tanna-toh/mcp` subpath. It requires the **optional peer**
+ * `@modelcontextprotocol/server`; the data library (`biblioteca-de-tanna-toh`) does not.
  *
  * @example
  * ```ts
- * import { createMcpServer } from "tormenta20/mcp"
+ * import { createMcpServer } from "biblioteca-de-tanna-toh/mcp"
  * import { serveStdio } from "@modelcontextprotocol/server/stdio"
  *
  * serveStdio(() => createMcpServer())
  * ```
  *
  * For the SDK-free tool contract (argument validation + JSON envelopes), import
- * `tormenta20/mcp/tools` — no MCP packages needed.
+ * `biblioteca-de-tanna-toh/mcp/tools` — no MCP packages needed.
  */
 
 export { createMcpServer, SERVER_NAME } from "./server.js"

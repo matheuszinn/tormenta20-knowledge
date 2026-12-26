@@ -3,7 +3,7 @@
 Distinções de Heróis de Arton e Deuses de Arton. Os poderes de cada distinção ficam em `Poder` com `type: "poder_distincao"`.
 
 ```ts
-import { Distincao } from 'tormenta20'
+import { Distincao } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

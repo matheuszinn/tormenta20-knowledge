@@ -3,7 +3,7 @@
 Origens de personagem: as do livro básico e de Heróis de Arton, mais as 66 origens regionais do Atlas de Arton (a região aparece no início da descrição).
 
 ```ts
-import { Origem } from 'tormenta20'
+import { Origem } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

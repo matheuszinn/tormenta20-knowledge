@@ -3,7 +3,7 @@
 Armaduras leves e pesadas.
 
 ```ts
-import { Armadura } from 'tormenta20'
+import { Armadura } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

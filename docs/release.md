@@ -1,8 +1,9 @@
 # Release — procedimento, política de versão e o que é publicado
 
-Documento operacional para cortar uma versão do **Tormenta20** (pacote npm
-`tormenta20` + gem `tormenta20`). Números medidos em 2026-10-28, commit
-`464fe92` (main).
+Documento operacional para cortar uma versão da **Biblioteca de Tanna-Toh**
+(pacote npm `biblioteca-de-tanna-toh` + gem `biblioteca-de-tanna-toh`). Estado
+do registry conferido em 2026-12-26; tamanhos de pacote medidos em 2026-10-28
+(commit `464fe92`) e revistos no 2.0.0 onde indicado.
 
 > Este documento descreve o processo, não o produto. O que o produto faz está
 > em [`docs/mcp.md`](mcp.md) e no
@@ -25,30 +26,31 @@ Documento operacional para cortar uma versão do **Tormenta20** (pacote npm
   publicável.** Para publicar, o GitHub Release precisa se chamar `X.Y.Z`
   (ou `vX.Y.Z`) e a tag deve ser a mesma string.
 
-### Próxima versão: **2.0.0**
+### Próxima versão: **2.0.0**, com nome novo
 
-**Atenção — o registry já tem versões publicadas.** Estado real em 2026-10-29:
+O nome `tormenta20` pertence ao mantenedor do upstream, que segue publicando a
+linha 1.x (estado em 2026-12-26):
 
 ```
-npm:       0.2.23, 0.2.24, 0.3.0, 1.0.0, 1.0.1   (última: 2026-10-20)
-rubygems:  24 versões, última 1.0.1
+npm  tormenta20:               … 1.0.0, 1.0.1, 1.0.2   (1.0.2 em 2026-12-10)
+gem  tormenta20:               última 1.0.2
+npm  biblioteca-de-tanna-toh:  não existe (404)
+gem  biblioteca-de-tanna-toh:  não existe (404)
 ```
 
-- **`1.0.0` já existe e não pode ser republicado.** O `publish-npm.yml`
-  trata `EPUBLISHCONFLICT` como "skip" e o `publish-gem.yml` ignora "Repushing
-  of gem versions is not allowed" — cortar "1.0.0" seria um **no-op
-  silencioso**: o workflow "passaria" e o registry não mudaria. Despublicar o
-  `1.0.1` também não é opção (o npm só permite unpublish em até 72h; ele tem 9
-  dias).
-- **`2.0.0`** é a versão correta: é maior que a última publicada, e a mudança
-  é **quebrante** — os ids de 33 poderes duplicados passam a ser únicos por
-  poder (`devoto` → `devoto_clerigo` / `devoto_druida`, `mordida` →
+- Este projeto publica como **`biblioteca-de-tanna-toh`** no npm e no
+  RubyGems, com os comandos `tanna-toh-mcp` e `tanna-toh-rest` (SPEC §16,
+  entregável 7). A migração para quem usava `tormenta20` está no CHANGELOG,
+  seção 2.0.0, em **Breaking**.
+- **`2.0.0`** é a versão: o projeto continua a linha que chegou à `1.0.1` sob o
+  nome antigo, e a mudança é **quebrante** — além do nome, os 33 ids de poder
+  que eram compartilhados por vários arquivos passaram a ser únicos por poder
+  (`devoto` → `devoto_clerigo` / `devoto_druida`, `mordida` →
   `mordida_gnoll` / `mordida_trog`), o que quebra `Poder.find("devoto")` e
-  afins.
-- O `1.0.0`/`1.0.1` publicado veio de `de94594`, que **não é ancestral do
-  `main` atual** (merge-base `ec28f3b`, 2026-06-05): o que está no registry
-  **não tem** Knowledge Engine, servidor MCP, bin, `exports` novos nem
-  `engines`. O `2.0.0` é, na prática, o primeiro release deste produto.
+  afins. Hoje nenhum id de poder se repete em `src/json/poderes/`.
+- Como o nome é novo, não há versão anterior com que colidir: o "skip" dos
+  workflows para versão já publicada (abaixo) só passa a importar a partir do
+  segundo release.
 - O `package.json` continua com `"version": "0.0.0"` — é o CI que substitui no
   momento da publicação.
 
@@ -58,65 +60,85 @@ rubygems:  24 versões, última 1.0.1
 
 Antes de criar o GitHub Release:
 
-- [ ] `main` está verde: os três jobs de `.github/workflows/main.yml`
-      (`test-ruby`, `jsonlint`, `test-ts`) passaram na branch que será publicada.
-- [ ] O CHANGELOG tem a seção da versão com data e as mudanças reais.
+- [ ] Os segredos do repositório estão cadastrados (seção 4): `NPM_TOKEN` (ou
+      o trusted publishing configurado no npm) e `RUBYGEMS_API_KEY`.
+- [ ] A licença permite publicar os dados (decisão do mantenedor).
+- [ ] `main` está verde: os jobs de `.github/workflows/main.yml` passaram na
+      branch que será publicada.
+- [ ] O CHANGELOG tem a seção da versão com as mudanças reais; troque o
+      `AAAA-MM-DD` pela data da tag.
 - [ ] `npx tsx scripts/validate-etapa2.ts` … `scripts/validate-etapa5.ts`
-      passam (as 5 camadas de validação end-to-end contra o banco real).
-- [ ] `npx tsx scripts/eval-knowledge.ts` sai com exit 0 — **e com os casos
-      revisados por humano**: o conjunto de avaliação só vira gate de release
-      depois que o maintainer marca `reviewed: true` em
-      `eval/cases/knowledge-eval.json`.
-- [ ] `npm test` e `bundle exec rake` verdes.
+      passam (as camadas de validação end-to-end contra o banco real).
+- [ ] `npx tsx scripts/eval-knowledge.ts` e `npx tsx scripts/eval-nl.ts` saem
+      com exit 0 — **e com os casos revisados por humano**: o conjunto de
+      avaliação só vira gate de release depois que o maintainer marca
+      `reviewed: true` em `eval/cases/knowledge-eval.json`.
+- [ ] `npm test` e `bundle exec rake` verdes;
+      `npx tsx scripts/check-seeder-parity.ts` sem divergências.
 - [ ] O banco local foi regerado (`npm run seed`) e está em modo
       `delete` (`sqlite3 db/tormenta20.sqlite3 "PRAGMA journal_mode;"` →
       `delete`), sem arquivos `-wal`/`-shm` ao lado.
+- [ ] `npm pack --dry-run` lista `biblioteca-de-tanna-toh@0.0.0` com `dist/`,
+      `db/tormenta20.sqlite3` e `src/schema/tabelas.json`; `gem build
+      biblioteca-de-tanna-toh.gemspec` gera `biblioteca-de-tanna-toh-*.gem`.
 
 Ao criar o Release:
 
 - [ ] Nome do release = `X.Y.Z` (semver, opcionalmente com `v`).
 - [ ] Tag com a mesma string.
-- [ ] Anotar a data no CHANGELOG.
 
 Pós-release:
 
-- [ ] Verificar `npm view tormenta20 versions` e `gem list -r tormenta20`
-      receberam a versão.
+- [ ] Verificar `npm view biblioteca-de-tanna-toh versions` e
+      `gem list -r ^biblioteca-de-tanna-toh$` receberam a versão.
 - [ ] Instalar o pacote publicado em um diretório limpo e rodar
-      `npx tormenta20-mcp --help` (com o peer instalado) e um
-      `node -e "import('tormenta20')"` para confirmar que a lib de dados
-      instala **sem** o SDK do MCP.
+      `npx tanna-toh-mcp --help` (com o peer instalado) e um
+      `node -e "import('biblioteca-de-tanna-toh')"` para confirmar que a lib
+      de dados instala **sem** o SDK do MCP.
+- [ ] `gem install biblioteca-de-tanna-toh` e
+      `ruby -e 'require "biblioteca-de-tanna-toh"; p Tormenta20.origens.count'`.
+- [ ] Depois do primeiro publish no npm, configurar o trusted publishing do
+      pacote (seção 4) e, se quiser, revogar o `NPM_TOKEN`.
 
 ---
 
 ## 3. O que é publicado
-### npm — `tormenta20`
+### npm — `biblioteca-de-tanna-toh`
 
-`files: ["dist", "db/tormenta20.sqlite3"]` (mais `README.md`, `LICENSE.txt` e
-`package.json`, incluídos automaticamente pelo npm).
+`files: ["dist", "db/tormenta20.sqlite3", "src/schema/tabelas.json"]` (mais
+`README.md`, `LICENSE.txt` e `package.json`, incluídos automaticamente pelo
+npm).
+
+Medido em 2026-12-26 (`npm pack --dry-run`, branch `release/2.0.0-nome`):
 
 | item | tamanho |
 |---|---|
-| tarball | **0,59 MiB** (622 KB) |
-| descompactado | **2,30 MiB** (151 arquivos) |
-| `db/tormenta20.sqlite3` | 1,91 MiB |
-| `dist/**` | 147 arquivos, 389 KB |
+| tarball | **1,79 MiB** (1,88 MB) |
+| descompactado | **6,93 MiB** (224 arquivos) |
+| `db/tormenta20.sqlite3` | 6,18 MiB |
+| `dist/**` | 219 arquivos, 762 KB |
+| `src/schema/tabelas.json` | 14 KB |
 | `dist/mcp/cli.js` | 11 KB, modo 0755, com shebang `#!/usr/bin/env node` |
 
 Entry points expostos: `.` (raiz), `./knowledge`, `./mcp`, `./mcp/tools`,
-`./rest` e `./package.json`; bins `tormenta20-mcp` → `./dist/mcp/cli.js` e
-`tormenta20-rest` → `./dist/rest/cli.js`.
+`./rest` e `./package.json`; bins `tanna-toh-mcp` → `./dist/mcp/cli.js` e
+`tanna-toh-rest` → `./dist/rest/cli.js`.
 
 Nem o servidor REST nem a camada de tools do MCP exigem o SDK do MCP
-instalado — só o bin `tormenta20-mcp` importa o SDK (e o faz com import
+instalado — só o bin `tanna-toh-mcp` importa o SDK (e o faz com import
 dinâmico, com mensagem clara se o peer opcional faltar).
 
 **Não** são publicados: `src/json/**` (a fonte da verdade dos dados), `db/schema.sql`
 e `CHANGELOG.md` (o gem publica o CHANGELOG).
 
-### gem — `tormenta20`
+### gem — `biblioteca-de-tanna-toh`
 
-50 arquivos, 2,05 MiB descompactado. O gem não tem executável: o CLI de
+O gemspec é `biblioteca-de-tanna-toh.gemspec` (gem de 1,65 MiB, 86 arquivos,
+6,42 MiB descompactado, medido em 2026-12-26). O gem leva `src/ruby/**` (com
+`src/ruby/biblioteca-de-tanna-toh.rb`, que só carrega `tormenta20.rb`),
+`db/schema.sql`, `docs/ruby/**`, `README.md`, `CHANGELOG.md`, `LICENSE.txt` e o
+banco. `require "biblioteca-de-tanna-toh"` e `require "tormenta20"` funcionam;
+o módulo continua `Tormenta20`. O gem não tem executável: o CLI de
 desenvolvimento `exe/tormenta20` foi removido no 2.0.0 (o banco é gerado por
 `bundle exec rake build_db`).
 
@@ -133,7 +155,7 @@ O peer é `optional`, então **não** é instalado por quem usa só a biblioteca
 dados. Quem quiser o servidor MCP instala explicitamente:
 
 ```bash
-npm install tormenta20 @modelcontextprotocol/server
+npm install biblioteca-de-tanna-toh @modelcontextprotocol/server
 ```
 
 ### Compatibilidade
@@ -144,7 +166,7 @@ npm install tormenta20 @modelcontextprotocol/server
 | Node no CI | 22 (testes), 24 (publicação) | `.github/workflows/` |
 | Ruby | **>= 3.2 na prática** | `activerecord 8` e `sqlite3 2.9` exigem 3.2; o gemspec declara `>= 3.0.0` (desalinhado) |
 | SQLite | formato 3, libsqlite 3.53.1 | o mesmo arquivo serve o Ruby (`sqlite3` gem) e o Node (`better-sqlite3`) |
-| Módulos | **ESM-only** | `exports` só tem `import`/`types`; `require("tormenta20")` lança `ERR_PACKAGE_PATH_NOT_EXPORTED` |
+| Módulos | **ESM-only** | `exports` só tem `import`/`types`; `require("biblioteca-de-tanna-toh")` lança `ERR_PACKAGE_PATH_NOT_EXPORTED` |
 
 ---
 
@@ -160,11 +182,30 @@ O passo 3–4 roda **duas vezes**, porque `prepublishOnly` é `npm run seed &&
 npm run build` — é redundante, mas não é um bug (o segundo build sobrescreve o
 primeiro com o mesmo conteúdo).
 
-> **Atenção:** o workflow de publicação **não roda testes**. A confirmação de
-> verde é o `main.yml` na branch de origem — por isso o checklist acima inclui
-> os três jobs como pré-condição.
+**Autenticação no npm.** O job tem `id-token: write` (provenance e trusted
+publishing) e passa `NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}`:
 
-`publish-gem.yml`: `bundle exec rake build_db` → `gem build` → `gem push`.
+- **Primeiro publish:** o trusted publishing só pode ser configurado num pacote
+  que já existe no npm, então a 2.0.0 precisa do segredo `NPM_TOKEN` (token
+  granular com permissão de publicar, cadastrado em *Settings → Secrets and
+  variables → Actions* do repositório `matheuszinn/tormenta20-knowledge`).
+- **Depois:** em npmjs.com → pacote → *Settings → Trusted publishing*, cadastre
+  o repositório `matheuszinn/tormenta20-knowledge` e o workflow
+  `publish-npm.yml`. Com isso o npm usa o OIDC do job e o `NPM_TOKEN` pode ser
+  revogado.
+
+`publish-gem.yml`: grava `secrets.RUBYGEMS_API_KEY` em `~/.gem/credentials` →
+`bundle exec rake build_db` → `gem build biblioteca-de-tanna-toh.gemspec` →
+`gem push biblioteca-de-tanna-toh-*.gem`. A chave precisa do escopo *Push
+rubygem*; o primeiro push cria o gem na conta dona da chave.
+
+Os dois workflows tratam versão já publicada como "skip" (`EPUBLISHCONFLICT`
+no npm, "Repushing of gem versions is not allowed" no RubyGems): republicar
+uma versão existente é um **no-op silencioso**, não um erro.
+
+> **Atenção:** os workflows de publicação **não rodam testes**. A confirmação
+> de verde é o `main.yml` na branch de origem — por isso o checklist acima
+> inclui os jobs como pré-condição.
 
 O sqlite3 é gitignored e **gerado**; nenhum workflow pode publicar banco
 velho — os dois o reconstroem antes de empacotar.
@@ -174,7 +215,7 @@ velho — os dois o reconstroem antes de empacotar.
 ## 5. O conjunto de avaliação como gate de release
 
 `eval/cases/knowledge-eval.json` é um artefato versionado (campo `version`)
-com 22 casos de referência derivados das fixtures do SPEC §9. Cada caso é
+com 33 casos de referência derivados das fixtures do SPEC §9. Cada caso é
 executado pelo **mesmo contrato que um agente usa** (`callTool` do servidor
 MCP), e cada um tem:
 

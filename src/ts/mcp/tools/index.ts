@@ -12,7 +12,7 @@
  *
  * - the Etapa 6 evaluation harness calls {@link callTool} directly (fixture →
  *   tool call → expected payload), no transport involved;
- * - an embedded host can import `tormenta20/mcp/tools` and skip the SDK.
+ * - an embedded host can import `biblioteca-de-tanna-toh/mcp/tools` and skip the SDK.
  *
  * Each handler validates its own arguments (PT-BR errors), calls exactly one
  * `Knowledge.*` function and shapes the envelope through `../format.js`.

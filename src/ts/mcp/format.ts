@@ -373,7 +373,7 @@ export function toolError(code: ToolErrorCode, message: string, hint?: string): 
  */
 export function internalError(error: unknown, toolName: string): ToolResult {
   const detail = error instanceof Error ? error.stack ?? error.message : String(error)
-  console.error(`[tormenta20-mcp] erro interno em ${toolName}: ${detail}`)
+  console.error(`[tanna-toh-mcp] erro interno em ${toolName}: ${detail}`)
   return toolError(
     "INTERNAL_ERROR",
     "Erro interno ao consultar a base de conhecimento.",

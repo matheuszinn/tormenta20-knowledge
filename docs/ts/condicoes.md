@@ -3,7 +3,7 @@
 Condições de status do livro básico.
 
 ```ts
-import { Condicao } from 'tormenta20'
+import { Condicao } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

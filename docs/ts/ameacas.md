@@ -3,7 +3,7 @@
 Bestiário: as criaturas do livro básico, de Deuses de Arton e de Ameaças de Arton (incluindo montarias, mascotes e familiares).
 
 ```ts
-import { Ameaca } from 'tormenta20'
+import { Ameaca } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

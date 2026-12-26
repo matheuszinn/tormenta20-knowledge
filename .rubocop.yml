@@ -33,3 +33,9 @@ Metrics/PerceivedComplexity:
 
 Layout/LineLength:
   Max: 200
+
+# O arquivo de entrada tem o nome da gem, para `require "biblioteca-de-tanna-toh"`.
+Naming/FileName:
+  Exclude:
+    - "src/ruby/biblioteca-de-tanna-toh.rb"
+    - "biblioteca-de-tanna-toh.gemspec"

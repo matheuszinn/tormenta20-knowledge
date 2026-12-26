@@ -14,8 +14,8 @@ Two-language library (Ruby, TypeScript) exposing Tormenta20 TTRPG data through t
 - `src/python/**` — placeholder; there are no working Python bindings
 - `bin/build_db` (Ruby) and `src/ts/seeder.ts` (TS) — **exactly two seeders**, writing the same DB, both covered by the parity check (see gotchas 4 and 9). There is no runtime seeder: a missing `.sqlite3` raises `Tormenta20::DatabaseMissingError`
 - `src/ts/knowledge/**` — Knowledge Engine: lexical, deterministic search over the same DB (`searchKnowledge`, `getEntity`, `searchRules`, `searchEffects`, `interpretQuestion`)
-- `src/ts/mcp/**` — MCP server over the knowledge tools (`bin: tormenta20-mcp`, stdio); SDK is an optional peer dep
-- `src/ts/rest/**` — REST server delegating to the same tool contract (`bin: tormenta20-rest`, `node:http`)
+- `src/ts/mcp/**` — MCP server over the knowledge tools (`bin: tanna-toh-mcp`, stdio); SDK is an optional peer dep
+- `src/ts/rest/**` — REST server delegating to the same tool contract (`bin: tanna-toh-rest`, `node:http`)
 - `docs/{ruby,ts}/` — referência por model, **escrita à mão** (34 models × 2 linguagens), servida por `docs/viewer.html`; `npm run docs` (typedoc) gera `docs/typedoc/`
 - `docs/{knowledge-query,mcp,rest,release}.md` — audit/state of the Knowledge Engine, MCP, REST and the release procedure; `eval/` + `scripts/` — versioned evaluation sets and verification scripts
 
@@ -205,10 +205,10 @@ Known translation sites (TS seeder):
 | Compare with upstream (dry run) | `npm run sync:upstream` (add `-- --aplicar` to write) |
 | Seeder parity check | `npx tsx scripts/check-seeder-parity.ts` |
 | Etapa validation scripts | `npx tsx scripts/validate-etapa<N>.ts` (1–5) |
-| MCP server | `npx tormenta20-mcp` |
-| REST server | `npx tormenta20-rest` |
+| MCP server | `npx tanna-toh-mcp` |
+| REST server | `npx tanna-toh-rest` |
 
-Subpath exports (ESM-only, `exports` map in `package.json`): `tormenta20`, `tormenta20/knowledge`, `tormenta20/mcp`, `tormenta20/mcp/tools`, `tormenta20/rest`.
+Subpath exports (ESM-only, `exports` map in `package.json`): `biblioteca-de-tanna-toh`, `biblioteca-de-tanna-toh/knowledge`, `biblioteca-de-tanna-toh/mcp`, `biblioteca-de-tanna-toh/mcp/tools`, `biblioteca-de-tanna-toh/rest`.
 
 ## Project layout rules
 

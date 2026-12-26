@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    tormenta20 (0.0.0)
+    biblioteca-de-tanna-toh (0.0.0)
       activerecord (~> 8.0)
       activesupport (~> 8.0)
       sqlite3 (~> 2.0)
@@ -136,6 +136,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  biblioteca-de-tanna-toh!
   irb
   rake (~> 13.0)
   rbs (~> 3.7)
@@ -143,7 +144,6 @@ DEPENDENCIES
   rubocop (~> 1.21)
   simplecov
   simplecov-cobertura
-  tormenta20!
   yard
 
 BUNDLED WITH

@@ -677,8 +677,8 @@ async function fixtureStdio(): Promise<void> {
   console.log(`  stderr[0]: ${run.stderr.split("\n")[0]}`)
 
   check("todas as linhas de stdout são JSON-RPC 2.0", lines.every((line) => line !== null))
-  check("nenhum ruído de log no stdout", !run.stdout.includes("[tormenta20-mcp]"))
-  check("o relatório de inicialização vai para o stderr", run.stderr.includes("[tormenta20-mcp] tormenta20"))
+  check("nenhum ruído de log no stdout", !run.stdout.includes("[tanna-toh-mcp]"))
+  check("o relatório de inicialização vai para o stderr", run.stderr.includes("[tanna-toh-mcp] biblioteca-de-tanna-toh"))
   check(
     "o stderr informa modo e caminho resolvido do banco",
     run.stderr.includes("modo: built_in") && run.stderr.includes("tormenta20.sqlite3")

@@ -8,7 +8,7 @@
  *
  * @example
  * ```ts
- * import { Arma, Magia, Poder, Classe } from "tormenta20"
+ * import { Arma, Magia, Poder, Classe } from "biblioteca-de-tanna-toh"
  *
  * Arma.marciais().all()
  * Magia.arcanas().where("circle = ?", "3").all()

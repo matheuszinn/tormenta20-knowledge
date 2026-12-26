@@ -3,7 +3,7 @@
 Pacotes de munição (flechas, virotes, balas…). Cada registro é um pacote, com o preço, a quantidade e as armas que o disparam. A arma aponta de volta pela coluna `ammunition` (`Arma#ammunition`).
 
 ```ts
-import { Municao } from 'tormenta20'
+import { Municao } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

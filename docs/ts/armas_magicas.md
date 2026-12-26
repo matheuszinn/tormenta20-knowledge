@@ -3,7 +3,7 @@
 Armas mágicas específicas (itens com nome próprio).
 
 ```ts
-import { ArmaMagicaEspecifica } from 'tormenta20'
+import { ArmaMagicaEspecifica } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

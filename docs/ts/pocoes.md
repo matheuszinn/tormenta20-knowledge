@@ -1,7 +1,7 @@
 # Poções — TypeScript
 
 ```ts
-import { Pocao } from 'tormenta20'
+import { Pocao } from 'biblioteca-de-tanna-toh'
 ```
 
 Itens mágicos consumíveis que replicam o efeito de uma magia: poções, óleos e granadas. **38 registros** na base (`pocoes`) — 26 poções, 8 óleos e 4 granadas.

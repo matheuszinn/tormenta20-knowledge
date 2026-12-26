@@ -3,23 +3,23 @@
 require_relative "src/ruby/tormenta20/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "tormenta20"
+  spec.name = "biblioteca-de-tanna-toh"
   spec.version = Tormenta20::VERSION
-  spec.authors = ["LuanGB"]
+  spec.authors = %w[LuanGB matheuzin]
   spec.email = ["luan.goncbs@gmail.com"]
 
-  spec.summary = "Ruby library with data about the Brazilian TTRPG Tormenta20"
+  spec.summary = "Biblioteca de Tanna-Toh: dados do RPG brasileiro Tormenta20 em SQLite, com models ActiveRecord"
   spec.description = "Ruby library providing ActiveRecord models backed by a bundled SQLite database " \
                      "with spells, classes, origins, deities, powers, equipment, races and conditions " \
                      "from the Tormenta20 system."
-  spec.homepage = "https://yggdrasilgeeknetwork.github.io/tormenta20/"
+  spec.homepage = "https://github.com/matheuszinn/tormenta20-knowledge#readme"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0.0"
 
   spec.metadata["homepage_uri"]       = spec.homepage
-  spec.metadata["source_code_uri"]    = "https://github.com/YggdrasilGeekNetwork/tormenta20"
-  spec.metadata["changelog_uri"]      = "https://github.com/YggdrasilGeekNetwork/tormenta20/blob/main/CHANGELOG.md"
-  spec.metadata["documentation_uri"]  = "https://rubydoc.info/gems/tormenta20"
+  spec.metadata["source_code_uri"]    = "https://github.com/matheuszinn/tormenta20-knowledge"
+  spec.metadata["changelog_uri"]      = "https://github.com/matheuszinn/tormenta20-knowledge/blob/main/CHANGELOG.md"
+  spec.metadata["documentation_uri"]  = "https://rubydoc.info/gems/biblioteca-de-tanna-toh"
 
   spec.files = Dir[
     "src/ruby/**/*",

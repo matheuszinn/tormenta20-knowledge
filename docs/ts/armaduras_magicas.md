@@ -3,7 +3,7 @@
 Armaduras e escudos mágicos específicos.
 
 ```ts
-import { ArmaduraMagicaEspecifica } from 'tormenta20'
+import { ArmaduraMagicaEspecifica } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

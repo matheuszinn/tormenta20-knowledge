@@ -3,7 +3,7 @@
 Artefatos do livro básico, Heróis de Arton, Deuses de Arton e Ameaças de Arton.
 
 ```ts
-import { Artefato } from 'tormenta20'
+import { Artefato } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

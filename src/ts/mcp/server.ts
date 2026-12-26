@@ -3,8 +3,8 @@
  *
  * **This is the only module in the package that imports the MCP SDK.** The
  * peer is optional: `src/ts/index.ts` never reaches this file, so importing
- * `tormenta20` (the data library) works with no MCP packages installed. The MCP
- * surface is reachable only through `tormenta20/mcp` and the `tormenta20-mcp`
+ * `biblioteca-de-tanna-toh` (the data library) works with no MCP packages installed. The MCP
+ * surface is reachable only through `biblioteca-de-tanna-toh/mcp` and the `tanna-toh-mcp`
  * binary.
  *
  * Registration is a thin loop over {@link TOOL_DEFINITIONS}: the descriptions
@@ -22,7 +22,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import { callTool, TOOL_DEFINITIONS } from "./tools/index.js"
 
 /** Server name advertised in the `initialize` handshake. */
-export const SERVER_NAME = "tormenta20"
+export const SERVER_NAME = "biblioteca-de-tanna-toh"
 
 /**
  * Annotations shared by all four tools: they read a local, bundled database.
@@ -48,7 +48,7 @@ const READ_ONLY_ANNOTATIONS = {
  *
  * @example
  * ```ts
- * import { createMcpServer } from "tormenta20/mcp"
+ * import { createMcpServer } from "biblioteca-de-tanna-toh/mcp"
  *
  * const server = createMcpServer()
  * await server.connect(transport)

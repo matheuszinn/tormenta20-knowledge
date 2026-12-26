@@ -3,7 +3,7 @@
 Melhorias de itens superiores.
 
 ```ts
-import { Melhoria } from 'tormenta20'
+import { Melhoria } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

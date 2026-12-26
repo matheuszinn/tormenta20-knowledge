@@ -1,7 +1,7 @@
 # Livros — TypeScript
 
 ```ts
-import { Livro } from 'tormenta20'
+import { Livro } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Atributos

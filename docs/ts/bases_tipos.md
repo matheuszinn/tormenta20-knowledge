@@ -3,7 +3,7 @@
 Tipos de base (Heróis de Arton): centro de poder, empreendimento, esconderijo, fortificação, móvel e residência.
 
 ```ts
-import { BaseTipo } from 'tormenta20'
+import { BaseTipo } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

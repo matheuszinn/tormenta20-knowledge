@@ -890,11 +890,11 @@ describe("stdio (processo real)", () => {
         expect(message.id ?? message.method).toBeDefined()
       }
       // No log noise, no banners, no startup report on stdout.
-      expect(server.stdout).not.toContain("[tormenta20-mcp]")
+      expect(server.stdout).not.toContain("[tanna-toh-mcp]")
       expect(server.stdout).not.toContain("aviso:")
-      expect(server.stdout).not.toContain("[tormenta20-mcp]")
+      expect(server.stdout).not.toContain("[tanna-toh-mcp]")
       // The startup report goes to stderr.
-      expect(server.stderr).toContain("[tormenta20-mcp] tormenta20")
+      expect(server.stderr).toContain("[tanna-toh-mcp] biblioteca-de-tanna-toh")
 
       const call = lines
         .map((line) => JSON.parse(line))
@@ -937,7 +937,7 @@ describe("stdio (processo real)", () => {
         const payload = JSON.parse((result.content as any)[0].text)
         expect(payload.results.length).toBeGreaterThan(0)
         expect(payload.total).toBeGreaterThan(0)
-        expect(stderrChunks.join("")).toContain("[tormenta20-mcp]")
+        expect(stderrChunks.join("")).toContain("[tanna-toh-mcp]")
       } finally {
         await client.close()
       }

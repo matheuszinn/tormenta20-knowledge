@@ -3,7 +3,7 @@
 Itens litúrgicos de Deuses de Arton, ligados a uma ou mais divindades.
 
 ```ts
-import { ItemLiturgico } from 'tormenta20'
+import { ItemLiturgico } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

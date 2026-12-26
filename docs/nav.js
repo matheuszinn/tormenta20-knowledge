@@ -72,15 +72,15 @@ function buildNav(container, activeSrc) {
     <a href="viewer.html?src=mcp.md"${mcpActive}>Servidor MCP</a>
     <a href="viewer.html?src=knowledge-query.md"${queryActive}>Knowledge Engine</a>
     <a href="typedoc/" target="_blank" rel="noopener noreferrer">TypeDoc (TS/JS) <span class="badge badge-ts">TS</span></a>
-    <a href="https://rubydoc.info/gems/tormenta20" target="_blank" rel="noopener noreferrer">RubyDoc <span class="badge badge-rb">RB</span></a>
+    <a href="https://rubydoc.info/gems/biblioteca-de-tanna-toh" target="_blank" rel="noopener noreferrer">RubyDoc <span class="badge badge-rb">RB</span></a>
     <span class="sidebar-section">Modelos</span>
     ${modelLinks("ruby", rubyOpen)}
     ${modelLinks("ts", tsOpen)}
     <span class="sidebar-section">Pacotes</span>
-    <a href="https://www.npmjs.com/package/tormenta20" target="_blank" rel="noopener noreferrer">npm <span class="badge badge-ext">↗</span></a>
-    <a href="https://rubygems.org/gems/tormenta20" target="_blank" rel="noopener noreferrer">RubyGems <span class="badge badge-ext">↗</span></a>
+    <a href="https://www.npmjs.com/package/biblioteca-de-tanna-toh" target="_blank" rel="noopener noreferrer">npm <span class="badge badge-ext">↗</span></a>
+    <a href="https://rubygems.org/gems/biblioteca-de-tanna-toh" target="_blank" rel="noopener noreferrer">RubyGems <span class="badge badge-ext">↗</span></a>
     <span class="sidebar-section">Projeto</span>
-    <a href="https://github.com/YggdrasilGeekNetwork/tormenta20" target="_blank" rel="noopener noreferrer">GitHub <span class="badge badge-ext">↗</span></a>
-    <a href="https://github.com/YggdrasilGeekNetwork/tormenta20/issues" target="_blank" rel="noopener noreferrer">Issues <span class="badge badge-ext">↗</span></a>
+    <a href="https://github.com/matheuszinn/tormenta20-knowledge" target="_blank" rel="noopener noreferrer">GitHub <span class="badge badge-ext">↗</span></a>
+    <a href="https://github.com/matheuszinn/tormenta20-knowledge/issues" target="_blank" rel="noopener noreferrer">Issues <span class="badge badge-ext">↗</span></a>
   `
 }

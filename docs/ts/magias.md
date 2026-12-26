@@ -1,7 +1,7 @@
 # Magias — TypeScript
 
 ```ts
-import { Magia, type MagiaType, type MagiaSchool } from 'tormenta20'
+import { Magia, type MagiaType, type MagiaSchool } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Atributos

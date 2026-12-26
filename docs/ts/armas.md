@@ -3,7 +3,7 @@
 Armas simples, marciais, exóticas e de fogo.
 
 ```ts
-import { Arma } from 'tormenta20'
+import { Arma } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

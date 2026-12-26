@@ -459,7 +459,7 @@ describe("semântica de erro e status", () => {
 
 // ── 7. CLI ────────────────────────────────────────────────────────────────────
 
-describe("CLI `tormenta20-rest`", () => {
+describe("CLI `tanna-toh-rest`", () => {
   it('recusa o modo removido TORMENTA20_DB_MODE="create_on_build"', async () => {
     const result = await runCli([], 20_000, { TORMENTA20_DB_MODE: "create_on_build" })
     expect(result.code).not.toBe(0)

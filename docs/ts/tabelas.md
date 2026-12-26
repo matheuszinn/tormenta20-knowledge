@@ -1,7 +1,7 @@
 # Tabelas — TypeScript
 
 ```ts
-import { Tabela } from 'tormenta20'
+import { Tabela } from 'biblioteca-de-tanna-toh'
 ```
 
 Tabelas de referência do livro (resultados de teste, listas de rolagem, progressão). **1 registro** na base (`tabelas`): `jogatina_resultados`.

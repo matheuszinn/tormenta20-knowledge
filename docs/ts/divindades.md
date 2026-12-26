@@ -3,7 +3,7 @@
 Deuses maiores do Panteão e deuses menores de Deuses de Arton.
 
 ```ts
-import { Divindade } from 'tormenta20'
+import { Divindade } from 'biblioteca-de-tanna-toh'
 ```
 
 ## Propriedades

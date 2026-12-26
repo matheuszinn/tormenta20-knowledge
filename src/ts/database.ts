@@ -12,7 +12,7 @@ export function findPackageRoot(): string {
     const candidate = resolve(__dirname, rel)
     if (existsSync(join(candidate, "db"))) return candidate
   }
-  throw new Error(`Cannot locate tormenta20 package root from: ${__dirname}`)
+  throw new Error(`Cannot locate biblioteca-de-tanna-toh package root from: ${__dirname}`)
 }
 
 /**
@@ -41,7 +41,7 @@ export const REMOVED_CREATE_ON_BUILD =
  *
  * @example
  * ```ts
- * import { database } from "tormenta20"
+ * import { database } from "biblioteca-de-tanna-toh"
  * database.setup() // explicit init; models call this lazily
  * ```
  * @internal

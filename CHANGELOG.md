@@ -13,11 +13,14 @@ versionamento é semântico.
 
 ## [Não publicado]
 
-> **Nome novo no próximo release.** O pacote sai como
-> `biblioteca-de-tanna-toh` no npm e no RubyGems. O nome `tormenta20` no npm
-> pertence ao mantenedor do upstream, que segue publicando a linha 1.x. A troca
-> de nome (pacote, gem, comandos `tormenta20-mcp` e `tormenta20-rest`, imports)
-> ainda não foi feita no código; quando for, entra em **Breaking**.
+## [2.0.0] - AAAA-MM-DD
+
+> **Data:** troque `AAAA-MM-DD` pela data da tag ao publicar.
+>
+> **Nome novo.** A partir desta versão o pacote se chama
+> **`biblioteca-de-tanna-toh`** no npm e no RubyGems. O nome `tormenta20`
+> pertence ao mantenedor do upstream, que segue publicando a linha 1.x. A
+> migração está em **Breaking**.
 
 ### Adicionado
 
@@ -27,20 +30,25 @@ versionamento é semântico.
   `armas_magicas_especificas`, `armaduras_magicas_especificas`,
   `esotericos_magicos`, `itens_liturgicos`, `bases_tipos`, `comodos`,
   `mobilias` e `construcoes_dominio`, com modelos em Ruby e TypeScript.
-- **`npm run sync:upstream`**: mescla de três vias, por campo, entre este
-  projeto e o upstream. Mantém o que foi corrigido aqui e lista as divergências
-  em `upstream/DIVERGENCIAS.md`. Procedimento em
-  [upstream/README.md](upstream/README.md).
-- **A busca cobre as tabelas novas**: 14 tipos a mais em `searchKnowledge`,
-  `getEntity`, MCP e REST (33 no total, com `municao`) e 10 a mais em
-  `searchEffects` (22).
-- **Fonte sem página**: registro sem índice remissivo devolve o livro de
-  `livro_id` e omite `page`.
+- **Livro "Ameaças de Arton"** registrado como fonte, com raças, magias,
+  acessórios, regras adicionais e índice remissivo. As fichas de criaturas do
+  livro entram pela tabela `ameacas` (acima).
 - **Munições viram tabela** (`municoes`, tipo `municao`): os 9 pacotes de
   `equipamentos/municoes/` (balas, flechas, virotes, pedras…), que nenhum
   seeder lia, agora chegam ao banco, com modelos `Municao` em Ruby e
   TypeScript e busca pelo Knowledge Engine, MCP e REST. `armas.ammunition`
   aponta para elas.
+- **`regra/penalidade_de_armadura`**: texto do livro (p. 153), tabela de
+  armaduras leves/pesadas e escudos, e as observações correlatas. Era a única
+  pergunta de referência sem resposta na base.
+- **Registro de tabelas** (`src/schema/tabelas.json`): uma entrada por tabela
+  de entidade, lida pelos dois seeders, pelo Knowledge Engine e pelo MCP/REST.
+  As listas de tabelas e tipos saem dele; o pacote npm passa a incluir o
+  arquivo. Passo a passo para tabela nova em `AGENTS.md` ("Adding a table").
+- **`npm run sync:upstream`**: mescla de três vias, por campo, entre este
+  projeto e o upstream. Mantém o que foi corrigido aqui e lista as divergências
+  em `upstream/DIVERGENCIAS.md`. Procedimento em
+  [upstream/README.md](upstream/README.md).
 - **Nenhum campo do JSON se perde mais no seed.** Toda tabela do registro tem
   a coluna `data` (JSON): chave sem coluna vai para lá sem transformação.
   `poderes`, `itens` e `regras` seguem montando o próprio `data`;
@@ -53,45 +61,66 @@ versionamento é semântico.
   lista), `incompatible_with` e `restriction`; `encantamentos.aplica_se_a`.
 - **Verificação de referências cruzadas**: arma → munição, munição → arma e
   habilidade de raça → raça (`spec/ts/referencias_cruzadas.test.ts`).
-- **Registro de tabelas** (`src/schema/tabelas.json`): uma entrada por tabela
-  de entidade, lida pelos dois seeders, pelo Knowledge Engine e pelo MCP/REST.
-  As listas de tabelas e tipos saem dele; o pacote npm passa a incluir o
-  arquivo. Passo a passo para tabela nova em `AGENTS.md` ("Adding a table").
-
-- **Servidor REST** (`npx tormenta20-rest`): rotas `/health`, `/v1/search`,
+- **Knowledge Engine** (`import { Knowledge } from "biblioteca-de-tanna-toh"`,
+  também em `biblioteca-de-tanna-toh/knowledge`): API pública de consulta à
+  base, 100% lexical e determinística, sem credenciais de IA e sem rede.
+  - `searchKnowledge`: busca geral nas tabelas de entidades (33 tipos), com
+    filtros por tipo/livro e normalização de acentos e caixa.
+  - `getEntity`: lookup por ID (e opcionalmente por tipo), sem ranking.
+  - `searchRules`: regras, tabelas de referência e perícias, com o índice
+    remissivo como fonte de descoberta. Separa **ocorrência** de
+    **confirmação**: `matchKind: "content" | "index"`.
+  - `searchEffects`: busca por modificador em 22 tipos, com classificação de
+    evidência (`structured` / `text_match` / `unclassified`), `offset`, busca
+    pelo `name` da entidade e tradução dos `type` em inglês
+    (`attack_improvement` → ataque). Um `+N` só é reportado quando o número é
+    extraível de um campo de dado; o `type` do item decide se o número é
+    modificador ou total. `classId` e `originId` restringem aos poderes
+    daquela classe ou origem (`poderes.class_id` / `poderes.origin_id`).
+  - **Fonte sem página**: registro sem índice remissivo devolve o livro de
+    `livro_id` e omite `page`.
+- **Busca em linguagem natural.** A consulta é casada por token (a frase exata
+  continua sendo o tier mais forte), com lista explícita de stopwords PT-BR e
+  um **dicionário de sinônimos versionado** (2.0.0). Medido: as 15 perguntas
+  de referência passaram de **1/15 para 13/15** quando enviadas como o usuário
+  escreveria.
+- **Busca mais tolerante, sem embeddings.** Depois de id, nome exato e nome
+  com todas as palavras, a ordem é por relevância (idf × peso do campo), com
+  desempate por nome (começa com o termo, depois o mais curto). Plural/singular
+  regular e erro de digitação de uma letra, só com formas que existem no dado.
+  Filtros de criatura `ndMin`, `ndMax`, `creatureType` e `movement` no
+  `search_knowledge` (biblioteca, MCP e REST); com filtro, `query: ""` lista as
+  fichas por ND.
+- **Interpretador determinístico** (`Knowledge.interpretQuestion`, 1.1.0):
+  roteia "bônus de X" → `search_effects`, "como funciona X" → `search_rules`,
+  "o que <classe> ganha por nível" → `get_entity`, perguntas de criatura → tipo
+  + filtros, e assim por diante. Versionado e sem LLM.
+- **Campos estruturados no payload** (`SearchResult.fields`) para 18 tipos de
+  entidade, curados e limitados, com `fields.truncated` anunciando todo corte.
+  Sem eles, 6 das 15 perguntas de referência não tinham resposta: o dado
+  estava no banco, mas não no payload.
+- **Servidor MCP** (`npx tanna-toh-mcp`, sobre stdio): expõe
+  `search_knowledge`, `get_entity`, `search_effects` e `search_rules` para
+  qualquer cliente MCP, sem API key de LLM. O SDK do MCP é **peer dependency
+  opcional**: a biblioteca de dados continua instalando sem ele. Documentação
+  em [docs/mcp.md](docs/mcp.md) e exemplo de configuração em
+  `docs/examples/mcp-client-config.json`.
+- **Servidor REST** (`npx tanna-toh-rest`): rotas `/health`, `/v1/search`,
   `/v1/entities/:type/:id`, `/v1/effects/search`, `/v1/rules/search` sobre
   **HTTP nativo** (`node:http`), **sem dependência nova** e sem o SDK do MCP.
   Toda rota delega ao mesmo contrato interno do servidor MCP, então REST e
   MCP devolvem payload idêntico (há teste de paridade deep-equal). Documentação
   em [docs/rest.md](docs/rest.md).
-- **Knowledge Engine** (`import { Knowledge } from "tormenta20"`, também em
-  `tormenta20/knowledge`): API pública de consulta à base, 100% lexical e
-  determinística, sem credenciais de IA e sem rede.
-  - `searchKnowledge` — busca geral nas tabelas de entidades (32 tipos), com ranking
-    determinístico de 7 níveis, filtros por tipo/livro e normalização de
-    acentos e caixa.
-  - `getEntity` — lookup por ID (e opcionalmente por tipo), sem ranking.
-  - `searchRules` — regras, tabelas de referência e perícias, com o índice
-    remissivo como fonte de descoberta. Separa **ocorrência** de
-    **confirmação**: `matchKind: "content" | "index"`.
-  - `searchEffects` — busca por modificador, com classificação de evidência
-    (`structured` / `text_match` / `unclassified`). Um `+N` só é reportado
-    quando o número é extraível de um campo de dado; o `type` do item decide
-    se o número é modificador ou total. `classId` e `originId` restringem aos
-    poderes daquela classe ou origem (`poderes.class_id` / `poderes.origin_id`).
-- **Servidor MCP** (`npx tormenta20-mcp`, sobre stdio): expõe
-  `search_knowledge`, `get_entity`, `search_effects` e `search_rules` para
-  qualquer cliente MCP, sem API key de LLM. O SDK do MCP é **peer dependency
-  opcional** — a biblioteca de dados continua instalando sem ele. Documentação
-  em [docs/mcp.md](docs/mcp.md) e exemplo de configuração em
-  `docs/examples/mcp-client-config.json`.
-- **Conjunto de avaliação versionado** (`eval/cases/knowledge-eval.json`): 33
-  casos de referência derivados das fixtures do SPEC §9, executados pelo mesmo
-  contrato que um agente usa (`callTool`), com relatório de precisão e recall
-  (`scripts/eval-knowledge.ts`) e gate de regressão em CI.
-- **Livro "Ameaças de Arton"** registrado como fonte, com raças, magias,
-  acessórios, regras adicionais e índice remissivo. As fichas de criaturas do
-  livro entram pela tabela `ameacas` (acima).
+- **Conjunto de avaliação versionado**: `eval/cases/knowledge-eval.json` (33
+  casos derivados das fixtures do SPEC §9, executados pelo mesmo contrato que
+  um agente usa, `callTool`, com relatório de precisão e recall em
+  `scripts/eval-knowledge.ts` e gate de regressão em CI);
+  `eval/cases/nl-eval.json` (20 perguntas cruas, a rota que cada uma deve
+  acionar e as entidades que ela precisa devolver); e
+  `eval/cases/nl-vagas.json` (perguntas vagas, só medição, com grupo de
+  controle; `scripts/eval-nl-vagas.ts`). O resumo da validação das Etapas 6 e 8
+  está em `scripts/validate-etapa6-8.ts`, com roteiro em
+  [docs/validacao-etapas-6-e-8.md](docs/validacao-etapas-6-e-8.md).
 - Referência por modelo para `pericia`, `tabela`, `pocao`, `acessorio_magico` e
   `encantamento` em `docs/ts/` e `docs/ruby/`.
 
@@ -105,13 +134,13 @@ versionamento é semântico.
   artefato npm antes saía em modo WAL, o que impedia a abertura em diretórios
   somente-leitura (`attempt to write a readonly database`). O caminho do gem já
   era rollback; os dois agora coincidem.
-- **`SearchResponse.total` passou a ser obrigatório**, aligning-se com
+- **`SearchResponse.total` passou a ser obrigatório**, alinhando-se com
   `RuleSearchResponse.total` e `EffectSearchResponse.total`. A assimetria
   existia desde a Etapa 2 e estava registrada como pendência da Etapa 6.
 - **Piso de Node.js 20** (`engines.node: ">=20"`). A linha 18 está EOL desde
   abril de 2025 e o SDK MCP v2 exige 20+.
 - **Modelos TS**: getters e colunas alinhados com o JSON e o schema
-  (drift cleanup em 3 rounds — `propriedades`→`properties`, `efeito`→`effects`,
+  (drift cleanup em 3 rounds: `propriedades`→`properties`, `efeito`→`effects`,
   `bookReference` por tabela, FK `racas.livro_id`). Quem usava os modelos
   diretamente deve revisar a seção "Modelos" do README.
 - `matchKind` passou a ser `"content" | "index"` (antes `"text"`), e o envelope
@@ -130,12 +159,43 @@ versionamento é semântico.
   funcionavam com o banco só leitura. O banco é gerado por
   `bundle exec rake build_db` (ou `npm run seed`).
 - **`seed` saiu da exportação pública do pacote.** Ele resolve `src/json/**` e
-  `db/schema.sql`, que não são publicados — logo, era inútil (e quebrado) para
+  `db/schema.sql`, que não são publicados, logo era inútil (e quebrado) para
   quem instalou o pacote. Continua disponível como ferramenta de build via
   `npm run seed`.
 
 ### Breaking
 
+- **O pacote mudou de nome: `biblioteca-de-tanna-toh`.** Vale para o npm, o
+  RubyGems e os comandos. **Migração:**
+  - npm: `npm uninstall tormenta20 && npm install biblioteca-de-tanna-toh`, e
+    troque os imports: `from "tormenta20"` → `from "biblioteca-de-tanna-toh"`
+    (os subpaths seguem iguais: `/knowledge`, `/mcp`, `/mcp/tools`, `/rest`).
+  - Comandos: `tormenta20-mcp` → `tanna-toh-mcp` e `tormenta20-rest` →
+    `tanna-toh-rest`. Na configuração do cliente MCP, use
+    `npm exec --yes --package=biblioteca-de-tanna-toh --package=@modelcontextprotocol/server -- tanna-toh-mcp`.
+    O servidor MCP se anuncia como `biblioteca-de-tanna-toh` no `initialize`.
+  - Gem: `gem "tormenta20"` → `gem "biblioteca-de-tanna-toh"` no Gemfile. O
+    módulo continua `Tormenta20`, e tanto `require "biblioteca-de-tanna-toh"`
+    quanto `require "tormenta20"` funcionam.
+  - As variáveis de ambiente (`TORMENTA20_DB_MODE`, `TORMENTA20_DB_PATH`) e o
+    arquivo do banco (`db/tormenta20.sqlite3`) não mudaram.
+- **Os ids de poder passaram a ser únicos por poder.** 33 ids eram usados por
+  2–14 arquivos cada (o mesmo nome de poder em classes/raças diferentes:
+  `devoto` em clérigo e druida, `mordida` em gnoll e trog,
+  `aumento_de_atributo` em 14 classes). O banco guarda uma linha por id, então
+  **51 poderes sumiam** da base e alguns citavam a página de outro poder de
+  mesmo nome. Agora o id carrega o discriminador, e nenhum id de poder se
+  repete:
+  - `devoto` → `devoto_clerigo`, `devoto_druida`
+  - `mordida` → `mordida_gnoll`, `mordida_trog`
+  - `empunhadura_poderosa` → `empunhadura_poderosa` (o geral, mantém o id),
+    `empunhadura_poderosa_bugbear`, `empunhadura_poderosa_nezumi`
+  - `aumento_de_atributo` → `aumento_de_atributo_<classe>` (14 variantes)
+
+  **Migração:** `Poder.find("devoto")` → `Poder.find("devoto_clerigo")`. Para
+  listar todos os poderes de uma classe ou raça, filtre por `class_id` /
+  `origin_id`, ou pelo sufixo do id. As referências internas em
+  `classes.powers` e `racas.racial_abilities` foram atualizadas junto.
 - **Gem: banco ausente é erro.** Sem o `.sqlite3`, `require "tormenta20"`
   levanta `Tormenta20::DatabaseMissingError` ("banco não encontrado em
   <caminho>; rode `bundle exec rake build_db`") em qualquer modo, em vez de
@@ -156,52 +216,6 @@ versionamento é semântico.
 - **Cinco itens mágicos mudaram de tabela**, de `acessorios_magicos` para
   `armas_magicas_especificas`, `armaduras_magicas_especificas` e `artefatos`.
 
-- **Os ids de poder passaram a ser únicos por poder.** O mesmo id era usado por
-  2–14 arquivos (o mesmo nome de poder em classes/raças diferentes: `devoto`
-  em clérigo e druida, `mordida` em gnoll e trog, `aumento_de_atributo` em 14
-  classes). O banco guarda uma linha por id, então **51 poderes sumiam** da
-  base e alguns citavam a página de outro poder de mesmo nome. Agora o id
-  carrega o discriminador:
-  - `devoto` → `devoto_clerigo`, `devoto_druida`
-  - `mordida` → `mordida_gnoll`, `mordida_trog`
-  - `empunhadura_poderosa` → `empunhadura_poderosa` (o geral, mantém o id),
-    `empunhadura_poderosa_bugbear`, `empunhadura_poderosa_nezumi`
-  - `aumento_de_atributo` → `aumento_de_atributo_<classe>` (14 variantes)
-
-  **Migração:** `Poder.find("devoto")` → `Poder.find("devoto_clerigo")`. Para
-  listar todos os poderes de uma classe ou raça, filtre por `class_id` /
-  `origin_id` — ou pelo sufixo do id. As referências internas em
-  `classes.powers` e `racas.racial_abilities` foram atualizadas junto.
-
-### Adicionado
-
-- **Busca em linguagem natural.** A consulta passou a ser casada por token
-  (a frase exata continua sendo o tier mais forte), com lista explícita de
-  stopwords PT-BR e um **dicionário de sinônimos versionado**. Medido: as 15
-  perguntas de referência passaram de **1/15 para 13/15** quando enviadas
-  como o usuário escreveria.
-- **Interpretador determinístico** (`Knowledge.interpretQuestion`): roteia
-  "bônus de X" → `search_effects`, "como funciona X" → `search_rules`,
-  "o que <classe> ganha por nível" → `get_entity`, e assim por diante.
-  Versionado e sem LLM.
-- **Camada NL→tool no conjunto de avaliação** (`eval/cases/nl-eval.json`):
-  20 perguntas cruas, a rota que cada uma deve acionar e as entidades que a
-  rota precisa devolver — com relatório de recall por pergunta.
-- **Perguntas vagas, só medição** (`eval/cases/nl-vagas.json`, 21 perguntas,
-  `scripts/eval-nl-vagas.ts`) e o resumo da validação das Etapas 6 e 8
-  (`scripts/validate-etapa6-8.ts`, roteiro em
-  [docs/validacao-etapas-6-e-8.md](docs/validacao-etapas-6-e-8.md)).
-- **`searchEffects` com `offset`**, busca pelo `name` da entidade, tradução
-  dos `type` em inglês (`attack_improvement` → ataque) e filtro por
-  `classId`.
-- **`regra/penalidade_de_armadura`** — texto do livro (p. 153), tabela de
-  armaduras leves/pesadas e escudos, e as observações correlatas. Era a única
-  pergunta de referência sem resposta na base.
-- **Campos estruturados no payload** (`SearchResult.fields`) para 18 tipos de
-  entidade, curados e limitados, com `fields.truncated` anunciando todo corte.
-  Sem eles, 6 das 15 perguntas de referência não tinham resposta — o dado
-  estava no banco, mas não no payload.
-
 ### Corrigido
 
 - **13 habilidades de raça dos kobolds** apontavam para uma raça inexistente;
@@ -209,12 +223,14 @@ versionamento é semântico.
 - **O banco do pacote npm passou a ter o mesmo conteúdo do gem.** Os dois
   seeders divergiam: o artefato npm era construído lendo chaves que o JSON
   não tem (`category` em vez de `categoria`, `penalidade` em vez de
-  `penalidade_armadura`), e saía **mais pobre** que o banco do gem — sem
+  `penalidade_armadura`), e saía **mais pobre** que o banco do gem: sem
   categoria dos itens, sem penalidade e propriedades de armadura, sem campos
   de efeito de magia, com `applicable_to` vazio em melhorias e `devotos` `[]`
   em raças. Corrigido item a item (o seeder Ruby é a referência) e **trancado
   por um verificador de paridade no CI**, que compara todas as linhas de todas
   as tabelas dos dois bancos.
+- **`bin/build_db` lê o schema e o JSON como UTF-8**, independente do locale.
+  Com `LC_ALL=C` o build falhava nos arquivos com acento.
 - **Alvos de atributo passaram a ser simétricos.** O dado grava atributos em
   duas formas (nome completo: `carisma`; abreviatura: `car`), mas a comparação
   era estrita: `target: "Carisma"` não encontrava os itens com `attribute:
@@ -223,9 +239,9 @@ versionamento é semântico.
   `custo_adaptacao: 200` (preço de adaptação em T$) e `duracao_rodadas: 3`
   (duração) eram reportados com valor; agora são descartados como campos de
   contabilidade, como os demais preços e custos. O texto cru continua na
-  evidência — some o número, não a informação.
+  evidência: some o número, não a informação.
 
-### Limitações conhecidas (honestamente registradas)
+### Limitações conhecidas
 
 - `matchKind: "index"` é **inalcançável com os dados atuais**: nenhuma das
   43 entradas de índice ligadas a `regras`/`pericias`/`tabelas` tem termo
@@ -235,21 +251,14 @@ versionamento é semântico.
 - `sources.length > 1` é **inalcançável para `regras`/`pericias`/`tabelas`**
   (nenhum registro dessas tabelas tem mais de uma linha no índice remissivo).
 - A fixture #3 do SPEC §9 ("magias que mencionam Intimidação") tem **resultado
-  vazio** na base atual — é ausência de dado, não falha da API.
+  vazio** na base atual: é ausência de dado, não falha da API.
 - `get_entity` devolve o contrato `SearchResult` (id, tipo, nome, descrição,
-  fontes). Colunas mecânicas (dano, preço, peso, alcance) não são expostas:
-  isso exige uma nova função pública.
-- O pacote é **ESM-only**: `require("tormenta20")` lança
+  fontes, `fields` curados). Colunas mecânicas fora dos campos curados não são
+  expostas: isso exige uma nova função pública.
+- O pacote é **ESM-only**: `require("biblioteca-de-tanna-toh")` lança
   `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 - 918 das 2.085 entradas do índice remissivo (44%) são **órfãs** (sem registro
-  vinculado) — são elas que `search_rules` expõe como `indexOccurrences`.
-- **33 poderes têm id duplicado** (o mesmo id em poderes de classes/racas
-  diferentes: `aumento_de_atributo` em 14 classes, `devocao` em 4 raças,
-  `devoto` em clérigo e druida, `mordida` em gnoll e trog). Como o banco
-  guarda uma linha por id, o conteúdo de um dos arquivos é perdido e, em 4
-  casos, a citação fica contaminada — a linha cita páginas que pertencem a
-  outro poder de mesmo id. O `page` do JSON, por outro lado, bate com o
-  índice em todas as 1.121 entidades com página.
+  vinculado): são elas que `search_rules` expõe como `indexOccurrences`.
 - **Duas munições citadas por armas ainda não têm arquivo**: `dardos`
   (zarabatana; o pacote está só na descrição da arma: 20 dardos, T$ 2,
   0,5 espaço) e `acido` (recarga do sifão cáustico). `armas.ammunition`
@@ -261,15 +270,14 @@ versionamento é semântico.
 
 ### Notas de processo
 
-- **Este é o primeiro release do produto**, mesmo que o registry já tenha
-  `1.0.0`/`1.0.1`: as duas foram publicadas a partir de um commit que não é
-  ancestral do `main` e não contêm o Knowledge Engine, o servidor MCP, o bin
-  nem os novos `exports`. O próximo release é **2.0.0** — maior que a última
-  publicada e sinalizando a quebra dos ids de poder (que passam a ser únicos
-  por poder). Publicar "1.0.0" seria um no-op silencioso: os workflows de
-  publicação tratam versão já existente como "skip".
+- **Primeira publicação com o nome novo.** `biblioteca-de-tanna-toh` não tem
+  versão anterior no npm nem no RubyGems. A versão é **2.0.0** e não 1.0.0
+  porque este projeto continua a linha que, sob o nome `tormenta20`, chegou à
+  `1.0.1` (publicada de um commit que não é ancestral do `main`, sem o
+  Knowledge Engine, o servidor MCP nem os novos `exports`), e porque os ids de
+  poder únicos quebram compatibilidade.
 - O SDK do MCP adotado é a **linha v2** (`@modelcontextprotocol/server`), não o
-  `@modelcontextprotocol/sdk` v1 — a v1 virou linha de manutenção, tem 17
+  `@modelcontextprotocol/sdk` v1: a v1 virou linha de manutenção, tem 17
   dependências de runtime e não suporta a spec MCP 2026-07-28. A v2 traz 2
   dependências e serve também os clientes 2025.
 

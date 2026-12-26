@@ -16,39 +16,39 @@ rede: devolve dados com livro e página, e o host escolhe o modelo que vai inter
 ## Instalação
 
 O SDK do MCP é uma **peer dependency opcional** do pacote: a biblioteca de dados
-(`import { Magia } from "tormenta20"`) continua leve e instala sem ele. Quem quer o
+(`import { Magia } from "biblioteca-de-tanna-toh"`) continua leve e instala sem ele. Quem quer o
 servidor precisa instalar o peer explicitamente:
 
 ```bash
-npm install tormenta20 @modelcontextprotocol/server
+npm install biblioteca-de-tanna-toh @modelcontextprotocol/server
 ```
 
 Se você rodar o binário sem o peer, ele falha com uma mensagem clara e **não** com um
 stack trace de resolução de módulo:
 
 ```text
-tormenta20-mcp: o pacote "@modelcontextprotocol/server" não está instalado.
+tanna-toh-mcp: o pacote "@modelcontextprotocol/server" não está instalado.
 Instale-o para usar o servidor MCP: npm i @modelcontextprotocol/server
 ```
 
 Requisitos: **Node.js 20+** (o SDK MCP exige 20; a linha 18 está EOL).
 
-O binário `tormenta20-mcp` é declarado pelo pacote **`tormenta20`** (`package.json` →
-`bin`), não por um pacote próprio. Não existe pacote `tormenta20-mcp` na registry, então
-`npx -y tormenta20-mcp` sozinho não instala nada: o `npx` só encontra o bin depois que
-`tormenta20` está instalado no projeto (ou via `npm exec --package=tormenta20`).
+O binário `tanna-toh-mcp` é declarado pelo pacote **`biblioteca-de-tanna-toh`** (`package.json` →
+`bin`), não por um pacote próprio. Não existe pacote `tanna-toh-mcp` na registry, então
+`npx -y tanna-toh-mcp` sozinho não instala nada: o `npx` só encontra o bin depois que
+`biblioteca-de-tanna-toh` está instalado no projeto (ou via `npm exec --package=biblioteca-de-tanna-toh`).
 
 ## Uso
 
 ```bash
-# com tormenta20 + peer instalados no projeto
-npx tormenta20-mcp                      # banco distribuído com o pacote
-npx tormenta20-mcp --db ./minha-base.sqlite3
-npx tormenta20-mcp --help
-npx tormenta20-mcp --version
+# com biblioteca-de-tanna-toh + peer instalados no projeto
+npx tanna-toh-mcp                      # banco distribuído com o pacote
+npx tanna-toh-mcp --db ./minha-base.sqlite3
+npx tanna-toh-mcp --help
+npx tanna-toh-mcp --version
 
 # sem instalar nada no projeto (npm baixa os dois pacotes num diretório temporário)
-npm exec --yes --package=tormenta20 --package=@modelcontextprotocol/server -- tormenta20-mcp
+npm exec --yes --package=biblioteca-de-tanna-toh --package=@modelcontextprotocol/server -- tanna-toh-mcp
 ```
 
 ### Configuração de cliente
@@ -57,33 +57,33 @@ Claude Desktop (`claude_desktop_config.json`), VS Code e a maioria dos clientes 
 mesmo formato `mcpServers` com `command`/`args`/`env`. Exemplo completo em
 [`docs/examples/mcp-client-config.json`](examples/mcp-client-config.json).
 
-Com `tormenta20` e o peer instalados no projeto (o `npx` resolve o bin do próprio pacote):
+Com `biblioteca-de-tanna-toh` e o peer instalados no projeto (o `npx` resolve o bin do próprio pacote):
 
 ```json
 {
   "mcpServers": {
-    "tormenta20": {
+    "tanna-toh": {
       "command": "npx",
-      "args": ["tormenta20-mcp"]
+      "args": ["tanna-toh-mcp"]
     }
   }
 }
 ```
 
-Sem instalar nada no projeto (o `npm exec` baixa `tormenta20` + peer num diretório
+Sem instalar nada no projeto (o `npm exec` baixa `biblioteca-de-tanna-toh` + peer num diretório
 temporário e executa o bin de lá):
 
 ```json
 {
   "mcpServers": {
-    "tormenta20": {
+    "tanna-toh": {
       "command": "npx",
       "args": [
         "--yes",
-        "--package=tormenta20",
+        "--package=biblioteca-de-tanna-toh",
         "--package=@modelcontextprotocol/server",
         "--",
-        "tormenta20-mcp"
+        "tanna-toh-mcp"
       ]
     }
   }
@@ -96,9 +96,9 @@ Variante com caminho absoluto (a mais confiável para clientes desktop — o Cla
 ```json
 {
   "mcpServers": {
-    "tormenta20": {
+    "tanna-toh": {
       "command": "node",
-      "args": ["/caminho/absoluto/node_modules/tormenta20/dist/mcp/cli.js"],
+      "args": ["/caminho/absoluto/node_modules/biblioteca-de-tanna-toh/dist/mcp/cli.js"],
       "env": { "TORMENTA20_DB_MODE": "built_in" }
     }
   }
@@ -110,9 +110,9 @@ Para usar outra cópia do banco:
 ```json
 {
   "mcpServers": {
-    "tormenta20": {
+    "tanna-toh": {
       "command": "node",
-      "args": ["/caminho/absoluto/node_modules/tormenta20/dist/mcp/cli.js"],
+      "args": ["/caminho/absoluto/node_modules/biblioteca-de-tanna-toh/dist/mcp/cli.js"],
       "env": {
         "TORMENTA20_DB_MODE": "path",
         "TORMENTA20_DB_PATH": "/caminho/absoluto/db/tormenta20.sqlite3"
@@ -139,8 +139,8 @@ arquivo regular, ser legível e começar com os magic bytes `SQLite format 3\0`.
 falha gera uma mensagem em PT-BR no stderr e `exit 1` — nunca um stack trace.
 
 ```text
-tormenta20-mcp: banco de dados não encontrado: /nope/xyz.db
-tormenta20-mcp: o arquivo não é um banco SQLite válido: /caminho/package.json
+tanna-toh-mcp: banco de dados não encontrado: /nope/xyz.db
+tanna-toh-mcp: o arquivo não é um banco SQLite válido: /caminho/package.json
 ```
 
 ## Ferramentas
@@ -346,7 +346,7 @@ recusada pelo SDK antes do handler — a mensagem nesse caso vem do validador do
 Uma linha na inicialização, em stderr:
 
 ```text
-[tormenta20-mcp] tormenta20 1.2.3 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
+[tanna-toh-mcp] tormenta20 1.2.3 | banco: /…/db/tormenta20.sqlite3 (modo: built_in)
 ```
 
 Se o arquivo do banco for mais antigo que o pacote, um aviso é impresso. Isso importa porque
@@ -356,10 +356,10 @@ o servidor — não há hot-swap.
 
 ## Limitações conhecidas
 
-- **O pacote é ESM-only.** `require("tormenta20")` em CommonJS lança
+- **O pacote é ESM-only.** `require("biblioteca-de-tanna-toh")` em CommonJS lança
   `ERR_PACKAGE_PATH_NOT_EXPORTED`: o mapa `exports` do `package.json` só declara a condição
-  `import` (nenhum subpath tem `require`). Use `import` — ou `await import("tormenta20")`
-  dentro de um arquivo CommonJS. O binário `tormenta20-mcp` não é afetado: ele é executado
+  `import` (nenhum subpath tem `require`). Use `import` — ou `await import("biblioteca-de-tanna-toh")`
+  dentro de um arquivo CommonJS. O binário `tanna-toh-mcp` não é afetado: ele é executado
   pelo Node, não importado pelo seu código.
 - **O servidor não chama LLM.** Ele entrega dados e ferramentas; o host escolhe o modelo.
   Isso o mantém agnóstico de provedor.
@@ -392,7 +392,7 @@ o servidor — não há hot-swap.
 ### Embutir o servidor num host maior
 
 ```ts
-import { createMcpServer } from "tormenta20/mcp"
+import { createMcpServer } from "biblioteca-de-tanna-toh/mcp"
 
 const server = createMcpServer()      // McpServer com as 4 tools, sem transporte
 await server.connect(transport)       // você escolhe o transporte
@@ -400,11 +400,11 @@ await server.connect(transport)       // você escolhe o transporte
 
 ### Usar o contrato sem MCP (agente in-process)
 
-`tormenta20/mcp/tools` é a camada pura: validação de argumentos + serialização do envelope,
+`biblioteca-de-tanna-toh/mcp/tools` é a camada pura: validação de argumentos + serialização do envelope,
 **sem** importar o SDK. Não precisa do peer instalado.
 
 ```ts
-import { callTool, TOOL_DEFINITIONS } from "tormenta20/mcp/tools"
+import { callTool, TOOL_DEFINITIONS } from "biblioteca-de-tanna-toh/mcp/tools"
 
 const result = await callTool("search_effects", { target: "Intimidação", limit: 5 })
 const payload = JSON.parse(result.content[0].text)
@@ -419,7 +419,7 @@ Para um agente que já roda em processo Node, nem isso é necessário — `Knowl
 resposta, sem envelope:
 
 ```ts
-import { Knowledge } from "tormenta20"
+import { Knowledge } from "biblioteca-de-tanna-toh"
 
 Knowledge.searchKnowledge({ query: "intimidação" })
 Knowledge.searchEffects({ target: "Intimidação", operation: "bonus" })
