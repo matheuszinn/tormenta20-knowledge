@@ -692,7 +692,7 @@ Execução real em 2026-10-21 (`npx tsx scripts/validate-etapa2.ts`):
 |---|---|---|---|
 | 1 | Itens com bônus em Intimidação | `itens`: `bandana` (p. 165; `matchedBy=description,effect`; `effects: { bonus_intimidacao: 1 }`). Menção incidental (`rinoceronte`, "chifre intimidador") não casa com `intimidacao`. | coberto |
 | 2 | Poderes que melhoram Intimidação | 18 poderes, incluindo `voz_poderosa`, `autoridade_eclesiastica`, `integrante_de_guilda`, `olhos_vermelhos`. Nenhuma magia vazou. | coberto |
-| 3 | Magias que mencionam Intimidação | **0** — nenhuma magia do DB atual contém "Intimidação" em `description`/`effects`/`enhancements`. Não é falha da API: é ausência de dado na base. | coberto (base vazia) |
+| 3 | Magias que mencionam Intimidação | **4** (2026-12-26): `voz_da_razao`, `paixao_de_marah`, `toque_de_megalokk`, `distracao_fugaz`, todas de Deuses de Arton. Na base da Etapa 2 eram **0** (ausência de dado, não falha da API). | coberto |
 | 4 | Onde a regra de Intimidação é explicada | `pericias/intimidacao` (p. 126; `matchedBy=name,description,effect,structured,index`) | coberto |
 | 5 | Efeitos com +2 ou mais | Aproximação lexical: 7 resultados de `intimidacao` têm valor numérico ≥ 2 em `effects`/`efeito`/`properties` (`macabra`, `macabro`, `materia_vermelha`, `autoridade_eclesiastica`, `envolto_em_misterio`, `integrante_de_guilda`, `voz_poderosa`). Classificar bônus **por alvo** é Etapa 4. | parcial |
 | 6 | Nome exato "Adaga" | `searchKnowledge({query:"Adaga", types:["arma"], limit:1})` → `armas/adaga` p. 152; `getEntity` confirma. Sem `limit`, `mordida_do_diabo` aparece abaixo (match de descrição, tier inferior). | coberto |
@@ -753,7 +753,7 @@ Execução real em 2026-10-21 (`npx tsx scripts/validate-etapa2.ts`):
     `SearchResult.type`; `criatura`/`npc` continuam reservados e sem tabela.
 15. **Sem `score`/`evidence`.** A Etapa 2 preenche apenas `matchedBy`
     (ordem fixa: `name`, `description`, `effect`, `structured`, `index`).
-16. **Fixture #3 é vazia na base atual; fixture #5 é parcial.** Registrado
+16. **Fixture #3 era vazia na base da Etapa 2 (hoje tem 4 magias); fixture #5 é parcial.** Registrado
     aqui em vez de fabricar resultados ou declarar cobertura total. O script
     falha se uma fixture esperada sumir, mas aceita explicitamente esses dois
     casos documentados.

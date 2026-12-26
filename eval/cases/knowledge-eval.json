@@ -246,7 +246,7 @@
           ]
         }
       },
-      "notes": "Só duas magias citam a perícia, e nenhuma a melhora: `paixao_de_marah` a exclui do bônus e `distracao_fugaz` impõe –5 em Intimidação num aprimoramento. Era um caso de vazio honesto (zero magias) antes da mescla com o upstream; o vazio continua coberto por `s9-10-termo-inexistente`. Em 2026-12-26 entraram `voz_da_razao` (+5 em Intimidação) e `toque_de_megalokk` (+5 em Intimidação, –5 nas demais perícias de Carisma), magias de Deuses de Arton p. 65 que faltavam na base. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
+      "notes": "Quatro magias citam a perícia, e só duas a melhoram: `voz_da_razao` (+5 em Intimidação) e `toque_de_megalokk` (+5 em Intimidação, –5 nas demais perícias de Carisma), de Deuses de Arton p. 65, que entraram na base em 2026-12-26. `paixao_de_marah` exclui Intimidação do bônus e `distracao_fugaz` impõe –5 em Intimidação num aprimoramento. Era um caso de vazio honesto (zero magias) antes da mescla com o upstream e tinha duas magias até 2026-12-26; o vazio continua coberto por `s9-10-termo-inexistente`. Expectativa alterada depois da revisão: precisa de nova conferência do mantenedor."
     },
     {
       "id": "s9-4-regra-intimidacao-pericia",
