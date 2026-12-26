@@ -55,8 +55,8 @@ npx tormenta20-rest --version
 | `TORMENTA20_DB_MODE` | `built_in` (padrão), `path` | `built_in` usa o banco distribuído com o pacote; `path` lê `TORMENTA20_DB_PATH` |
 | `TORMENTA20_DB_PATH` | caminho absoluto | obrigatório quando o modo é `path` |
 
-`create_on_build` (o modo que abre o banco **gravável**, usado pelo seeder) é **recusado**:
-o servidor sai com erro em stderr. Valores vazios são tratados como ausentes.
+`create_on_build` foi **removido no 2.0.0** (abria o banco gravável): o servidor sai com
+erro em stderr, com a mesma mensagem da biblioteca. Valores vazios são tratados como ausentes.
 
 ### Opção `--db`
 
@@ -358,7 +358,8 @@ O binário já faz isso ao receber `SIGINT`/`SIGTERM`.
   apenas `query`, `target`, `types`/`entityTypes`, `limit`, `bookIds`, `verbose` etc., e a
   query vai por binding parametrizado (nenhuma interpolação em SQL).
 - O caminho do banco só vem do CLI (`--db`) ou do ambiente — nunca de uma requisição.
-- O servidor não escreve no banco: o modo `create_on_build` é recusado na inicialização.
+- O servidor não escreve no banco: a conexão é sempre somente leitura, e o modo removido
+  `create_on_build` é recusado na inicialização.
 - O bind padrão é **loopback** (`127.0.0.1`). Expor na rede é uma decisão explícita
   (`--host 0.0.0.0`) e deve vir acompanhada de autenticação/proxy — veja as limitações.
 - Nenhum stack trace chega ao cliente. Erros inesperados viram `500` genérico; o detalhe

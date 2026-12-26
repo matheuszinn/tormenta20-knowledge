@@ -30,6 +30,21 @@ describe("database", () => {
     expect(database.mode).toBe("built_in")
   })
 
+  it("recusa o modo removido create_on_build com erro claro", () => {
+    process.env.TORMENTA20_DB_MODE = "create_on_build"
+    try {
+      expect(() => database.mode).toThrow('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
+      expect(() => database.db).toThrow(/npm run seed/)
+      expect(database.connected).toBe(false)
+    } finally {
+      delete process.env.TORMENTA20_DB_MODE
+    }
+  })
+
+  it("abre o banco só para leitura", () => {
+    expect(database.db.readonly).toBe(true)
+  })
+
   it("uses TORMENTA20_DB_MODE env var", () => {
     process.env.TORMENTA20_DB_MODE = "path"
     expect(database.mode).toBe("path")

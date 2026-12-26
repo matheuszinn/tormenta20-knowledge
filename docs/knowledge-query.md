@@ -1550,9 +1550,12 @@ nos efeitos). **`get_entity`**: `{ found: true, entity }` ou
     disso, `TORMENTA20_DB_MODE=path` **e** `TORMENTA20_DB_PATH` são aplicados
     juntos (só a variável de caminho não basta: `database.ts` resolve o padrão
     relativo à raiz do pacote) e a biblioteca é importada dinamicamente depois.
-17. **Modo gravável é recusado.** `TORMENTA20_DB_MODE=create_on_build` abre o
+17. **Modo gravável é recusado.** `TORMENTA20_DB_MODE=create_on_build` abria o
     banco para escrita; o servidor é somente leitura por definição e sai com
-    erro em vez de abrir um handle gravável (amendment 4 §6).
+    erro em vez de abrir um handle gravável (amendment 4 §6). Na Etapa B da
+    revisão de integrações o modo foi removido da biblioteca (gem e npm): ele
+    agora é erro em qualquer lugar, e a conexão da biblioteca é sempre
+    somente leitura.
 18. **Valores de ambiente vazios são tratados como ausentes.** Hosts costumam
     repassar o bloco `env` inteiro com strings vazias; sem isso,
     `TORMENTA20_DB_MODE=""` viraria um modo inválido (`database.mode` usa

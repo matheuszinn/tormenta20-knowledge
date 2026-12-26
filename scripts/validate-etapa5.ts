@@ -728,8 +728,8 @@ async function fixtureDbOption(): Promise<void> {
 
   const writable = await runCli([], [], undefined, { TORMENTA20_DB_MODE: "create_on_build" })
   check(
-    'modo gravável (create_on_build) é recusado',
-    writable.code !== 0 && writable.stderr.includes("somente leitura")
+    'modo removido (create_on_build) é recusado',
+    writable.code !== 0 && writable.stderr.includes('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
   )
 
   const noPath = await runCli([], [], undefined, { TORMENTA20_DB_MODE: "path" })

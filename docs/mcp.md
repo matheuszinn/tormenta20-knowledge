@@ -129,8 +129,8 @@ Para usar outra cópia do banco:
 | `TORMENTA20_DB_MODE` | `built_in` (padrão), `path` | `built_in` usa o banco distribuído com o pacote; `path` lê `TORMENTA20_DB_PATH` |
 | `TORMENTA20_DB_PATH` | caminho absoluto | obrigatório quando o modo é `path` |
 
-`create_on_build` (o modo que abre o banco **gravável**, usado pelo seeder) é
-**recusado**: o servidor sai com erro em stderr. Valores vazios são tratados como ausentes.
+`create_on_build` foi **removido no 2.0.0** (abria o banco gravável): o servidor sai com
+erro em stderr, com a mesma mensagem da biblioteca. Valores vazios são tratados como ausentes.
 
 ### Opção `--db`
 
@@ -329,7 +329,8 @@ recusada pelo SDK antes do handler — a mensagem nesse caso vem do validador do
   (nenhuma interpolação em SQL).
 - O caminho do banco só vem do CLI (`--db`) ou do ambiente do host — nunca de um argumento
   de ferramenta.
-- O servidor não escreve no banco: o modo `create_on_build` é recusado na inicialização.
+- O servidor não escreve no banco: a conexão é sempre somente leitura, e o modo removido
+  `create_on_build` é recusado na inicialização.
 - stdout é exclusivamente protocolo JSON-RPC; qualquer log vai para stderr.
 
 ## Logs

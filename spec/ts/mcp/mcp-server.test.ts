@@ -1005,7 +1005,7 @@ describe("opção --db e modo do banco", () => {
   )
 
   it(
-    'recusa o modo gravável TORMENTA20_DB_MODE="create_on_build"',
+    'recusa o modo removido TORMENTA20_DB_MODE="create_on_build"',
     async () => {
       const child = spawn(process.execPath, ["--import", "tsx", CLI_SOURCE], {
         cwd: REPO_ROOT,
@@ -1019,8 +1019,7 @@ describe("opção --db e modo do banco", () => {
       })
       const code = await new Promise<number | null>((resolveExit) => child.on("exit", resolveExit))
       expect(code).not.toBe(0)
-      expect(stderr).toContain("create_on_build")
-      expect(stderr).toContain("somente leitura")
+      expect(stderr).toContain('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
     },
     30_000
   )

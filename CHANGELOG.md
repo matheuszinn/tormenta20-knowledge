@@ -109,10 +109,12 @@ versionamento é semântico.
   levanta `Tormenta20::DatabaseMissingError` ("banco não encontrado em
   <caminho>; rode `bundle exec rake build_db`") em qualquer modo, em vez de
   recriar o banco em runtime.
-- **Gem: `TORMENTA20_DB_MODE=create_on_build` foi removido.** Ele levanta
-  `ArgumentError` dizendo para usar `built_in` (padrão) ou `path` com
-  `TORMENTA20_DB_PATH`. O pacote npm não muda: lá o modo continua existindo
-  e o MCP/REST já o recusavam.
+- **`TORMENTA20_DB_MODE=create_on_build` foi removido (gem e npm).** No gem
+  levanta `ArgumentError`; no npm, `database.mode`/`database.db` lançam
+  `Error`. A mensagem diz para usar `built_in` (padrão) ou `path` com
+  `TORMENTA20_DB_PATH`. No npm a conexão passa a ser sempre somente leitura
+  (o modo abria o banco gravável, em WAL) e `database.schemaPath` saiu. Os
+  CLIs MCP e REST, que já recusavam o modo, usam a mesma mensagem.
 - **Gem: `Tormenta20::Database.reset` foi removido.** Ele apagava o banco e o
   recriava pelo seeder de runtime, que não existe mais.
 - **`Melhoria.effects` mudou de forma.** O objeto que ele devolvia está em

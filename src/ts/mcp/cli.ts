@@ -21,6 +21,9 @@ import { accessSync, closeSync, constants, openSync, readFileSync, readSync, sta
 import type { Stats } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+// Only a string constant: database.ts reads the environment lazily, so this
+// static import does not open the database before the CLI configures it.
+import { REMOVED_CREATE_ON_BUILD } from "../database.js"
 
 const PROGRAM = "tormenta20-mcp"
 
@@ -209,16 +212,13 @@ function normalizeEnvironment(): void {
 /**
  * Resolves and validates the database target from `--db` / the environment.
  *
- * `create_on_build` opens the database **writable**; this server is read-only by
- * definition, so that mode is refused instead of silently opening a write
- * handle (amendment 4 §6).
+ * `create_on_build` was removed in 2.0.0 (it opened the database writable);
+ * the server refuses it up front with the same message as the library.
  */
 function resolveDbTarget(options: CliOptions): DbTarget {
   const mode = process.env["TORMENTA20_DB_MODE"]
   if (mode === "create_on_build") {
-    fatal(
-      'o modo TORMENTA20_DB_MODE="create_on_build" abre o banco para escrita e não é permitido no servidor MCP (somente leitura).'
-    )
+    fatal(REMOVED_CREATE_ON_BUILD)
   }
 
   if (options.db !== undefined) {

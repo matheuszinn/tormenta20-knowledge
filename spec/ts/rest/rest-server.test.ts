@@ -86,12 +86,13 @@ function spawnRest(args: string[]): SpawnedRest {
 /** Runs the CLI to completion (for --help, --version and fatal paths). */
 function runCli(
   args: string[],
-  timeoutMs = 20_000
+  timeoutMs = 20_000,
+  extraEnv: NodeJS.ProcessEnv = {}
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolveRun, rejectRun) => {
     const child = spawn(process.execPath, ["--import", "tsx", CLI_SOURCE, ...args], {
       cwd: REPO_ROOT,
-      env: cleanEnv(),
+      env: { ...cleanEnv(), ...extraEnv },
       stdio: ["ignore", "pipe", "pipe"],
     })
     let stdout = ""
@@ -459,6 +460,13 @@ describe("semântica de erro e status", () => {
 // ── 7. CLI ────────────────────────────────────────────────────────────────────
 
 describe("CLI `tormenta20-rest`", () => {
+  it('recusa o modo removido TORMENTA20_DB_MODE="create_on_build"', async () => {
+    const result = await runCli([], 20_000, { TORMENTA20_DB_MODE: "create_on_build" })
+    expect(result.code).not.toBe(0)
+    expect(result.stderr).toContain('TORMENTA20_DB_MODE="create_on_build" foi removido no 2.0.0')
+    expect(result.stdout).toBe("")
+  })
+
   it("--db com caminho inexistente sai != 0, mensagem clara em stderr e sem stack trace", async () => {
     const result = await runCli(["--db", resolve(REPO_ROOT, "db/nao-existe.sqlite3")])
     expect(result.code).not.toBe(0)
