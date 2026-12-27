@@ -191,6 +191,7 @@ curl -X POST http://127.0.0.1:3000/v1/effects/search \
   "query": "Intimidação",
   "total": 1,
   "returned": 1,
+  "keyAttribute": { "target": "carisma", "name": "Carisma" },
   "results": [
     {
       "id": "bandana",
@@ -209,7 +210,8 @@ curl -X POST http://127.0.0.1:3000/v1/effects/search \
           "operation": "bonus",
           "target": "intimidacao"
         }
-      ]
+      ],
+      "situational": null
     }
   ]
 }
@@ -219,6 +221,25 @@ curl -X POST http://127.0.0.1:3000/v1/effects/search \
 `text_match` (menção em prosa) ou `unclassified` (relação possível, não classificável).
 `value` só existe quando o número é extraível de um campo de dado — **nunca** infira `+N`
 de um item sem `value`.
+
+O argumento opcional `character` (`{ raca?, divindade?, nivel?, classes?: [{ id, nivel }] }`,
+ids da base, níveis inteiros de 1 a 20) anota cada resultado sem filtrar — a lista e `total`
+são os mesmos sem ele:
+
+```bash
+curl -X POST http://127.0.0.1:3000/v1/effects/search \
+  -H 'Content-Type: application/json' \
+  -d '{"target":"Enganação","character":{"raca":"hynne","classes":[{"id":"ladino","nivel":5}]}}'
+```
+
+- `eligibility`: `cumpre`, `nao_cumpre` ou `nao_classificado` (há requisito que o dado não
+  permite verificar; nunca trate como `cumpre`).
+- `unmetRequirements`: lista de `{ estado, motivo }`; com `verbose: true`, também `requisito`.
+
+Com ou sem `character`, todo resultado traz `situational` (`true` = condicional, ver
+`condition`; `false` = fixo; `null` = não revisado), e as habilidades raciais trazem
+`grantedBy`. Quando `target` é uma perícia, o envelope traz `keyAttribute`. Um `character`
+malformado ou com id desconhecido responde `400` `INVALID_INPUT`.
 
 ### `POST /v1/rules/search` — `search_rules`
 

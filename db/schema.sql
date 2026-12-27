@@ -587,6 +587,20 @@ BEGIN
 END;
 
 -- -----------------------------------------------------------------------------
+-- REVISÃO DE BÔNUS (fixo/situacional por alvo)
+-- Metadado: diz, para um alvo (perícia ou atributo), se o bônus que um registro
+-- dá a ele é fixo ou situacional. Sem linha = ainda não revisado.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS revisao_bonus (
+  alvo TEXT NOT NULL,          -- slug do alvo (enganacao, carisma…), = arquivo
+  tabela TEXT NOT NULL,
+  registro_id TEXT NOT NULL,
+  situacional INTEGER NOT NULL CHECK(situacional IN (0,1)),
+  condicao TEXT,               -- obrigatória quando situacional = 1
+  PRIMARY KEY (alvo, tabela, registro_id)
+);
+
+-- -----------------------------------------------------------------------------
 -- ITENS MÁGICOS - POÇÕES (Potions, Oils and Grenades)
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS pocoes (

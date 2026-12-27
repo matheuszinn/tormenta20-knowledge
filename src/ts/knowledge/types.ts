@@ -189,3 +189,38 @@ export interface GetEntityOptions {
   id: string;
   type?: EntityType;
 }
+
+/** One class of a character; `id` as in `classes`/`classes_variantes`. */
+export interface CharacterClass {
+  id: string;
+  nivel: number;
+}
+
+/** What is known about a character. Every field is optional. */
+export interface CharacterProfile {
+  raca?: string;
+  divindade?: string;
+  /** Character level; when omitted, the sum of `classes[].nivel`. */
+  nivel?: number;
+  classes?: CharacterClass[];
+}
+
+export type Eligibility = "cumpre" | "nao_cumpre" | "nao_classificado";
+
+export interface UnmetRequirement {
+  /**
+   * The requirement as found in the data (typed object or string). Gates that
+   * come from a column are wrapped: `{ racas }`, `{ class_id }`, `{ deities }`,
+   * `{ origin_id }`, `{ distincao_id }`.
+   */
+  requisito: unknown;
+  /** `"nao_cumpre"` or `"nao_classificado"`. */
+  estado: Exclude<Eligibility, "cumpre">;
+  /** Human-readable reason, in Portuguese. */
+  motivo: string;
+}
+
+export interface EligibilityResult {
+  eligibility: Eligibility;
+  unmetRequirements: UnmetRequirement[];
+}

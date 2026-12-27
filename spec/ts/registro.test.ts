@@ -28,7 +28,7 @@ const ROOT = join(__dirname, "../..")
 const JSON_DIR = join(ROOT, "src/json")
 
 /** Tabelas do schema que são metadados e não entram no registro. */
-const METADADOS = new Set(["indice_remissivo", "livros"])
+const METADADOS = new Set(["indice_remissivo", "livros", "revisao_bonus"])
 
 /**
  * Todo `EntityType` com tabela. O tipo do objeto faz o `tsc -p
@@ -134,9 +134,9 @@ describe("registro de tabelas", () => {
     })
 
     it("toda pasta com JSON é de uma tabela do registro ou está listada como exceção", () => {
-      // indice_remissivo e livros: metadados. equipamentos/municoes: nenhum
+      // indice_remissivo, livros e revisao_bonus: metadados. equipamentos/municoes: nenhum
       // seeder lê ainda (PASTAS_NAO_LIDAS_A_DECIDIR em seeder_cobertura_pastas).
-      const excecoes = new Set(["indice_remissivo", "livros", "equipamentos/municoes"])
+      const excecoes = new Set(["indice_remissivo", "livros", "revisao_bonus", "equipamentos/municoes"])
       const dono = (pasta: string): boolean =>
         REGISTRO.some((e) => pasta === e.pasta || (e.recursiva && pasta.startsWith(`${e.pasta}/`)))
       const orfas = pastasComJson().filter((p) => !excecoes.has(p) && !dono(p))

@@ -1,0 +1,30 @@
+{
+  "aliases": {
+    "character_level": "character_lvl",
+    "lvl_de_personagem": "character_lvl",
+    "level": "character_lvl",
+    "trained_skill": "skill_training",
+    "skill_teste": "skill_test",
+    "fearute_actived": "feature_actived",
+    "fearute_use_time": "feature_use_time",
+    "range_terget": "range_target",
+    "ennemy_range": "enemy_range",
+    "terget_codition": "target_condition",
+    "target_condition_type": "target_condition",
+    "codition": "condition",
+    "codition_effect": "condition_effect",
+    "manouver": "maneuver",
+    "manouver_attack": "maneuver_attack",
+    "execute_manouver": "execute_maneuver",
+    "free_moviment": "free_movement",
+    "moviment_type": "movement_type",
+    "fisrt_round": "first_round",
+    "targed_life": "target_life",
+    "terrain type": "terrain_type",
+    "under condition": "under_condition",
+    "critical strike": "critical_strike"
+  },
+  "nivelDeClasse": {
+    "padrao": "^(\\d+)º nível de (.+)$"
+  }
+}

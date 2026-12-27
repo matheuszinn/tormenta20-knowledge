@@ -133,6 +133,7 @@ describe("tools/list", () => {
     const searchEffectsSchema = byName.get("search_effects")!.inputSchema as any
     expect(Object.keys(searchEffectsSchema.properties).sort()).toEqual([
       "bookIds",
+      "character",
       "classId",
       "entityTypes",
       "limit",
@@ -771,7 +772,7 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
 
   it("search_effects: chaves exatas do resultado", async () => {
     const payload = (await call(client, "search_effects", { target: "Intimidação", limit: 1 })).json<any>()
-    expect(Object.keys(payload).sort()).toEqual(["query", "results", "returned", "total"])
+    expect(Object.keys(payload).sort()).toEqual(["keyAttribute", "query", "results", "returned", "total"])
     const keys = Object.keys(payload.results[0]).sort()
     expect(keys).toEqual([
       "description",
@@ -781,6 +782,7 @@ describe("envelope dourado (contrato congelado para a Etapa 6)", () => {
       "id",
       "matchedBy",
       "name",
+      "situational",
       "sources",
       "type",
     ])

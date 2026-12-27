@@ -12,7 +12,7 @@
  * This module must not import `@modelcontextprotocol/*`.
  */
 
-import type { EntityType, RuleEntityType } from "../knowledge/index.js"
+import type { CharacterClass, CharacterProfile, EntityType, RuleEntityType } from "../knowledge/index.js"
 import { TIPOS_COM_TABELA } from "../registro.js"
 
 /**
@@ -154,6 +154,71 @@ export function optionalEnum<T extends string>(
     )
   }
   return value as T
+}
+
+// ── Character ─────────────────────────────────────────────────────────────────
+
+const CHARACTER_KEYS = ["raca", "divindade", "nivel", "classes"]
+const CHARACTER_CLASS_KEYS = ["id", "nivel"]
+const CHARACTER_HINT =
+  'Exemplo: {"raca": "hynne", "divindade": "khalmyr", "nivel": 5, "classes": [{"id": "ladino", "nivel": 5}]}.'
+
+function characterRecord(
+  value: unknown,
+  field: string,
+  allowed: readonly string[]
+): Record<string, unknown> {
+  if (!isRecord(value)) {
+    throw new InvalidInputError(`"${field}" precisa ser um objeto.`, CHARACTER_HINT)
+  }
+  const extra = Object.keys(value).find((key) => !allowed.includes(key))
+  if (extra !== undefined) {
+    throw new InvalidInputError(
+      `Campo desconhecido em "${field}": ${JSON.stringify(extra)}.`,
+      `Campos aceitos: ${joinList(allowed)}.`
+    )
+  }
+  return value
+}
+
+function characterId(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new InvalidInputError(`"${field}" precisa ser um identificador em texto.`, CHARACTER_HINT)
+  }
+  return value
+}
+
+function characterLevel(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 20) {
+    throw new InvalidInputError(`"${field}" precisa ser um número inteiro entre 1 e 20.`, CHARACTER_HINT)
+  }
+  return value
+}
+
+/**
+ * Validates the shape of `character` (`search_effects`). Whether the ids exist
+ * in the base is checked by the library.
+ */
+export function optionalCharacter(value: unknown, field = "character"): CharacterProfile | undefined {
+  if (value === undefined) return undefined
+  const { raca, divindade, nivel, classes } = characterRecord(value, field, CHARACTER_KEYS)
+  const character: CharacterProfile = {}
+  if (raca !== undefined) character.raca = characterId(raca, `${field}.raca`)
+  if (divindade !== undefined) character.divindade = characterId(divindade, `${field}.divindade`)
+  if (nivel !== undefined) character.nivel = characterLevel(nivel, `${field}.nivel`)
+  if (classes !== undefined) {
+    if (!Array.isArray(classes)) {
+      throw new InvalidInputError(`"${field}.classes" precisa ser uma lista de { id, nivel }.`, CHARACTER_HINT)
+    }
+    character.classes = classes.map((entry): CharacterClass => {
+      const item = characterRecord(entry, `${field}.classes[]`, CHARACTER_CLASS_KEYS)
+      return {
+        id: characterId(item["id"], `${field}.classes[].id`),
+        nivel: characterLevel(item["nivel"], `${field}.classes[].nivel`),
+      }
+    })
+  }
+  return character
 }
 
 // ── Lists of entity types ─────────────────────────────────────────────────────

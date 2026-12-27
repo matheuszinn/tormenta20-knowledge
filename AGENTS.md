@@ -130,6 +130,7 @@ eval scripts and the suites).
 | `tabelas/` | English (`id`, `name`, `description`, `headers`, `rows`, `page`, `livro_id`) | `headers`/`rows` are simple arrays |
 | `livros/` | Portuguese (`id`, `nome`, `nome_curto`) | DB column names match |
 | `indice_remissivo/<livro_id>.json` | Portuguese (`termo`, `pagina`, `tabela`, `registro_id`) — entry-level | DB column names match |
+| `revisao_bonus/<alvo>.json` | Portuguese (`tabela`, `registro_id`, `situacional`, `condicao`) — list of entries | File name is the `alvo`; DB column names match |
 
 **Bottom line: when adding a new file, copy the structure of an existing sibling from the basic book.** When in doubt, run `grep -l "your_key" src/json/<dir>/` and copy the pattern. Do not invent a new convention for an existing directory.
 
@@ -156,7 +157,7 @@ Known translation sites (TS seeder):
 - `armaduras`/`escudos`: `preco`→`price`, `bonus_defesa`→`defense_bonus`, `penalidade_armadura`→`armor_penalty`, `espacos`→`weight`, `habilidades`→`properties`
 - `itens`: `preco`→`price`, `espacos`→`weight`, `category`/`categoria`→`category`, `efeito`→`effects` (Round 1; antes só `effects`)
 - `melhorias`, `encantamentos`, `acessorios_magicos`: `efeito`→`efeito`, `effects`→`effects` (duas colunas, nunca mescladas)
-- `poderes`: `requirements`→`prerequisites`, plus `type` is set per-directory (`PODER_DIR_TYPE_MAP`)
+- `poderes`: `requirements`→`prerequisites`, plus `type` is set per-directory (`PODER_DIR_TYPE_MAP`); typed requirement `type`s are normalized by both seeders from `src/schema/prerequisitos.json` (aliases → canonical name; a `character_lvl` whose note names a class → `class_lvl`), the JSON keeps its original spelling
 - `magias`: `resistance`→split into `resistance_effect`/`resistance_skill`, `target` flattened into `target_amount`/`target_up_to`/`target_type`, `effect_details.other_details`→`effect_other_details`, `effect_details.dimension`→`effect_dimension` (Round 3; antes `effect_dimention`)
 
 **Multi-fonte**: cada entity pode aparecer em múltiplas páginas no `indice_remissivo` (mesmo `(tabela, registro_id)`). `bookReference()` (singular) retorna a primeira; `bookReferences()` (plural, Round 3) retorna `BookReference[]` ordenado por `(livro_id, pagina)`. Exemplo: `melhorias.espinhosa` aparece em `ameacas_de_arton` p401 **e** `t20_eja` p171.
@@ -215,6 +216,7 @@ Subpath exports (ESM-only, `exports` map in `package.json`): `biblioteca-de-tann
 - **`src/json/regras/*.json`** — rule entries. Shape: `{ id, name, description, page?, livro_id?, ...free-form }`. Free-form keys collapse into the `regra.data` JSON column (`seeder.ts:326`). Each rule has its own internal schema (e.g. `alcances.json` uses `categorias[]`, `critico.json` uses `margens[]/multiplicadores[]`). No per-rule JSON Schema. The TS/Ruby `Regra.data` getter just returns the blob.
 - **`src/json/tabelas/*.json`** — generic `headers[]/rows[]` tables.
 - **`src/json/indice_remissivo/<livro_id>.json`** — remissive index entries. File name **is** the `livro_id`. Each entry is `{ termo, pagina, tabela?, registro_id? }`. Without an entry, `bookReference()` returns `null` even if the entity exists.
+- **`src/json/revisao_bonus/<alvo>.json`** — review metadata: is the bonus a record gives to `alvo` (a pericia or attribute slug) fixed or situational. File name **is** the `alvo`. Each entry is `{ tabela, registro_id, situacional, condicao? }`; both seeders refuse a situational entry without `condicao` and a `registro_id` that does not exist in `tabela`. No entry means not reviewed.
 - **`src/json/livros/*.json`** — book registry (`id`, `nome`, `nome_curto`). The DB columns are Portuguese, the JSON keys are Portuguese to match.
 - `books/` — source PDFs for extraction work. Not consumed at runtime.
 

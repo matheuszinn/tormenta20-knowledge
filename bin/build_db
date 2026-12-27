@@ -21,6 +21,7 @@ DB_PATH = if ENV["TORMENTA20_DB_PATH"] && !ENV["TORMENTA20_DB_PATH"].empty?
           end
 SCHEMA_PATH = File.expand_path("../db/schema.sql", __dir__)
 JSON_BASE_PATH = File.expand_path("../src/json", __dir__)
+PREREQUISITOS_PATH = File.expand_path("../src/schema/prerequisitos.json", __dir__)
 
 def main
   check_no_needs_review!
@@ -69,6 +70,7 @@ def main
   seed_tabelas(db)
   fill_leftovers(db)
   seed_indice_remissivo(db)
+  seed_revisao_bonus(db)
 
   db.close
 
@@ -138,15 +140,49 @@ PODER_SQL = <<~SQL
   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 SQL
 
+def prerequisite_vocabulary
+  @prerequisite_vocabulary ||= JSON.parse(File.read(PREREQUISITOS_PATH, encoding: "utf-8"))
+end
+
+def class_ids
+  @class_ids ||= Dir.glob(File.join(JSON_BASE_PATH, "{classes,classes_variantes}", "**", "*.json"))
+                    .filter_map { |file| JSON.parse(File.read(file, encoding: "utf-8"))["id"] }
+end
+
+# "Machado de Pedra" → "machado_de_pedra", the shape of a class id.
+def id_from_name(name)
+  name.unicode_normalize(:nfd).gsub(/\p{M}/, "").downcase.strip.gsub(/\s+/, "_")
+end
+
+# Mirrors `normalizePrerequisites` in src/ts/seeder.ts: canonical `type` names
+# (src/schema/prerequisitos.json), and a `character_lvl` whose note names a
+# class becomes `class_lvl`. Strings and values pass through untouched.
+def normalize_prerequisites(list)
+  vocabulary = prerequisite_vocabulary
+  level_note = Regexp.new(vocabulary["nivelDeClasse"]["padrao"])
+  list.map do |item|
+    next item unless item.is_a?(Hash) && item["type"].is_a?(String)
+
+    type = vocabulary["aliases"].fetch(item["type"], item["type"])
+    match = type == "character_lvl" && item["note"].is_a?(String) ? level_note.match(item["note"]) : nil
+    class_id = match && id_from_name(match[2])
+    next item.merge("type" => type) unless class_id && class_ids.include?(class_id)
+
+    { "type" => "class_lvl", "sub_type" => item["sub_type"], "class" => class_id, "value" => item["value"] }
+  end
+end
+
 # Same row as `mapPoder` in src/ts/seeder.ts. JSON columns are encoded as a
 # whole, so a bare string such as "ver_texto" is stored as a JSON string.
 def poder_values(data, type, origin_id: nil, class_id: nil, distincao_id: nil)
   effects_default = %w[poder_classe habilidade_de_raca].include?(type) ? {} : []
+  requirements = data["requirements"] || data["prerequisites"] || []
+  requirements = normalize_prerequisites(requirements) if requirements.is_a?(Array)
   [
     data["id"], data["name"] || data["id"], type, data["description"],
     (data["effects"] || effects_default).to_json,
     (data["costs"] || []).to_json,
-    (data["requirements"] || data["prerequisites"] || []).to_json,
+    requirements.to_json,
     origin_id, class_id, distincao_id,
     (data["deities"] || []).to_json,
     leftovers(data, PODER_COLUMN_KEYS).to_json,
@@ -779,6 +815,43 @@ def seed_indice_remissivo(db)
   puts "  Imported #{count} entradas de índice remissivo"
 end
 
+# `src/json/revisao_bonus/<alvo>.json` → `revisao_bonus` (o nome do arquivo é o
+# alvo). Roda depois das tabelas de entidade: o registro revisado precisa existir.
+# Igual a `seedRevisaoBonus` em src/ts/seeder.ts.
+def seed_revisao_bonus(db)
+  count = 0
+  Dir.glob(File.join(JSON_BASE_PATH, "revisao_bonus", "*.json")).sort.each do |file|
+    alvo = File.basename(file, ".json")
+    entries = JSON.parse(File.read(file, encoding: "UTF-8"))
+    raise "o arquivo precisa ser uma lista" unless entries.is_a?(Array)
+
+    entries.each do |entry|
+      insert_revisao_bonus(db, alvo, entry)
+      count += 1
+    rescue StandardError => e
+      import_error!(file, e)
+    end
+  rescue StandardError => e
+    import_error!(file, e)
+  end
+
+  puts "  Imported #{count} revisões de bônus"
+end
+
+def insert_revisao_bonus(db, alvo, entry)
+  table, id, situacional, condicao = entry.values_at("tabela", "registro_id", "situacional", "condicao")
+  where = "#{table}.#{id}"
+  raise "#{where}: tabela desconhecida" unless REGISTRO_TABELAS.any? { |t| t["tabela"] == table }
+  raise "#{where}: `situacional` precisa ser true ou false" unless [true, false].include?(situacional)
+  raise "#{where}: situacional sem `condicao`" if situacional && !(condicao.is_a?(String) && !condicao.strip.empty?)
+  raise "#{table} não tem o registro #{id}" unless id.is_a?(String) && db.get_first_value("SELECT 1 FROM #{table} WHERE id = ?", [id])
+
+  db.execute(
+    "INSERT INTO revisao_bonus (alvo, tabela, registro_id, situacional, condicao) VALUES (?, ?, ?, ?, ?)",
+    [alvo, table, id, situacional ? 1 : 0, condicao]
+  )
+end
+
 # Refuses to build when any JSON file still carries a `needs_review` flag.
 # Remove the flag (after fixing the data) or delete the file before building.
 def check_no_needs_review!
@@ -848,7 +921,7 @@ def print_summary
 
   puts "\nDatabase Summary:"
   puts "-" * 40
-  (REGISTRO_TABELAS.map { |entry| entry["tabela"] } + %w[livros indice_remissivo]).each do |table|
+  (REGISTRO_TABELAS.map { |entry| entry["tabela"] } + %w[livros indice_remissivo revisao_bonus]).each do |table|
     count = db.get_first_value("SELECT COUNT(*) FROM #{table}")
     puts "  #{table}: #{count}"
   end

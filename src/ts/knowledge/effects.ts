@@ -31,6 +31,9 @@
 import { AcessorioMagico } from "../models/acessorio_magico.js"
 import { Arma } from "../models/arma.js"
 import { Armadura } from "../models/armadura.js"
+import { Classe } from "../models/classe.js"
+import { ClasseVariante } from "../models/classe_variante.js"
+import { Divindade } from "../models/divindade.js"
 import { Condicao } from "../models/condicao.js"
 import { Encantamento } from "../models/encantamento.js"
 import { Escudo } from "../models/escudo.js"
@@ -39,9 +42,10 @@ import { Item } from "../models/item.js"
 import { Magia } from "../models/magia.js"
 import { MaterialEspecial } from "../models/material_especial.js"
 import { Melhoria } from "../models/melhoria.js"
-import { Pericia } from "../models/pericia.js"
+import { Pericia, type PericiaAtributo } from "../models/pericia.js"
 import { Poder } from "../models/poder.js"
 import { Raca } from "../models/raca.js"
+import { RevisaoBonus } from "../models/revisao_bonus.js"
 import { Complicacao } from "../models/complicacao.js"
 import { ArmaMagicaEspecifica } from "../models/arma_magica_especifica.js"
 import { ArmaduraMagicaEspecifica } from "../models/armadura_magica_especifica.js"
@@ -58,7 +62,16 @@ import { normalize, stripAccents } from "./normalize.js"
 import { queryTokens } from "./query.js"
 import { CHANNEL_ORDER, textsFor } from "./text.js"
 import { resolveLimit } from "./validation.js"
-import type { EntityType, MatchChannel, SearchResult } from "./types.js"
+import { evaluateEligibility } from "./eligibility.js"
+import { raceGrants, type RaceGrant } from "./race-grants.js"
+import type {
+  CharacterProfile,
+  Eligibility,
+  EntityType,
+  MatchChannel,
+  SearchResult,
+  UnmetRequirement,
+} from "./types.js"
 
 // ── Public contract (SPEC §5.4) ──────────────────────────────────────────────
 
@@ -94,6 +107,20 @@ export interface EffectEvidence {
 /** A search result carrying the effect evidence that justified it. */
 export interface EffectSearchResult extends SearchResult {
   effectEvidence: EffectEvidence[]
+  /**
+   * Whether the bonus to the requested target only applies in a certain
+   * situation, according to the review in `revisao_bonus`. `null` = not
+   * reviewed (or no single skill/attribute requested), never "no".
+   */
+  situational: boolean | null
+  /** When a situational bonus applies, in Portuguese. */
+  condition?: string
+  /** Races that grant this racial ability; absent on everything else. */
+  grantedBy?: RaceGrant[]
+  /** Only when `character` is given. */
+  eligibility?: Eligibility
+  /** Only when `character` is given; empty when `eligibility` is `"cumpre"`. */
+  unmetRequirements?: UnmetRequirement[]
 }
 
 /** Options for {@link searchEffects}. */
@@ -144,6 +171,12 @@ export interface EffectSearchOptions {
   /** Default 10, silently capped at 50. */
   limit?: number
   bookIds?: string[]
+  /**
+   * Annotates each result with `eligibility`/`unmetRequirements` for this
+   * character. Never filters or reorders: `total` and the list are the same
+   * with and without it.
+   */
+  character?: CharacterProfile
 }
 
 /**
@@ -159,6 +192,8 @@ export interface EffectSearchResponse {
   results: EffectSearchResult[]
   /** Entities after every filter, BEFORE `limit`. */
   total: number
+  /** Key attribute of the requested skill; absent when the target is not a skill. */
+  keyAttribute?: { target: string; name: string }
 }
 
 // ── Scope ────────────────────────────────────────────────────────────────────
@@ -1321,10 +1356,77 @@ function buildIndexMap(): IndexMap {
   return map
 }
 
+/** Attribute named by `pericias.atributo`. */
+const KEY_ATTRIBUTES: Readonly<Record<PericiaAtributo, { target: string; name: string }>> = Object.freeze({
+  FOR: { target: "forca", name: "Força" },
+  DES: { target: "destreza", name: "Destreza" },
+  CON: { target: "constituicao", name: "Constituição" },
+  INT: { target: "inteligencia", name: "Inteligência" },
+  SAB: { target: "sabedoria", name: "Sabedoria" },
+  CAR: { target: "carisma", name: "Carisma" },
+})
+
+/**
+ * The one skill/attribute slug the request names (`"car"` → `"carisma"`), as
+ * used by `revisao_bonus.alvo`. `undefined` when it names none, or more than
+ * one: a review cannot then be attributed to a target.
+ */
+function targetSlug(
+  requested: RequestedTarget | undefined,
+  vocabulary: Vocabulary
+): string | undefined {
+  const slugs = new Set<string>()
+  for (const target of requested?.all ?? []) {
+    const group = ATTRIBUTE_ALIAS_GROUPS.find((aliases) => aliases.includes(target))
+    if (group) slugs.add(group[0]!)
+    else if (vocabulary.skills.has(target)) slugs.add(target)
+  }
+  return slugs.size === 1 ? [...slugs][0] : undefined
+}
+
+/** What `buildResult` needs to annotate a result, loaded once per call. */
+interface Annotations {
+  /** `tabela\0registroId` → review of the requested target. */
+  reviews: ReadonlyMap<string, RevisaoBonus>
+  grants: ReadonlyMap<string, readonly RaceGrant[]>
+  character: CharacterProfile | undefined
+}
+
+function loadAnnotations(
+  slug: string | undefined,
+  character: CharacterProfile | undefined
+): Annotations {
+  const reviews = new Map<string, RevisaoBonus>()
+  for (const review of slug === undefined ? [] : RevisaoBonus.forAlvo(slug)) {
+    reviews.set(`${review.tabela}\u0000${review.registroId}`, review)
+  }
+  return { reviews, grants: raceGrants(), character }
+}
+
+function annotate(result: EffectSearchResult, candidate: Candidate, annotations: Annotations): void {
+  const { table, model } = candidate
+  const review = annotations.reviews.get(`${table}\u0000${model.id}`)
+  if (review) {
+    result.situational = review.situacional
+    if (review.condicao !== null) result.condition = review.condicao
+  }
+
+  const granted = table === "poderes" ? annotations.grants.get(model.id) : undefined
+  if (granted) result.grantedBy = granted.map((grant) => ({ ...grant }))
+
+  if (annotations.character) {
+    Object.assign(
+      result,
+      evaluateEligibility(table, model.toH(), annotations.character, annotations.grants)
+    )
+  }
+}
+
 function buildResult(
   candidate: Candidate,
   requested: RequestedTarget | undefined,
-  indexMap: IndexMap | null
+  indexMap: IndexMap | null,
+  annotations: Annotations
 ): EffectSearchResult {
   const base = toSearchResult(candidate.model, candidate.table)
   const channels = new Set<MatchChannel>()
@@ -1353,7 +1455,9 @@ function buildResult(
     ...base,
     matchedBy: CHANNEL_ORDER.filter((channel) => channels.has(channel)),
     effectEvidence: candidate.effectEvidence,
+    situational: null,
   }
+  annotate(result, candidate, annotations)
 
   const evidence = candidate.effectEvidence
     .map((item) => item.text)
@@ -1390,6 +1494,77 @@ function validateIdFilter(value: unknown, name: string): string | undefined {
     throw new RangeError(`${name} não pode ser vazio ou conter apenas espaços (searchEffects).`)
   }
   return value.trim()
+}
+
+/** Levenshtein distance. */
+function editDistance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const substitution = previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)
+      current.push(Math.min(previous[j]! + 1, current[j - 1]! + 1, substitution))
+    }
+    previous = current
+  }
+  return previous[b.length]!
+}
+
+/**
+ * Validates a character id against the ids that exist, suggesting up to 3
+ * close ones: a typo must not read as "the character does not qualify".
+ */
+function validateCharacterId(value: unknown, name: string, known: readonly string[]): string {
+  const id = validateIdFilter(value ?? "", name)!
+  if (known.includes(id)) return id
+  const maxDistance = Math.max(2, Math.floor(id.length / 3))
+  const close = known
+    .map((candidate) => ({ candidate, distance: editDistance(id, candidate) }))
+    .filter(({ distance }) => distance <= maxDistance)
+    .sort((a, b) => a.distance - b.distance || (a.candidate < b.candidate ? -1 : 1))
+    .slice(0, 3)
+    .map(({ candidate }) => `"${candidate}"`)
+  const hint = close.length > 0 ? ` Ids próximos: ${close.join(", ")}.` : ""
+  throw new RangeError(`${name} desconhecido: "${id}".${hint} (searchEffects)`)
+}
+
+function validateLevel(value: unknown, name: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 20) {
+    throw new RangeError(`${name} deve ser um número inteiro entre 1 e 20 (searchEffects).`)
+  }
+  return value
+}
+
+function validateCharacter(value: CharacterProfile | undefined): CharacterProfile | undefined {
+  if (value === undefined || value === null) return undefined
+  const { raca, divindade, nivel, classes } = value
+  const character: CharacterProfile = {}
+  const ids = (models: readonly { id: string }[]): string[] => models.map((model) => model.id)
+
+  if (raca !== undefined) {
+    character.raca = validateCharacterId(raca, "character.raca", ids(Raca.all()))
+  }
+  if (divindade !== undefined) {
+    character.divindade = validateCharacterId(divindade, "character.divindade", ids(Divindade.all()))
+  }
+  if (nivel !== undefined) character.nivel = validateLevel(nivel, "character.nivel")
+  if (classes !== undefined) {
+    if (!Array.isArray(classes)) {
+      throw new RangeError("character.classes deve ser uma lista de { id, nivel } (searchEffects).")
+    }
+    const known = [...ids(Classe.all()), ...ids(ClasseVariante.all())]
+    character.classes = classes.map((entry) => ({
+      id: validateCharacterId(entry?.id, "character.classes[].id", known),
+      nivel: validateLevel(entry?.nivel, "character.classes[].nivel"),
+    }))
+  }
+  const soma = character.classes?.reduce((total, c) => total + c.nivel, 0) ?? 0
+  if (character.nivel !== undefined && character.nivel < soma) {
+    throw new RangeError(
+      `character.nivel (${character.nivel}) não pode ser menor que a soma de character.classes[].nivel (${soma}) (searchEffects).`
+    )
+  }
+  return character
 }
 
 function validateOperation(value: unknown): "bonus" | "penalty" | "any" {
@@ -1495,7 +1670,15 @@ function tablesForTypes(types?: EntityType[]): string[] {
  * that grants the power; both may be combined (AND). Without them the behaviour
  * is exactly the one described above.
  *
- * @throws {RangeError} when `target` is empty/whitespace, when `classId` or
+ * Each result also says which races grant it (`grantedBy`), whether the review
+ * marked it situational for the requested skill/attribute (`situational`,
+ * `condition`) and, given `character`, whether that character can take it
+ * (`eligibility`, `unmetRequirements`). These are annotations: they never
+ * change which entities are returned or their order. When the target is a
+ * skill, `keyAttribute` names its key attribute.
+ *
+ * @throws {RangeError} when `character` carries an unknown id or a level that
+ *   is not an integer from 1 to 20, when `target` is empty/whitespace, when `classId` or
  *   `originId` is not a non-empty string, when `operation` is not
  *   `bonus`/`penalty`/`any`, when `minValue > maxValue`, when a bound is
  *   not a finite number, when `offset`/`limit` is negative or not an integer.
@@ -1508,6 +1691,7 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   const { minValue, maxValue } = validateBounds(options?.minValue, options?.maxValue)
   const limit = resolveLimit(options?.limit)
   const offset = resolveOffset(options?.offset)
+  const character = validateCharacter(options?.character)
   const requested = rawTarget === undefined ? undefined : buildRequestedTarget(rawTarget)
   const bookIds = options?.bookIds
   const tables = tablesForTypes(options?.entityTypes)
@@ -1529,20 +1713,25 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
   )
   const ordered = candidates.sort(compareCandidates)
   const indexMap = effectiveRequested !== undefined ? buildIndexMap() : null
+  const slug = targetSlug(effectiveRequested, vocabulary)
+  const annotations = loadAnnotations(slug, character)
+  const atributo = slug === undefined ? undefined : Pericia.find(slug)?.atributo
+  const skill = atributo ? { keyAttribute: { ...KEY_ATTRIBUTES[atributo] } } : {}
 
   if (!bookIds || bookIds.length === 0) {
     return {
       query: rawTarget ?? "",
       results: ordered
         .slice(offset, offset + limit)
-        .map((candidate) => buildResult(candidate, effectiveRequested, indexMap)),
+        .map((candidate) => buildResult(candidate, effectiveRequested, indexMap, annotations)),
       total: ordered.length,
+      ...skill,
     }
   }
 
   const wanted = new Set(bookIds)
   const built = ordered
-    .map((candidate) => buildResult(candidate, effectiveRequested, indexMap))
+    .map((candidate) => buildResult(candidate, effectiveRequested, indexMap, annotations))
     .filter((result) =>
       result.sources.some((source) => source.bookId !== undefined && wanted.has(source.bookId))
     )
@@ -1551,6 +1740,7 @@ export function searchEffects(options?: EffectSearchOptions): EffectSearchRespon
     query: rawTarget ?? "",
     results: built.slice(offset, offset + limit),
     total: built.length,
+    ...skill,
   }
 }
 

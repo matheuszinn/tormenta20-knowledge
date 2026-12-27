@@ -258,6 +258,13 @@ module Tormenta20
       Models::IndiceRemissivo
     end
 
+    # Acesso às revisões de bônus (fixo/situacional por alvo).
+    #
+    # @return [Class] Tormenta20::Models::RevisaoBonus
+    def revisao_bonus
+      Models::RevisaoBonus
+    end
+
     # Access the Pocao (Potion) model for querying magic potions, oils and grenades.
     #
     # @return [Class<Models::Pocao>] The Pocao model class

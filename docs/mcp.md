@@ -214,6 +214,7 @@ que é só menção textual.
   "entityTypes": ["item", "poder", "magia"],
   "minValue": 2,
   "maxValue": 10,
+  "character": { "raca": "hynne", "nivel": 5, "classes": [{ "id": "ladino", "nivel": 5 }] },
   "limit": 20,
   "verbose": false
 }
@@ -233,6 +234,20 @@ que é só menção textual.
     `não`/`sem`/`exceto`).
 - `value` só existe quando o número é extraível de um campo de dado. **Nunca infira `+N` de
   um item sem `value`.** `source` é o caminho do dado (`itens.effects.bonus_intimidacao`).
+- `character` (opcional): `{ raca?, divindade?, nivel?, classes?: [{ id, nivel }] }`, com
+  ids da base e níveis inteiros de 1 a 20 (`nivel` omitido = soma de `classes`). Campo
+  desconhecido, tipo errado ou id inexistente é `INVALID_INPUT`. **Não filtra**: a lista e
+  `total` são os mesmos sem ele. Cada resultado passa a trazer:
+  - `eligibility` — `cumpre` (o personagem pode pegar), `nao_cumpre` ou `nao_classificado`
+    (há requisito que o dado não permite verificar; nunca trate como `cumpre`);
+  - `unmetRequirements` — lista de `{ estado, motivo }` (vazia quando `cumpre`); com
+    `verbose: true` cada item traz também `requisito`, como está no dado.
+- Todo resultado traz `situational`: `true` = bônus condicional (ver `condition`),
+  `false` = fixo, `null` = ainda não revisado.
+- `grantedBy` (`[{ raca, forma }]`) aparece nas habilidades raciais; `forma` é `fixa`,
+  `escolha` ou `troca`.
+- Quando `target` é uma perícia, o envelope traz `keyAttribute` (`{ target, name }`), o
+  atributo-chave dela.
 - Tipos com payload de efeito (22): `arma`, `armadura`, `escudo`, `item`, `melhoria`,
   `encantamento`, `material_especial`, `acessorio_magico`, `magia`, `poder`, `raca`,
   `condicao`, `complicacao`, `arma_magica_especifica`, `armadura_magica_especifica`,

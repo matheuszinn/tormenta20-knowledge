@@ -30,7 +30,15 @@ export type {
   SearchOptions,
   SearchResponse,
   GetEntityOptions,
+  CharacterClass,
+  CharacterProfile,
+  Eligibility,
+  UnmetRequirement,
+  EligibilityResult,
 } from "./types.js";
+
+export { evaluateEligibility } from "./eligibility.js";
+export { raceGrants, type RaceGrant, type RaceGrantForm } from "./race-grants.js";
 
 export { toSourceReference, toSourceReferences } from "./sources.js";
 

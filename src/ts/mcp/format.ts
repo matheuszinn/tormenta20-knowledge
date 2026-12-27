@@ -26,9 +26,11 @@
 
 import type {
   EffectEvidence,
+  EffectSearchResult,
   RuleIndexTerm,
   SearchResult,
   SourceReference,
+  UnmetRequirement,
 } from "../knowledge/index.js"
 import { compactFields } from "../knowledge/entity.js"
 
@@ -177,7 +179,15 @@ export interface RuleResultPayload extends SearchResultPayload {
 export interface EffectResultPayload extends SearchResultPayload {
   effectEvidence: Array<CompactEffectEvidence | EffectEvidence>
   effectEvidenceTruncated?: boolean
+  situational: boolean | null
+  condition?: string
+  grantedBy?: EffectSearchResult["grantedBy"]
+  eligibility?: EffectSearchResult["eligibility"]
+  unmetRequirements?: Array<CompactUnmetRequirement | UnmetRequirement>
 }
+
+/** Compact unmet requirement: the raw `requisito` is verbose-only. */
+export type CompactUnmetRequirement = Omit<UnmetRequirement, "requisito">
 
 /**
  * Compact index term: enough to locate the page and, via `entityType` +
@@ -306,7 +316,7 @@ export function shapeEffectEvidence(evidence: EffectEvidence): CompactEffectEvid
 
 /** Shapes a `searchEffects` result, including its evidence block. */
 export function shapeEffectResult(
-  result: SearchResult & { effectEvidence: EffectEvidence[] },
+  result: EffectSearchResult,
   verbose: boolean
 ): EffectResultPayload {
   const cap = verbose ? VERBOSE_EFFECT_EVIDENCE_MAX : COMPACT_EFFECT_EVIDENCE_MAX
@@ -315,6 +325,15 @@ export function shapeEffectResult(
     ...shapeBase(result, verbose),
     effectEvidence: evidence.map((item) => shapeEffectEvidence(item)),
     ...(result.effectEvidence.length > evidence.length ? { effectEvidenceTruncated: true } : {}),
+    situational: result.situational,
+    ...definedOnly({
+      condition: result.condition,
+      grantedBy: result.grantedBy,
+      eligibility: result.eligibility,
+      unmetRequirements: verbose
+        ? result.unmetRequirements
+        : result.unmetRequirements?.map(({ estado, motivo }) => ({ estado, motivo })),
+    }),
   }
 }
 

@@ -32,6 +32,7 @@ const MODEL_LABELS = {
   poderes: "Poderes",
   racas: "Raças",
   regras: "Regras",
+  revisao_bonus: "Revisão de Bônus",
   tabelas: "Tabelas",
   bases_tipos: "Tipos de Base",
 }

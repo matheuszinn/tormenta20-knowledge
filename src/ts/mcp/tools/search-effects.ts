@@ -10,7 +10,7 @@
  */
 
 import { searchEffects } from "../../knowledge/index.js"
-import type { EntityType } from "../../knowledge/index.js"
+import type { CharacterProfile, EffectSearchResponse, EntityType } from "../../knowledge/index.js"
 import {
   searchEnvelope,
   shapeEffectResult,
@@ -24,6 +24,7 @@ import {
   InvalidInputError,
   optionalBookIds,
   optionalBoolean,
+  optionalCharacter,
   optionalEntityTypes,
   optionalEnum,
   optionalLimit,
@@ -45,10 +46,12 @@ export interface SearchEffectsArgs {
   offset?: number
   bookIds?: string[]
   verbose?: boolean
+  character?: CharacterProfile
 }
 
 /** Payload of a successful `search_effects` call. */
-export type SearchEffectsPayload = SearchEnvelope<EffectResultPayload>
+export type SearchEffectsPayload = SearchEnvelope<EffectResultPayload> &
+  Pick<EffectSearchResponse, "keyAttribute">
 
 /** Parses and validates the raw tool arguments. */
 export function parseSearchEffectsArgs(args: unknown): SearchEffectsArgs {
@@ -83,18 +86,33 @@ export function parseSearchEffectsArgs(args: unknown): SearchEffectsArgs {
   if (bookIds) parsed.bookIds = bookIds
   const verbose = optionalBoolean(record["verbose"], "verbose")
   if (verbose !== undefined) parsed.verbose = verbose
+  const character = optionalCharacter(record["character"])
+  if (character) parsed.character = character
 
   return parsed
 }
 
 /** Runs the query and shapes the compact/verbose envelope. */
 export function runSearchEffects(args: SearchEffectsArgs): SearchEffectsPayload {
-  const response = searchEffects(args)
-  return searchEnvelope(
+  const response = search(args)
+  const envelope = searchEnvelope(
     response.query,
     response.total,
     response.results.map((result) => shapeEffectResult(result, args.verbose === true))
   )
+  return response.keyAttribute ? { ...envelope, keyAttribute: response.keyAttribute } : envelope
+}
+
+/** `searchEffects`, with an unknown `character` id reported as invalid input. */
+function search(args: SearchEffectsArgs): EffectSearchResponse {
+  try {
+    return searchEffects(args)
+  } catch (error) {
+    if (error instanceof RangeError && error.message.startsWith("character.")) {
+      throw new InvalidInputError(error.message, "Use os ids da base, como os devolvidos por search_knowledge, e níveis coerentes entre si.")
+    }
+    throw error
+  }
 }
 
 /** Tool entry point: never throws — `callTool` handles the error envelope. */

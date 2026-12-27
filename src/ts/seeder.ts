@@ -8,6 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const JSON_DIR = join(__dirname, "../../src/json")
 const DB_PATH = process.env.TORMENTA20_DB_PATH ?? join(__dirname, "../../db/tormenta20.sqlite3")
 const SCHEMA_PATH = join(__dirname, "../../db/schema.sql")
+const PREREQUISITOS_PATH = join(__dirname, "../../src/schema/prerequisitos.json")
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf-8")) as T
@@ -229,6 +230,7 @@ export function seed(): void {
   seedItensmagicos(db, insert)
   preencherSobras(db)
   seedIndiceRemissivo()
+  seedRevisaoBonus(db)
 
   db.pragma("foreign_keys = ON")
 
@@ -325,6 +327,47 @@ const PODER_COLUMN_KEYS = [
   "requirements", "prerequisites", "origin", "deities", "page", "livro_id",
 ] as const
 
+const VOCABULARIO = readJson<{ aliases: Record<string, string>; nivelDeClasse: { padrao: string } }>(PREREQUISITOS_PATH)
+const NIVEL_DE_CLASSE = new RegExp(VOCABULARIO.nivelDeClasse.padrao)
+
+/** "Machado de Pedra" → `machado_de_pedra`, the shape of a class id. */
+function idDeNome(nome: string): string {
+  return nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, "_")
+}
+
+let classIds: Set<string> | undefined
+
+function idsDeClasse(): Set<string> {
+  classIds ??= new Set(
+    ["classes", "classes_variantes"]
+      .flatMap((pasta) => loadJsonFiles<{ id: string }>(join(JSON_DIR, pasta)))
+      .map((c) => c.id),
+  )
+  return classIds
+}
+
+/**
+ * Mirrors `normalize_prerequisites` in `bin/build_db`: canonical `type` names
+ * (src/schema/prerequisitos.json), and a `character_lvl` whose note names a
+ * class becomes `class_lvl`. Strings and values pass through untouched.
+ */
+export function normalizePrerequisites(list: unknown[]): unknown[] {
+  return list.map((item) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) return item
+    const requisito = item as Record<string, unknown>
+    if (typeof requisito.type !== "string") return requisito
+    const type = VOCABULARIO.aliases[requisito.type] ?? requisito.type
+    const nota = type === "character_lvl" && typeof requisito.note === "string"
+      ? NIVEL_DE_CLASSE.exec(requisito.note)
+      : null
+    const classe = nota ? idDeNome(nota[2]) : null
+    if (classe && idsDeClasse().has(classe)) {
+      return { type: "class_lvl", sub_type: requisito.sub_type, class: classe, value: requisito.value }
+    }
+    return { ...requisito, type }
+  })
+}
+
 /** Which entity owns the power, when it belongs to one. */
 export interface PoderOwner {
   originId?: string | null
@@ -344,12 +387,13 @@ export function mapPoder(
   owner: PoderOwner = {},
 ): Record<string, unknown> {
   const effectsDefault = type === "poder_classe" || type === "habilidade_de_raca" ? {} : []
+  const requisitos = p.requirements ?? p.prerequisites ?? []
   return {
     id: p.id, name: p.name || p.id, type,
     description: p.description ?? null,
     effects: jsonOrNull(p.effects ?? effectsDefault),
     costs: jsonOrNull(p.costs ?? []),
-    prerequisites: jsonOrNull(p.requirements ?? p.prerequisites ?? []),
+    prerequisites: jsonOrNull(Array.isArray(requisitos) ? normalizePrerequisites(requisitos) : requisitos),
     origin_id: owner.originId ?? null,
     class_id: owner.classId ?? null,
     distincao_id: owner.distincaoId ?? null,
@@ -848,6 +892,40 @@ function seedIndiceRemissivo(): void {
   })
   run()
   db2.close()
+}
+
+/**
+ * `src/json/revisao_bonus/<alvo>.json` → `revisao_bonus` (o nome do arquivo é o
+ * alvo). Roda depois das tabelas de entidade: o registro revisado precisa existir.
+ * Igual a `seed_revisao_bonus` em bin/build_db.
+ */
+function seedRevisaoBonus(db: Database.Database): void {
+  const dir = join(JSON_DIR, "revisao_bonus")
+  if (!existsDir(dir)) return
+  const tabelas = new Set(REGISTRO.map((e) => e.tabela))
+  const stmt = db.prepare("INSERT INTO revisao_bonus (alvo, tabela, registro_id, situacional, condicao) VALUES (?, ?, ?, ?, ?)")
+
+  db.transaction(() => {
+    for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith(".json")) continue
+      const alvo = file.replace(".json", "")
+      const entradas = readJson<unknown>(join(dir, file))
+      if (!Array.isArray(entradas)) throw new Error(`revisao_bonus/${file}: o arquivo precisa ser uma lista`)
+      for (const entrada of entradas as Record<string, unknown>[]) {
+        const { tabela, registro_id: id, situacional, condicao } = entrada
+        const onde = `revisao_bonus/${file}: ${String(tabela)}.${String(id)}`
+        if (typeof tabela !== "string" || !tabelas.has(tabela)) throw new Error(`${onde}: tabela desconhecida`)
+        if (typeof situacional !== "boolean") throw new Error(`${onde}: \`situacional\` precisa ser true ou false`)
+        if (situacional && (typeof condicao !== "string" || condicao.trim() === "")) {
+          throw new Error(`${onde}: situacional sem \`condicao\``)
+        }
+        if (typeof id !== "string" || !db.prepare(`SELECT 1 FROM ${tabela} WHERE id = ?`).get(id)) {
+          throw new Error(`revisao_bonus/${file}: ${tabela} não tem o registro ${String(id)}`)
+        }
+        stmt.run(alvo, tabela, id, situacional ? 1 : 0, condicao ?? null)
+      }
+    }
+  })()
 }
 
 function existsDir(path: string): boolean {
